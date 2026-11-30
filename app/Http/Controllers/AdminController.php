@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\FormAdminRequest;
 use App\Http\Requests\FormFormationRequest;
 use App\Http\Requests\FormGroupRequest;
 use App\Http\Requests\FormStudentRequest;
 use App\Http\Requests\FormTeacherRequest;
+use App\Models\Administrator;
 use App\Models\Formation;
 use App\Models\Group;
 use App\Models\Student;
@@ -114,24 +116,26 @@ class AdminController extends Controller
     {
         $group_list = Group::OrderByDesc('IdGroup')->paginate(6);
         $total_group = Group::count();
-        return view('Espace Administrateur.Groupe.liste_groupes', compact('group_list', 'total_group'));
+        $formations = Formation::OrderByDesc('IdFormation')->get();
+        return view('Espace Administrateur.Groupe.liste_groupes', compact('group_list', 'total_group','formations'));
     }
 
     public function InsertGroups(FormGroupRequest $request)
     {
         $data_validated = $request->validated();
         Group::create($data_validated);
-        return to_route('Admin.groups')->with('success', `Le groupe {$request->nomGroup} a été crée avec succès.`);
+        return to_route('Admin.groups')->with('success', "Le groupe {$request->nomGroup} a été crée avec succès.");
     }
 
-    public function UpdateGroups()
+    public function UpdateGroups(FormGroupRequest $request, Group $group)
     {
-        return view('Espace Administrateur.Groupe.liste_groupes');
+        $group->update($request->validated());
+        return to_route('Admin.groups')->with('success', "Le groupe {$group->nomGroup} a été modifié avec succès.");
     }
 
     public function DeleteGroups(Group $group){
         $group->delete();
-        return to_route('Admin.groups')->with('success', `Le groupe {$group->nomGroup} a été supprimé avec succès.`);
+        return to_route('Admin.groups')->with('success', "Le groupe {$group->nomGroup} a été supprimé avec succès.");
     }
 
 
@@ -143,17 +147,35 @@ class AdminController extends Controller
     // Utilisateurs : Administrateurs
     public function ListAdmin()
     {
-        return view('Espace Administrateur.Utilisateurs.Administrateur.liste_administrateur');
+        $Administrators = Administrator::OrderByDesc('MatAdmin')->paginate(6);
+        $total_admin = Administrator::count();
+        $total_super_admin = Administrator::where('RoleAdmin','super_admin')->count();
+        return view('Espace Administrateur.Utilisateurs.Administrateur.liste_administrateur',compact('Administrators', 'total_admin','total_super_admin'));
     }
 
-    public function InsertAdmin()
+    public function InsertAdmin(FormAdminRequest $request)
     {
-        return view('Espace Administrateur.Utilisateurs.Administrateur.liste_administrateur');
+        $data_validated = $request->validated();
+        Administrator::create($data_validated);
+        return to_route('Admin.list-admin')->with('success', "L'administrateur' {$request->LNameAdmin} {$request->FNameAdmin} a été enregistré avec succès");
     }
 
-    public function UpdateAdmin()
+    public function DeleteAdmin(Administrator $Admin){
+        $name = $Admin->FNameAdmin;
+        $Admin->delete();
+
+        return to_route('Admin.list-admin')->with('success', "L'administrateur \"{$name}\" a été supprimée avec succès");
+    }
+
+    public function UpdateAdmin(FormAdminRequest $request, Administrator $admin)
     {
-        return view('Espace Administrateur.Utilisateurs.Administrateur.liste_administrateur');
+        $data_validated = $request->validated();
+        if(empty($data_validated['PasswordAdmin'])){
+            unset($data_validated['PasswordAdmin']);
+        } //si le champ de mot de passe est vide il faut le retirer pour ne pas écraser le mot de passe existant par un champ vide
+
+        $admin->update($data_validated);
+        return to_route('Admin.list-admin')->with('success', "L'administrateur' {$request->LNameAdmin} {$request->FNameAdmin} a été modifié avec succès");
     }
 
     // Utilisateurs : Formateurs
@@ -162,10 +184,7 @@ class AdminController extends Controller
         return view('Espace Administrateur.Utilisateurs.Formateur.liste_formateur');
     }
 
-    public function InsertTeacher()
-    {
-        return view('Espace Administrateur.Utilisateurs.Formateur.liste_formateur');
-    }
+
 
     // CRUD Teacher
     public function indexTeacher(): View
@@ -180,9 +199,6 @@ class AdminController extends Controller
     {
         $data_validated = $request->validated();
 
-        if ($request->hasFile('PhotoTeacher')) {
-            $data_validated['PhotoTeacher'] = $request->file('PhotoTeacher')->store('teachers', 'public');
-        }
 
         Teacher::create($data_validated);
 
@@ -193,14 +209,6 @@ class AdminController extends Controller
     {
         $data_validated = $request->validated();
 
-        if ($request->hasFile('PhotoTeacher')) {
-            if ($teacher->PhotoTeacher && Storage::disk('public')->exists($teacher->PhotoTeacher)) {
-                Storage::disk('public')->delete($teacher->PhotoTeacher);
-            }
-
-            $data_validated['PhotoTeacher'] = $request->file('PhotoTeacher')->store('teachers', 'public');
-        }
-
         $teacher->update($data_validated);
 
         return to_route('Admin.list-teacher')->with('success', "Les informations du formateur {$teacher->LNameTeacher} {$teacher->FNameTeacher} ont été modifiées avec succès");
@@ -208,9 +216,7 @@ class AdminController extends Controller
 
     public function destroyTeacher(Teacher $teacher)
     {
-        if ($teacher->PhotoTeacher && Storage::disk('public')->exists($teacher->PhotoTeacher)) {
-            Storage::disk('public')->delete($teacher->PhotoTeacher);
-        }
+    
 
         $teacher->delete();
 

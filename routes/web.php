@@ -52,7 +52,7 @@ Route::prefix('Admin')->name('Admin.')->group(function () {
 
     Route::delete('/Groups/{group}', [AdminController::class, 'DeleteGroups'])->name('delete-groups');
 
-    Route::get('/Update-groups', [AdminController::class, 'UpdateGroups'])->name('update-groups');
+    Route::put('/Groups/{group}', [AdminController::class, 'UpdateGroups'])->name('update-groups');
 
     Route::get('/Assign-student', [AdminController::class, 'AssignStudents'])->name('assign-student');
 
@@ -60,11 +60,13 @@ Route::prefix('Admin')->name('Admin.')->group(function () {
 
     // Utilisateurs
 
-    Route::get('/Insert-admin', [AdminController::class, 'InsertAdmin'])->name('insert-admin');
+    Route::post('/Insert-admin', [AdminController::class, 'InsertAdmin'])->name('insert-admin');
 
     Route::get('/List-admin', [AdminController::class, 'ListAdmin'])->name('list-admin');
 
-    Route::get('/Update-admin', [AdminController::class, 'UpdateAdmin'])->name('update-admin');
+    Route::put('/Update-admin/{admin}', [AdminController::class, 'UpdateAdmin'])->name('update-admin');
+
+    Route::delete('/Delete-admin/{Admin}', [AdminController::class, 'DeleteAdmin'])->name('delete-admin');
 
     Route::get('/Insert-teacher', [AdminController::class, 'InsertTeacher'])->name('insert-teacher');
 
@@ -101,7 +103,7 @@ Route::prefix('Student')->name('Student.')->group(function () {
     Route::get('/', [StudentController::class, 'Dashboard'])->name('dashboard');
 
     Route::get('/Insert', [StudentController::class, 'store']);
-    
+
     Route::get('/Delete', [StudentController::class, 'delete']);
 
     Route::get('/Programs&Courses', [StudentController::class, 'Courses'])->name('programs&courses');

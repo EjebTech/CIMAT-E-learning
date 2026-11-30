@@ -36,7 +36,7 @@ class FormTeacherRequest extends FormRequest
             'PasswordTeacher' => ['required', 'string'],
             'PhoneTeacher' => ['nullable', 'string'],
             'SpecTeacher' => ['nullable', 'string'],
-            'PhotoTeacher' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+
             'StatusTeacher' => ['nullable', 'string'],
         ];
     }

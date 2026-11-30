@@ -15,7 +15,6 @@ class Teacher extends Model
         'EmailTeacher',
         'PasswordTeacher',
         'PhoneTeacher',
-        'PhotoTeacher',
         'StatusTeacher',
         'SpecTeacher'
     ];

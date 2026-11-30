@@ -14,5 +14,6 @@ class Group extends Model
     protected $fillable = [
         'nomGroup',
         'DescGroup',
+        'IdFormation'
     ];
 }

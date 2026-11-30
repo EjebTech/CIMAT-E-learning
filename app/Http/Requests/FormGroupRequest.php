@@ -26,6 +26,7 @@ class FormGroupRequest extends FormRequest
             //
             'nomGroup'=>['required','string'],
             'DescGroup'=>['required','string'],
+            'IdFormation'=>['required', 'integer','exists:formations,IdFormation']
 
         ];
     }

@@ -2,6 +2,9 @@
 @section('title', 'Gestion des Administrateurs')
 
 @section('content')
+    @php
+        $editFailed = $errors->any() && old('editing_admin_id');
+    @endphp
     <div class="admin_page_header">
         <div class="admin_page_header_info">
             <h1>Équipe d'Administration &amp; Gestion</h1>
@@ -19,14 +22,14 @@
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_purple"><i class="fa-solid fa-user-shield"></i></div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">3</span>
+                <span class="admin_stat_val">{{$total_admin}}</span>
                 <span class="admin_stat_lbl">Total comptes admin</span>
             </div>
         </div>
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_blue"><i class="fa-solid fa-crown"></i></div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">1</span>
+                <span class="admin_stat_val">{{$total_super_admin}}</span>
                 <span class="admin_stat_lbl">Super Administrateur</span>
             </div>
         </div>
@@ -46,73 +49,70 @@
                         <th>E-mail</th>
                         <th>Rôle &amp; Privilèges</th>
                         <th>Dernière connexion</th>
-                        <th>Statut</th>
                         <th style="text-align: right;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>
-                            <div class="table_user_cell">
-                                <span class="table_avatar" style="background: linear-gradient(135deg, #0f4c81, #062642); color: #fff;">AD</span>
-                                <div>
-                                    <strong>Direction CIMAT (Vous)</strong>
-                                    <small>Compte Principal</small>
+                    @forelse ($Administrators as $Administrator)
+                        <tr>
+                            <td>
+                                <div class="table_user_cell">
+                                    <span class="table_avatar" style="background: linear-gradient(135deg, #0f4c81, #062642); color: #fff;">AD</span>
+                                    <div>
+                                        <strong>{{$Administrator->FNameAdmin}} {{$Administrator->LNameAdmin}}</strong>
+
+                                    </div>
                                 </div>
-                            </div>
-                        </td>
-                        <td>admin@cimat-ci.net</td>
-                        <td><span class="badge_status badge_accent"><i class="fa-solid fa-crown"></i> Super Administrateur</span></td>
-                        <td>Aujourd'hui à 11h40</td>
-                        <td><span class="badge_status badge_success"><i class="fa-solid fa-circle" style="font-size: 0.5rem;"></i> Actif</span></td>
-                        <td>
-                            <div class="table_actions">
-                                <button class="action_icon_btn" title="Modifier mot de passe"><i class="fa-solid fa-lock"></i></button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <div class="table_user_cell">
-                                <span class="table_avatar" style="background: #e0f2fe; color: #0284c7;">FK</span>
-                                <div>
-                                    <strong>Fatou Konan</strong>
-                                    <small>Responsable Pédagogique</small>
+                            </td>
+                            <td>{{$Administrator->EmailAdmin}}</td>
+                            <td>
+                                @if ($Administrator->RoleAdmin=='super_admin')
+                                    <span class="badge_status badge_accent"><i class="fa-solid fa-crown"></i> Super Administrateur</span>
+                                @else
+                                    <span style="background-color: rgba(15, 76, 129, 0.12);
+                                    color: #0f4c81;" class="badge_status badge_admin"><i class="fa-solid fa-user-shield"></i> Administrateur</span>
+                                @endif
+                            </td>
+                            <td>Aujourdhui à 11h40</td>
+
+                            <td>
+                                <div class="table_actions">
+                                    <button class="action_icon_btn" title="Modifier mot de passe"><i class="fa-solid fa-lock"></i></button>
+                                    <button
+                                        data-modal-open="editAdminModal"
+                                        data-id="{{ $Administrator->MatAdmin}}"
+                                        data-action="{{ route('Admin.update-admin', $Administrator->MatAdmin) }}"
+                                        data-fname="{{ $Administrator->FNameAdmin}}"
+                                        data-lname="{{ $Administrator->LNameAdmin}}"
+                                        data-email="{{ $Administrator->EmailAdmin}}"
+
+                                        data-role="{{ $Administrator->RoleAdmin }}"
+                                        data-phone="{{ $Administrator->PhoneAdmin}}"
+
+                                        class="action_icon_btn btn_edit_admin"
+                                        title="Modifier">
+                                        <i class="fa-regular fa-pen-to-square"></i>
+                                    </button>
+
+                                    {{-- Bouton Supprimer --}}
+                                    <form action="{{ route('Admin.delete-admin', $Administrator->MatAdmin) }}"
+                                        method="POST" style="display:inline;"
+                                        onsubmit="return confirm('Voulez-vous vraiment supprimer cet administrateur ?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="action_icon_btn btn_delete" title="Supprimer">
+                                            <i class="fa-regular fa-trash-can"></i>
+                                        </button>
+                                    </form>
                                 </div>
-                            </div>
-                        </td>
-                        <td>f.konan@cimat-ci.net</td>
-                        <td><span class="badge_status badge_info">Administrateur</span></td>
-                        <td>Hier à 17h12</td>
-                        <td><span class="badge_status badge_success"><i class="fa-solid fa-circle" style="font-size: 0.5rem;"></i> Actif</span></td>
-                        <td>
-                            <div class="table_actions">
-                                <button class="action_icon_btn" title="Modifier"><i class="fa-regular fa-pen-to-square"></i></button>
-                                <button class="action_icon_btn btn_delete" title="Désactiver"><i class="fa-regular fa-trash-can"></i></button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <div class="table_user_cell">
-                                <span class="table_avatar" style="background: #f3e8ff; color: #9333ea;">YS</span>
-                                <div>
-                                    <strong>Yves Soro</strong>
-                                    <small>Bureau de la Scolarité</small>
-                                </div>
-                            </div>
-                        </td>
-                        <td>y.soro@cimat-ci.net</td>
-                        <td><span class="badge_status badge_info">Administrateur</span></td>
-                        <td>08 Nov 2026</td>
-                        <td><span class="badge_status badge_success"><i class="fa-solid fa-circle" style="font-size: 0.5rem;"></i> Actif</span></td>
-                        <td>
-                            <div class="table_actions">
-                                <button class="action_icon_btn" title="Modifier"><i class="fa-regular fa-pen-to-square"></i></button>
-                                <button class="action_icon_btn btn_delete" title="Désactiver"><i class="fa-regular fa-trash-can"></i></button>
-                            </div>
-                        </td>
-                    </tr>
+                            </td>
+                        </tr>
+                    @empty
+
+                        <tr><td colspan="5">Aucun Administrateur enregistré pour le moment</td></tr>
+                    @endforelse
+
+
                 </tbody>
             </table>
         </div>
@@ -131,43 +131,100 @@
                 </div>
                 <button type="button" class="admin_modal_close" data-modal-close="createAdminModal" aria-label="Fermer">&times;</button>
             </header>
-            <form method="POST" action="#">
+            <form method="POST" action="{{route('Admin.insert-admin')}}">
                 @csrf
+
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
                             <label for="adm_first_name">Prénom</label>
-                            <input type="text" id="adm_first_name" name="first_name" placeholder="Ex: Fatou" required>
+                            <input type="text" id="adm_first_name" name="FNameAdmin" placeholder="Ex: Fatou" required>
                         </div>
                         <div class="admin_form_group">
                             <label for="adm_last_name">Nom</label>
-                            <input type="text" id="adm_last_name" name="last_name" placeholder="Ex: Konan" required>
+                            <input type="text" id="adm_last_name" name="LNameAdmin" placeholder="Ex: Konan" required>
                         </div>
                         <div class="admin_form_group col_full">
-                            <label for="adm_email">Adresse e-mail institutionnelle</label>
-                            <input type="email" id="adm_email" name="email" placeholder="utilisateur@cimat-ci.net" required>
+                            <label for="adm_email">Adresse e-mail</label>
+                            <input type="email" id="adm_email" name="EmailAdmin" placeholder="utilisateur@cimat-ci.net" required>
                         </div>
                         <div class="admin_form_group">
-                            <label for="adm_role">Niveau d'accès / Rôle</label>
-                            <select id="adm_role" name="role" required>
-                                <option value="pedagogy">Coordinateur Pédagogique</option>
-                                <option value="scolarite">Gestionnaire Scolarité</option>
-                                <option value="superadmin">Super Administrateur</option>
+                            <label for="adm_role">Rôle</label>
+                            <select id="adm_role" name="RoleAdmin" required>
+                                <option value="">--- Choississez un rôle ---</option>
+                                <option value="super_admin">Super Administrateur</option>
+                                <option value="admin">Administrateur</option>
                             </select>
                         </div>
                         <div class="admin_form_group">
                             <label for="adm_phone">Téléphone</label>
-                            <input type="tel" id="adm_phone" name="phone" placeholder="+225 XX XX XX XX XX">
+                            <input type="tel" id="adm_phone" name="PhoneAdmin" placeholder="+225 XX XX XX XX XX">
                         </div>
                         <div class="admin_form_group col_full">
-                            <label for="adm_password">Mot de passe provisoire</label>
-                            <input type="password" id="adm_password" name="password" placeholder="••••••••••••" required>
+                            <label for="adm_password">Mot de passe</label>
+                            <input type="password" id="adm_password" name="PasswordAdmin" placeholder="••••••••••••" required>
                         </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
                     <button type="button" class="admin_modal_cancel" data-modal-close="createAdminModal">Annuler</button>
                     <button type="submit" class="btn_admin_primary"><i class="fa-solid fa-shield-halved"></i> Créer l'accès administrateur</button>
+                </footer>
+            </form>
+        </div>
+    </div>
+    {{-- Modifier un administrateur --}}
+    <div class="admin_modal" id="editAdminModal" hidden>
+        <div class="admin_modal_dialog">
+            <header class="admin_modal_header">
+                <div class="modal_header_title">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <div>
+                        <h2>Ajouter un nouvel administrateur</h2>
+                        <p>Déléguez des accès de gestion administrative ou pédagogique.</p>
+                    </div>
+                </div>
+                <button type="button" class="admin_modal_close" data-modal-close="editAdminModal" aria-label="Fermer">&times;</button>
+            </header>
+            <form method="POST" action="{{$editFailed ? route('Admin.update-admin', old('editing_admin_id')) : ''}}">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="editing_admin_id" id="edit_admin_id" value="{{ $editFailed ? old('editing_admin_id') : '' }}">
+                <div class="admin_modal_body">
+                    <div class="admin_form_grid">
+                        <div class="admin_form_group">
+                            <label for="edit_adm_first_name">Prénom</label>
+                            <input type="text" id="edit_adm_first_name" name="FNameAdmin" placeholder="Ex: Fatou" value="{{$editFailed ? old('FNameAdmin') : ''}}" required>
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_adm_last_name">Nom</label>
+                            <input type="text" id="edit_adm_last_name" name="LNameAdmin" placeholder="Ex: Konan" value="{{$editFailed ? old('LNameAdmin') : ''}}" required>
+                        </div>
+                        <div class="admin_form_group col_full">
+                            <label for="edit_adm_email">Adresse e-mail</label>
+                            <input type="email" id="edit_adm_email" name="EmailAdmin" placeholder="utilisateur@cimat-ci.net" value="{{$editFailed ? old('EmailAdmin') : ''}}" required>
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_adm_role">Rôle</label>
+                            <select id="edit_adm_role" name="RoleAdmin" required>
+                                <option value="">--- Choississez un rôle ---</option>
+                                <option value="super_admin"{{$editFailed && old('RoleAdmin') == 'super_admin' ? 'selected' : ''}}>Super Administrateur</option>
+                                <option value="admin"{{$editFailed && old('RoleAdmin') == 'admin' ? 'selected' : ''}}>Administrateur</option>
+                            </select>
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_adm_phone">Téléphone</label>
+                            <input type="tel" id="edit_adm_phone" name="PhoneAdmin" placeholder="+225 XX XX XX XX XX" value="{{$editFailed ? old('PhoneAdmin') : ''}}">
+                        </div>
+                        <div class="admin_form_group col_full">
+                            <label for="edit_adm_password">Mot de passe</label>
+                            <input type="password" id="edit_adm_password" name="PasswordAdmin" placeholder="••••••••••••" value="{{$editFailed ? old('PasswordAdmin') : ''}}" >
+                        </div>
+                    </div>
+                </div>
+                <footer class="admin_modal_footer">
+                    <button type="button" class="admin_modal_cancel" data-modal-close="editAdminModal">Annuler</button>
+                    <button type="submit" class="btn_admin_primary"><i class="fa-solid fa-shield-halved"></i> Modifier l'administrateur</button>
                 </footer>
             </form>
         </div>

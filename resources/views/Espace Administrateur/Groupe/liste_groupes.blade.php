@@ -2,6 +2,10 @@
 @section('title', 'Groupes')
 
 @section('content')
+    @php
+        // Une validation a-t-elle échoué dans la modale « Modifier » ? (le formulaire renvoie l'id du groupe édité)
+        $editFailed = $errors->any() && old('editing_group_id');
+    @endphp
     <div class="admin_page_header">
         <div class="admin_page_header_info">
             <h1>Groupes &amp; Promotions d'Étudiants</h1>
@@ -40,10 +44,14 @@
                         <span><i class="fa-solid fa-user-graduate"></i> 42 apprenants</span>
                         <div class="table_actions">
                             <button
+                            type="button"
+                            data-modal-open="editGroupModal"
                             data-id="{{$group->IdGroup}}"
+                            data-action="{{ route('Admin.update-groups', $group->IdGroup) }}"
                             data-name="{{$group->nomGroup}}"
                             data-desc="{{$group->DescGroup}}"
-                            class="action_icon_btn" title="Modifier le groupe"><i class="fa-regular fa-pen-to-square"></i></button>
+                            data-formation="{{ $group->IdFormation }}"
+                            class="action_icon_btn btn_edit_group" title="Modifier le groupe"><i class="fa-regular fa-pen-to-square"></i></button>
                             <form action="{{ route('Admin.delete-groups', $group->IdGroup) }}" method="POST" style="display:inline;" onsubmit="return confirm('Voulez-vous vraiment supprimer ce groupe ?');">
                             @csrf
                             @method('DELETE')
@@ -86,10 +94,13 @@
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_grp_filiere">Formation associée</label>
-                            <select id="edit_grp_filiere" name="IdFormation" required>
-                                <option value="pnc">Personnel Navigant Commercial</option>
-                                <option value="escale">Agent d'Escale Aéroportuaire</option>
-                                <option value="fret">Fret &amp; DGR</option>
+                            <select id="edit_grp_fiiliere" name="IdFormation" required>
+                                <option value="">-- Choisir une formation --</option>
+                                @foreach ($formations as $formation)
+                                    <option value="{{ $formation->IdFormation }}" {{ old('IdFormation') == $formation->IdFormation ? 'selected' : '' }}>
+                                        {{ $formation->NameFormation }}
+                                    </option>
+                                @endforeach
                             </select>
                         </div>
 
@@ -120,35 +131,76 @@
                 </div>
                 <button type="button" class="admin_modal_close" data-modal-close="editGroupModal" aria-label="Fermer">&times;</button>
             </header>
-            <form method="POST" action="">
+            <form method="POST" id="editGroupForm"
+                action="{{ $editFailed ? route('Admin.update-groups', old('editing_group_id')) : '' }}">
                 @csrf
+                @method('PUT')
+                <input type="hidden" name="editing_group_id" id="edit_group_id" value="{{ $editFailed ? old('editing_group_id') : '' }}">
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group col_full">
                             <label for="grp_name">Nom du groupe / Promotion</label>
-                            <input type="text" id="grp_name" name="nomGroup" placeholder="Ex: PNC - Promotion 2026-C" required>
+                            <input type="text" id="grp_name" name="nomGroup" placeholder="Ex: PNC - Promotion 2026-C"
+                                value="{{ $editFailed ? old('nomGroup') : '' }}">
+                            @if ($editFailed)
+                                @error('nomGroup')
+                                    <span style="color: red; font-size: 0.85rem;">{{ $message }}</span>
+                                @enderror
+                            @endif
                         </div>
                         <div class="admin_form_group">
-                            <label for="grp_filiere">formation associée</label>
-                            <select id="grp_filiere" name="IdFormation" required>
-                                <option value="pnc">Personnel Navigant Commercial</option>
-                                <option value="escale">Agent d'Escale Aéroportuaire</option>
-                                <option value="fret">Fret &amp; DGR</option>
+                            <label for="edit_grp_filiere">formation associée</label>
+                            <select id="edit_grp_filiere" name="IdFormation" required>
+                                <option value="">-- Choisir une formation --</option>
+                                @foreach ($formations as $formation)
+                                    <option value="{{ $formation->IdFormation }}"
+                                        {{ $editFailed && old('IdFormation') == $formation->IdFormation ? 'selected' : '' }}>
+                                        {{ $formation->NameFormation }}
+                                    </option>
+                                @endforeach
                             </select>
                         </div>
 
                         <div class="admin_form_group">
                             <label for="grp_year">Description du groupe</label>
-                            <input type="text" id="grp_year" name="DescGroup" value="">
+                            <input type="text" id="grp_year" name="DescGroup" value="{{ $editFailed ? old('DescGroup') : '' }}" required>
+                            @if ($editFailed)
+                                @error('DescGroup')
+                                    <span style="color: red; font-size: 0.85rem;">{{ $message }}</span>
+                                @enderror
+                            @endif
                         </div>
 
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
                     <button type="button" class="admin_modal_cancel" data-modal-close="editGroupModal">Annuler</button>
-                    <button type="submit" class="btn_admin_primary"><i class="fa-solid fa-check"></i> Créer le groupe</button>
+                    <button type="submit" class="btn_admin_primary"><i class="fa-solid fa-floppy-disk"></i> Enregistrer les modifications</button>
                 </footer>
             </form>
         </div>
     </div>
+
+    {{-- Modifier un groupe : remplissage du formulaire + réouverture en cas d'erreur --}}
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const editForm = document.getElementById('editGroupForm');
+
+            document.querySelectorAll('.btn_edit_group').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    editForm.action = btn.dataset.action;
+                    editForm.querySelector('#edit_group_id').value = btn.dataset.id;
+                    editForm.querySelector('#grp_name').value = btn.dataset.name;
+                    editForm.querySelector('#grp_year').value = btn.dataset.desc;
+                    editForm.querySelector('#edit_grp_filiere').value = btn.dataset.formation ?? '';
+                });
+            });
+        });
+        @if ($editFailed)
+            // « load » se déclenche après admin-modal.js : openAdminModal() existe alors
+            window.addEventListener('load', function() {
+                openAdminModal('editGroupModal');
+            });
+        @endif
+    </script>
 @endsection

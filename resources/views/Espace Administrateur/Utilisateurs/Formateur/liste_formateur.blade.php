@@ -81,13 +81,11 @@
                         <tr class="teacher_row" data-category="all">
                             <td>
                                 <div class="table_user_cell">
-                                    @if ($teacher->PhotoTeacher)
-                                        <img style="width: 70px; height: 55px;object-fit:contain; border-radius:50%" src="{{ asset('storage/' . $teacher->PhotoTeacher) }}"
-                                            class="table_avatar_img" alt="Photo">
-                                    @else
-                                        <span class="table_avatar"
-                                            style="background: #e0f2fe; color: #0284c7;">{{ strtoupper(substr($teacher->FNameTeacher, 0, 1) . substr($teacher->LNameTeacher, 0, 1)) }}</span>
-                                    @endif
+
+                                    <span class="table_avatar"
+                                        style="background: #e0f2fe; color: #0284c7;">{{ strtoupper(substr($teacher->FNameTeacher, 0, 1) . substr($teacher->LNameTeacher, 0, 1)) }}
+                                    </span>
+
                                     <div>
                                         <strong>{{ $teacher->LNameTeacher }} {{ $teacher->FNameTeacher }}</strong>
                                         <small>{{ $teacher->EmailTeacher }}</small>
