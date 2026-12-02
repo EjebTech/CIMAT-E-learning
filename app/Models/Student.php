@@ -9,10 +9,11 @@ class Student extends Model
 {
     //
     use HasFactory;
-    //la variable $primaryKey sert à désigner une colonne comme un identifiant en autoincrement (uniquement si l'on a spécifié dans la migration)
+
+    // la variable $primaryKey sert à désigner une colonne comme un identifiant en autoincrement (uniquement si l'on a spécifié dans la migration)
     protected $primaryKey = 'MatStud';
 
-    //La variable $fillable permet de définir les champs qui sont remplissables par la methode 'create'. NB: Pour faire l'effet inverse utiliser la variable $guarded
+    // La variable $fillable permet de définir les champs qui sont remplissables par la methode 'create'. NB: Pour faire l'effet inverse utiliser la variable $guarded
     protected $fillable = [
         'LNameStud',
         'FNameStud',
@@ -20,10 +21,6 @@ class Student extends Model
         'PasswordStud',
         'PhoneStud',
         'PhotoStud',
-        'StatusStud'
+        'StatusStud',
     ];
-
-
-    
-
 }

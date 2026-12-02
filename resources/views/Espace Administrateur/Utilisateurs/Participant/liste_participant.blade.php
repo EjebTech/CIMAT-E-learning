@@ -43,8 +43,11 @@
     <div class="admin_filter_bar">
         <div class="admin_filter_group">
             <button class="admin_filter_pill active" type="button" data-admin-filter="all" data-filter-target=".student_row">Tous ({{ $total_students }})</button>
-            <button class="admin_filter_pill" type="button" data-admin-filter="pnc" data-filter-target=".student_row">PNC</button>
-            <button class="admin_filter_pill" type="button" data-admin-filter="escale" data-filter-target=".student_row">Agent d'Escale</button>
+            @foreach ($formations as $formation)
+                <button class="admin_filter_pill" type="button"
+                    data-admin-filter="{{ Str::slug($formation->NameFormation) }}"
+                    data-filter-target=".student_row">{{ $formation->NameFormation }}</button>
+            @endforeach
             <button class="admin_filter_pill" type="button" data-admin-filter="pending" data-filter-target=".student_row">En attente</button>
         </div>
 

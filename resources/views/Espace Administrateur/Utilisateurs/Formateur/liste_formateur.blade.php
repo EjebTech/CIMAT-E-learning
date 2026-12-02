@@ -45,12 +45,11 @@
         <div class="admin_filter_group">
             <button class="admin_filter_pill active" type="button" data-admin-filter="all"
                 data-filter-target=".teacher_row">Tous ({{ $total_teachers }})</button>
-            <button class="admin_filter_pill" type="button" data-admin-filter="securite"
-                data-filter-target=".teacher_row">Sécurité &amp; Sauvetage</button>
-            <button class="admin_filter_pill" type="button" data-admin-filter="service"
-                data-filter-target=".teacher_row">Relation Client</button>
-            <button class="admin_filter_pill" type="button" data-admin-filter="reglementation"
-                data-filter-target=".teacher_row">Réglementation</button>
+            @foreach ($formations as $formation)
+                <button class="admin_filter_pill" type="button"
+                    data-admin-filter="{{ Str::slug($formation->NameFormation) }}"
+                    data-filter-target=".teacher_row">{{ $formation->NameFormation }}</button>
+            @endforeach
         </div>
 
         <div class="admin_filter_search">
@@ -79,18 +78,13 @@
                 <tbody>
                     @forelse ($teachers as $teacher)
                         @php
-                            $speciality = strtolower($teacher->SpecTeacher ?? '');
-                            $teacherCategory = 'all';
-
-                            if (str_contains($speciality, 'secur') || str_contains($speciality, 'sauvetage')) {
-                                $teacherCategory = 'securite';
-                            } elseif (str_contains($speciality, 'service') || str_contains($speciality, 'relation') || str_contains($speciality, 'client')) {
-                                $teacherCategory = 'service';
-                            } elseif (str_contains($speciality, 'reglement') || str_contains($speciality, 'réglement')) {
-                                $teacherCategory = 'reglementation';
-                            }
+                            $teacherSpeciality = Str::slug($teacher->SpecTeacher ?? '');
+                            $teacherCategories = $formations
+                                ->filter(fn ($formation) => str_contains($teacherSpeciality, Str::slug($formation->NameFormation)))
+                                ->map(fn ($formation) => Str::slug($formation->NameFormation))
+                                ->implode(' ');
                         @endphp
-                        <tr class="teacher_row" data-category="{{ $teacherCategory }}">
+                        <tr class="teacher_row" data-category="{{ $teacherCategories }}">
                             <td>
                                 <div class="table_user_cell">
 

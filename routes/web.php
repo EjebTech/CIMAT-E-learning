@@ -20,11 +20,17 @@ Route::prefix('Admin')->name('Admin.')->group(function () {
 
     Route::get('/Insert-exercise', [AdminController::class, 'InsertExercise'])->name('insert-exercise');
 
-    Route::get('/Update-exercise', [AdminController::class, 'UpdateExercise'])->name('update-exercise');
+    Route::get('/Update-exercise', [AdminController::class, 'ListExercise'])->name('edit-exercise');
 
     Route::get('/Insert-correction', [AdminController::class, 'InsertCorrection'])->name('insert-correction');
 
     Route::get('/List-exercise', [AdminController::class, 'ListExercise'])->name('list-exercise');
+
+    Route::post('/List-exercise', [AdminController::class, 'storeExercise'])->name('create-exercise');
+
+    Route::put('/Update-exercise/{exercise}', [AdminController::class, 'updateExercise'])->name('update-exercise');
+
+    Route::delete('/Delete-exercise/{exercise}', [AdminController::class, 'destroyExercise'])->name('delete-exercise');
 
     Route::get('/List-correction', [AdminController::class, 'ListCorrection'])->name('list-correction');
 

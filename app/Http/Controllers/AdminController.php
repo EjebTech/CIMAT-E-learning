@@ -4,18 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\FormAdminRequest;
 use App\Http\Requests\FormCourseRequest;
+use App\Http\Requests\FormExerciseRequest;
 use App\Http\Requests\FormFormationRequest;
 use App\Http\Requests\FormGroupRequest;
 use App\Http\Requests\FormStudentRequest;
 use App\Http\Requests\FormTeacherRequest;
 use App\Models\Administrator;
 use App\Models\Course;
+use App\Models\Exercise;
 use App\Models\Formation;
 use App\Models\Group;
 use App\Models\Student;
 use App\Models\Teacher;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use RuntimeException;
 
 class AdminController extends Controller
 {
@@ -26,19 +30,82 @@ class AdminController extends Controller
     }
 
     // Exercices et évaluations
-    public function ListExercise()
+    public function ListExercise(): View
     {
-        return view('Espace Administrateur.Exercice.Exercice');
+        $exercises = Exercise::query()->latest()->paginate(10);
+        $total_exercises = Exercise::count();
+        $active_exercises = Exercise::whereDate('deadline', '>=', today())->count();
+        $total_evaluations = Exercise::whereIn('type', ['exam', 'qcm'])->count();
+
+        return view(
+            'Espace Administrateur.Exercice.Exercice',
+            compact('exercises', 'total_exercises', 'active_exercises', 'total_evaluations')
+        );
     }
 
-    public function InsertExercise()
+    public function storeExercise(FormExerciseRequest $request): RedirectResponse
     {
-        return view('Espace Administrateur.Exercice.Exercice');
+        $data = $request->validated();
+
+        if ($request->hasFile('attachment')) {
+            $attachmentPath = $request->file('attachment')->store('exercises', 'public');
+
+            if ($attachmentPath === false) {
+                throw new RuntimeException('Le fichier joint au devoir n’a pas pu être enregistré.');
+            }
+
+            $data['attachment_path'] = $attachmentPath;
+        }
+
+        unset($data['attachment']);
+
+        Exercise::create($data);
+
+        return to_route('Admin.list-exercise')->with('success', "Le devoir \"{$request->title}\" a été créé.");
     }
 
-    public function UpdateExercise()
+    public function updateExercise(FormExerciseRequest $request, Exercise $exercise): RedirectResponse
     {
-        return view('Espace Administrateur.Exercice.Exercice');
+        $data = $request->validated();
+        $previousAttachmentPath = $exercise->attachment_path;
+        $hasNewAttachment = $request->hasFile('attachment');
+
+        if ($hasNewAttachment) {
+            $attachmentPath = $request->file('attachment')->store('exercises', 'public');
+
+            if ($attachmentPath === false) {
+                throw new RuntimeException('Le fichier joint au devoir n’a pas pu être enregistré.');
+            }
+
+            $data['attachment_path'] = $attachmentPath;
+        }
+
+        unset($data['attachment']);
+
+        $exercise->update($data);
+
+        if ($hasNewAttachment && $previousAttachmentPath && Storage::disk('public')->exists($previousAttachmentPath)) {
+            Storage::disk('public')->delete($previousAttachmentPath);
+        }
+
+        return to_route('Admin.list-exercise')->with('success', "Le devoir \"{$exercise->title}\" a été modifié.");
+    }
+
+    public function destroyExercise(Exercise $exercise): RedirectResponse
+    {
+        if ($exercise->attachment_path && Storage::disk('public')->exists($exercise->attachment_path)) {
+            Storage::disk('public')->delete($exercise->attachment_path);
+        }
+
+        $title = $exercise->title;
+        $exercise->delete();
+
+        return to_route('Admin.list-exercise')->with('success', "Le devoir \"{$title}\" a été supprimé.");
+    }
+
+    public function InsertExercise(): RedirectResponse
+    {
+        return to_route('Admin.list-exercise');
     }
 
     public function ListCorrection()
@@ -281,8 +348,12 @@ class AdminController extends Controller
     {
         $teachers = Teacher::orderByDesc('MatTeacher')->paginate(6);
         $total_teachers = Teacher::count();
+        $formations = Formation::query()->orderBy('NameFormation')->get(['NameFormation']);
 
-        return view('Espace Administrateur.Utilisateurs.Formateur.liste_formateur', compact('teachers', 'total_teachers'));
+        return view(
+            'Espace Administrateur.Utilisateurs.Formateur.liste_formateur',
+            compact('teachers', 'total_teachers', 'formations')
+        );
     }
 
     public function storeTeacher(FormTeacherRequest $request)
@@ -338,8 +409,12 @@ class AdminController extends Controller
     {
         $students = Student::orderByDesc('MatStud')->paginate(6);
         $total_students = Student::count();
+        $formations = Formation::query()->orderBy('NameFormation')->get(['NameFormation']);
 
-        return view('Espace Administrateur.Utilisateurs.Participant.liste_participant', compact('students', 'total_students'));
+        return view(
+            'Espace Administrateur.Utilisateurs.Participant.liste_participant',
+            compact('students', 'total_students', 'formations')
+        );
 
     }
 

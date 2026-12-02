@@ -11,9 +11,10 @@ class Group extends Model
     use HasFactory;
 
     protected $primaryKey = 'IdGroup';
+
     protected $fillable = [
         'nomGroup',
         'DescGroup',
-        'IdFormation'
+        'IdFormation',
     ];
 }
