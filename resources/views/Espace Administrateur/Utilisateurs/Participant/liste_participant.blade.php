@@ -42,7 +42,7 @@
     <!-- Filtres & Recherche -->
     <div class="admin_filter_bar">
         <div class="admin_filter_group">
-            <button class="admin_filter_pill active" type="button" data-admin-filter="all" data-filter-target=".student_row">Tous (142)</button>
+            <button class="admin_filter_pill active" type="button" data-admin-filter="all" data-filter-target=".student_row">Tous ({{ $total_students }})</button>
             <button class="admin_filter_pill" type="button" data-admin-filter="pnc" data-filter-target=".student_row">PNC</button>
             <button class="admin_filter_pill" type="button" data-admin-filter="escale" data-filter-target=".student_row">Agent d'Escale</button>
             <button class="admin_filter_pill" type="button" data-admin-filter="pending" data-filter-target=".student_row">En attente</button>
@@ -73,7 +73,13 @@
                 </thead>
                 <tbody>
                     @forelse ($students as $student)
-                        <tr class="student_row" data-category="pnc">
+                        @php
+                            $studentStatus = strtolower($student->StatusStud ?? '');
+                            $studentCategory = str_contains($studentStatus, 'attente') || str_contains($studentStatus, 'pending')
+                                ? 'pending'
+                                : (str_contains($studentStatus, 'escale') ? 'escale' : 'pnc');
+                        @endphp
+                        <tr class="student_row" data-category="{{ $studentCategory }}">
                             <td>
                                 <div class="table_user_cell">
                                     <span class="table_avatar" style="background: #ffedd5; color: #ea580c;">SK</span>

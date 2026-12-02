@@ -78,7 +78,19 @@
                 </thead>
                 <tbody>
                     @forelse ($teachers as $teacher)
-                        <tr class="teacher_row" data-category="all">
+                        @php
+                            $speciality = strtolower($teacher->SpecTeacher ?? '');
+                            $teacherCategory = 'all';
+
+                            if (str_contains($speciality, 'secur') || str_contains($speciality, 'sauvetage')) {
+                                $teacherCategory = 'securite';
+                            } elseif (str_contains($speciality, 'service') || str_contains($speciality, 'relation') || str_contains($speciality, 'client')) {
+                                $teacherCategory = 'service';
+                            } elseif (str_contains($speciality, 'reglement') || str_contains($speciality, 'réglement')) {
+                                $teacherCategory = 'reglementation';
+                            }
+                        @endphp
+                        <tr class="teacher_row" data-category="{{ $teacherCategory }}">
                             <td>
                                 <div class="table_user_cell">
 

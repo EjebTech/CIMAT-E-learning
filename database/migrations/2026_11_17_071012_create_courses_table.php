@@ -15,12 +15,11 @@ return new class extends Migration
             $table->id('IdCourse');
             $table->string('TitleCourse');
             $table->string('DescCourse');
-            $table->string('DurationCourse');
-            $table->string('PictureCourse')->nullable();
-            $table->string('PdfCourse');
-            $table->string('VideoCourse');
-            $table->integer('IdMod');
-            $table->integer('MatTeacher');
+            $table->string('TypeCourse');
+            $table->string('FileCourse')->nullable();
+            $table->string('UrlCourse')->nullable();
+            $table->string('AuthorCourse')->nullable();
+            $table->string('ProgramCourse')->nullable();
             $table->timestamps();
         });
     }

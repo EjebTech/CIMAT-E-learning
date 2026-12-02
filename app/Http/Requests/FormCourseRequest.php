@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Course;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class FormCourseRequest extends FormRequest
 {
@@ -46,6 +48,39 @@ class FormCourseRequest extends FormRequest
                 'max:512000', // 500 Mo
             ],
             'UrlCourse' => ['nullable', 'url', 'max:500'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($this->input('TypeCourse') !== 'video') {
+                    return;
+                }
+
+                $course = $this->route('course');
+                $hasUrl = $this->filled('UrlCourse');
+                $hasFile = $this->hasFile('VideoCourse');
+                $hasExistingFile = $course instanceof Course
+                    && $course->FileCourse !== null;
+                $hasExistingUrl = $course instanceof Course
+                    && $course->UrlCourse !== null;
+
+                if (! $hasUrl && ! $hasFile && ! $hasExistingFile && ! $hasExistingUrl) {
+                    $validator->errors()->add(
+                        'VideoCourse',
+                        'Ajoutez un lien vidéo ou téléversez un fichier vidéo.'
+                    );
+                }
+
+                if ($this->exists('UrlCourse') && ! $hasUrl && ! $hasFile && $hasExistingUrl) {
+                    $validator->errors()->add(
+                        'UrlCourse',
+                        'Ajoutez un lien vidéo ou téléversez un fichier vidéo.'
+                    );
+                }
+            },
         ];
     }
 }

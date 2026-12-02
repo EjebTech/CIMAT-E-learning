@@ -84,7 +84,7 @@
                 </thead>
                 <tbody>
                     @forelse ($courses as $course)
-                        <tr class="course_item_row" data-category="{{ $course->TypeCourse }}">
+                        <tr class="course_item_row" data-category="{{ strtolower($course->TypeCourse) }}">
                             <td>
                                 <div class="table_user_cell">
                                     @if ($course->TypeCourse === 'pdf')
@@ -327,6 +327,7 @@
             </header>
             <form method="POST" id="editCourseForm" action="" enctype="multipart/form-data">
                 @csrf
+                <input type="hidden" name="CourseEditAction" id="edit_course_action">
                 <input type="hidden" name="TypeCourse" id="edit_course_type">
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
@@ -378,9 +379,30 @@
     @if ($errors->any())
         <script>
             document.addEventListener("DOMContentLoaded", function () {
-                // Détecter quelle modale était active via le type caché
                 const type = '{{ old('TypeCourse') }}';
-                if (type === 'pdf')   window.openAdminModal('createPdfCourseModal');
+
+                if ('{{ old('CourseEditAction') }}') {
+                    const editForm = document.getElementById('editCourseForm');
+                    editForm.action = '{{ old('CourseEditAction') }}';
+                    editForm.querySelector('#edit_course_title').value = @json(old('TitleCourse', ''));
+                    editForm.querySelector('#edit_course_desc').value = @json(old('DescCourse', ''));
+                    editForm.querySelector('#edit_course_program').value = @json(old('ProgramCourse', ''));
+                    editForm.querySelector('#edit_course_author').value = @json(old('AuthorCourse', ''));
+                    editForm.querySelector('#edit_course_url').value = @json(old('UrlCourse', ''));
+                    editForm.querySelector('#edit_course_type').value = type;
+
+                    const pdfZone = editForm.querySelector('#edit_pdf_zone');
+                    const vidUrlZone = editForm.querySelector('#edit_video_url_zone');
+                    const vidFilZone = editForm.querySelector('#edit_video_file_zone');
+                    pdfZone.style.display = type === 'pdf' ? '' : 'none';
+                    vidUrlZone.style.display = type === 'video' ? '' : 'none';
+                    vidFilZone.style.display = type === 'video' ? '' : 'none';
+
+                    window.openAdminModal('editCourseModal');
+                    return;
+                }
+
+                if (type === 'pdf') window.openAdminModal('createPdfCourseModal');
                 if (type === 'video') window.openAdminModal('createVideoCourseModal');
             });
         </script>
@@ -396,6 +418,7 @@
             const fAuthor    = editForm.querySelector('#edit_course_author');
             const fUrl       = editForm.querySelector('#edit_course_url');
             const fType      = editForm.querySelector('#edit_course_type');
+            const fAction    = editForm.querySelector('#edit_course_action');
             const pdfZone    = editForm.querySelector('#edit_pdf_zone');
             const vidUrlZone = editForm.querySelector('#edit_video_url_zone');
             const vidFilZone = editForm.querySelector('#edit_video_file_zone');
@@ -421,6 +444,7 @@
 
                     // Action du formulaire
                     editForm.action = this.dataset.action;
+                    fAction.value = this.dataset.action;
 
                     window.openAdminModal('editCourseModal');
                 });

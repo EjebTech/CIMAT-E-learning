@@ -221,5 +221,6 @@
     <!-- Scripts : Navigation/Toggle de la sidebar & Modales Admin -->
     <script src="{{ asset('Elements/js/navigation.js') }}"></script>
     <script src="{{ asset('Elements/js/admin-modal.js') }}"></script>
+    <script src="{{ asset('Elements/js/admin-filter.js') }}"></script>
 </body>
 </html>

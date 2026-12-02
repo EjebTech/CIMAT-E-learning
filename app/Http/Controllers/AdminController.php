@@ -122,6 +122,12 @@ class AdminController extends Controller
 
             $data['FileCourse'] = $request->file('VideoCourse')->store('courses/video', 'public');
             $data['UrlCourse'] = null;
+        } elseif ($request->input('TypeCourse') === 'video' && $request->filled('UrlCourse')) {
+            if ($course->FileCourse && Storage::disk('public')->exists($course->FileCourse)) {
+                Storage::disk('public')->delete($course->FileCourse);
+            }
+
+            $data['FileCourse'] = null;
         }
 
         unset($data['VideoCourse']);
@@ -143,7 +149,6 @@ class AdminController extends Controller
         return to_route('Admin.courses')->with('success', "Le cours \"{$title}\" a été supprimé avec succès");
     }
 
-    
     public function Programs()
     {
         return view('Espace Administrateur.Formation et cours.Formation');
