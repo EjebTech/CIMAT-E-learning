@@ -23,15 +23,17 @@ class FormAdminRequest extends FormRequest
      */
     public function rules(): array
     {
-        $admin = $this->route('admin'); //récuperer le paramètre admin dans l'URL actuelle de la réquête
+        // Route binding résout automatiquement l'objet Administrator via {admin}
+        $admin = $this->route('admin');
+
         return [
-            //
-        'FNameAdmin'=>['required','string'],
-        'LNameAdmin'=>['required','string'],
-        'EmailAdmin'=>['required','email',Rule::unique('administrators', 'EmailAdmin')->ignore($admin,'MatAdmin')],
-        'PhoneAdmin'=>['nullable','string','integer'],
-        'PasswordAdmin'=>['required','string'],
-        'RoleAdmin'=>['required','string']
+            'FNameAdmin' => ['required', 'string'],
+            'LNameAdmin' => ['required', 'string'],
+            'EmailAdmin' => ['required', 'email', Rule::unique('administrators', 'EmailAdmin')->ignore($admin, 'MatAdmin')],
+            'PhoneAdmin' => ['nullable', 'string'],
+            // nullable à la modification : le contrôleur supprime le champ si vide
+            'PasswordAdmin' => ['nullable', 'string'],
+            'RoleAdmin' => ['required', 'string'],
         ];
     }
 }

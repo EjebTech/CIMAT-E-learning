@@ -12,52 +12,60 @@
                 <i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Ajouter un cours PDF
             </button>
             <button class="btn_admin_primary" type="button" data-modal-open="createVideoCourseModal">
-                <i class="fa-solid fa-video" aria-hidden="true"></i> Ajouter une vidéo de cours
+                <i class="fa-solid fa-video" aria-hidden="true"></i> Ajouter une vidéo
             </button>
         </div>
     </div>
 
-    <!-- Statistiques rapides des cours -->
+    {{-- Message de succès --}}
+    @if (session('success'))
+        <div class="admin_alert admin_alert_success">
+            <i class="fa-solid fa-circle-check"></i> {{ session('success') }}
+        </div>
+    @endif
+
+    {{-- Statistiques rapides --}}
     <section class="admin_stats_grid">
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_blue"><i class="fa-solid fa-book"></i></div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">36</span>
+                <span class="admin_stat_val">{{ $total_courses }}</span>
                 <span class="admin_stat_lbl">Total supports actifs</span>
             </div>
         </div>
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_orange"><i class="fa-regular fa-file-pdf"></i></div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">22</span>
+                <span class="admin_stat_val">{{ $total_pdf }}</span>
                 <span class="admin_stat_lbl">Documents &amp; Manuels PDF</span>
             </div>
         </div>
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_green"><i class="fa-solid fa-play"></i></div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">14</span>
+                <span class="admin_stat_val">{{ $total_video }}</span>
                 <span class="admin_stat_lbl">Leçons vidéo interactives</span>
             </div>
         </div>
     </section>
 
-    <!-- Barre de filtre et de recherche -->
+    {{-- Filtres & Recherche --}}
     <div class="admin_filter_bar">
         <div class="admin_filter_group">
-            <button class="admin_filter_pill active" type="button" data-filter="all">Tous (36)</button>
-            <button class="admin_filter_pill" type="button" data-filter="pdf">PDF</button>
-            <button class="admin_filter_pill" type="button" data-filter="video">Vidéos</button>
-            <button class="admin_filter_pill" type="button" data-filter="combo">PDF + Vidéo</button>
+            <button class="admin_filter_pill active" type="button" data-admin-filter="all"
+                data-filter-target=".course_item_row">Tous ({{ $total_courses }})</button>
+            <button class="admin_filter_pill" type="button" data-admin-filter="pdf"
+                data-filter-target=".course_item_row">PDF ({{ $total_pdf }})</button>
+            <button class="admin_filter_pill" type="button" data-admin-filter="video"
+                data-filter-target=".course_item_row">Vidéos ({{ $total_video }})</button>
         </div>
-
         <div class="admin_filter_search">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="search" id="courseSearchInput" placeholder="Rechercher un cours par titre...">
+            <input type="search" placeholder="Rechercher un cours par titre..." data-admin-search=".course_item_row">
         </div>
     </div>
 
-    <!-- Liste des cours (Tableau moderne) -->
+    {{-- Tableau des cours --}}
     <div class="admin_card">
         <div class="admin_card_header">
             <h2><i class="fa-solid fa-layer-group"></i> Liste des supports pédagogiques</h2>
@@ -66,7 +74,7 @@
             <table class="admin_table">
                 <thead>
                     <tr>
-                        <th>Titre du cours &amp; Module</th>
+                        <th>Titre du cours</th>
                         <th>Formation</th>
                         <th>Format</th>
                         <th>Auteur / Formateur</th>
@@ -75,96 +83,96 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr class="course_item_row" data-category="pdf">
-                        <td>
-                            <div class="table_user_cell">
-                                <span class="table_avatar" style="background: #e0f2fe; color: #0284c7;"><i class="fa-regular fa-file-pdf"></i></span>
-                                <div>
-                                    <strong>Procédures de sécurité cabine et évacuation</strong>
-                                    <small>Consignes d'urgence, issues de secours et équipements</small>
+                    @forelse ($courses as $course)
+                        <tr class="course_item_row" data-category="{{ $course->TypeCourse }}">
+                            <td>
+                                <div class="table_user_cell">
+                                    @if ($course->TypeCourse === 'pdf')
+                                        <span class="table_avatar" style="background:#fff3e0;color:#e65100;">
+                                            <i class="fa-regular fa-file-pdf"></i>
+                                        </span>
+                                    @else
+                                        <span class="table_avatar" style="background:#e8f5e9;color:#2e7d32;">
+                                            <i class="fa-solid fa-play"></i>
+                                        </span>
+                                    @endif
+                                    <div>
+                                        <strong>{{ $course->TitleCourse }}</strong>
+                                        @if ($course->DescCourse)
+                                            <small>{{ Str::limit($course->DescCourse, 60) }}</small>
+                                        @endif
+                                    </div>
                                 </div>
-                            </div>
-                        </td>
-                        <td>PNC - 2026</td>
-                        <td><span class="badge_status badge_info">PDF (4.2 Mo)</span></td>
-                        <td>Alain N'Dri</td>
-                        <td>10 Nov 2026</td>
-                        <td>
-                            <div class="table_actions">
-                                <button class="action_icon_btn" title="Consulter"><i class="fa-regular fa-eye"></i></button>
-                                <button class="action_icon_btn btn_delete" title="Supprimer"><i class="fa-regular fa-trash-can"></i></button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr class="course_item_row" data-category="combo">
-                        <td>
-                            <div class="table_user_cell">
-                                <span class="table_avatar" style="background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-photo-film"></i></span>
-                                <div>
-                                    <strong>Service à bord et relation passager haut de gamme</strong>
-                                    <small>Protocoles de service, accueil et gestion des conflits</small>
+                            </td>
+                            <td>{{ $course->ProgramCourse ?? '—' }}</td>
+                            <td>
+                                <span class="badge_status badge_info">
+                                    {{ strtoupper($course->TypeCourse) }}
+                                </span>
+                            </td>
+                            <td>{{ $course->AuthorCourse ?? '—' }}</td>
+                            <td>{{ $course->created_at->format('d/m/Y') }}</td>
+                            <td>
+                                <div class="table_actions">
+                                    {{-- Consulter le fichier --}}
+                                    @if ($course->FileCourse)
+                                        <a href="{{ asset('storage/' . $course->FileCourse) }}"
+                                            target="_blank"
+                                            class="action_icon_btn" title="Consulter">
+                                            <i class="fa-regular fa-eye"></i>
+                                        </a>
+                                    @elseif ($course->UrlCourse)
+                                        <a href="{{ $course->UrlCourse }}" target="_blank"
+                                            class="action_icon_btn" title="Regarder">
+                                            <i class="fa-regular fa-eye"></i>
+                                        </a>
+                                    @endif
+
+                                    {{-- Modifier --}}
+                                    <button
+                                        class="action_icon_btn btn_edit_course"
+                                        title="Modifier"
+                                        data-id="{{ $course->IdCourse }}"
+                                        data-action="{{ route('Admin.update-course', $course->IdCourse) }}"
+                                        data-title="{{ $course->TitleCourse }}"
+                                        data-desc="{{ $course->DescCourse }}"
+                                        data-type="{{ $course->TypeCourse }}"
+                                        data-author="{{ $course->AuthorCourse }}"
+                                        data-program="{{ $course->ProgramCourse }}"
+                                        data-url="{{ $course->UrlCourse }}">
+                                        <i class="fa-regular fa-pen-to-square"></i>
+                                    </button>
+
+                                    {{-- Supprimer --}}
+                                    <form action="{{ route('Admin.delete-course', $course->IdCourse) }}"
+                                        method="POST" style="display:inline;"
+                                        onsubmit="return confirm('Supprimer ce cours définitivement ?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="action_icon_btn btn_delete" title="Supprimer">
+                                            <i class="fa-regular fa-trash-can"></i>
+                                        </button>
+                                    </form>
                                 </div>
-                            </div>
-                        </td>
-                        <td>PNC - 2026</td>
-                        <td><span class="badge_status badge_info">PDF + Vidéo</span></td>
-                        <td>Claire Diop</td>
-                        <td>08 Nov 2026</td>
-                        <td>
-                            <div class="table_actions">
-                                <button class="action_icon_btn" title="Consulter"><i class="fa-regular fa-eye"></i></button>
-                                <button class="action_icon_btn btn_delete" title="Supprimer"><i class="fa-regular fa-trash-can"></i></button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr class="course_item_row" data-category="video">
-                        <td>
-                            <div class="table_user_cell">
-                                <span class="table_avatar" style="background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-play"></i></span>
-                                <div>
-                                    <strong>Premiers secours &amp; gestes d'urgence aéronautique</strong>
-                                    <small>Massage cardiaque, utilisation du DAE et trousse médicale</small>
-                                </div>
-                            </div>
-                        </td>
-                        <td>PNC &amp; Escale</td>
-                        <td><span class="badge_status badge_info">Vidéo (24 min)</span></td>
-                        <td>Dr. Kouassi</td>
-                        <td>04 Nov 2026</td>
-                        <td>
-                            <div class="table_actions">
-                                <button class="action_icon_btn" title="Consulter"><i class="fa-regular fa-eye"></i></button>
-                                <button class="action_icon_btn btn_delete" title="Supprimer"><i class="fa-regular fa-trash-can"></i></button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr class="course_item_row" data-category="pdf">
-                        <td>
-                            <div class="table_user_cell">
-                                <span class="table_avatar" style="background: #e0f2fe; color: #0284c7;"><i class="fa-regular fa-file-pdf"></i></span>
-                                <div>
-                                    <strong>Réglementation internationale du transport aérien (IATA)</strong>
-                                    <small>Conventions de Chicago et de Montréal, libertés de l'air</small>
-                                </div>
-                            </div>
-                        </td>
-                        <td>Agent d'Escale</td>
-                        <td><span class="badge_status badge_info">PDF (7.8 Mo)</span></td>
-                        <td>Administration</td>
-                        <td>01 Nov 2026</td>
-                        <td>
-                            <div class="table_actions">
-                                <button class="action_icon_btn" title="Consulter"><i class="fa-regular fa-eye"></i></button>
-                                <button class="action_icon_btn btn_delete" title="Supprimer"><i class="fa-regular fa-trash-can"></i></button>
-                            </div>
-                        </td>
-                    </tr>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" style="text-align:center;padding:2.5rem;color:#64748b;">
+                                <i class="fa-solid fa-book-open" style="font-size:2rem;opacity:.3;"></i>
+                                <p style="margin-top:.8rem;">Aucun cours n'a encore été ajouté.</p>
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
+        <div class="mt-6 flex justify-center">
+            {{ $courses->links() }}
+        </div>
     </div>
 
-    <!-- MODALE 1 : Ajouter un cours PDF -->
+    {{-- ===== MODALE : Ajouter un cours PDF ===== --}}
     <div class="admin_modal" id="createPdfCourseModal" hidden>
         <div class="admin_modal_dialog modal_lg">
             <header class="admin_modal_header">
@@ -172,56 +180,64 @@
                     <i class="fa-regular fa-file-pdf"></i>
                     <div>
                         <h2>Ajouter un cours PDF</h2>
-                        <p>Téléversez un manuel ou support de cours au format PDF pour les apprenants.</p>
+                        <p>Téléversez un manuel ou support de cours au format PDF.</p>
                     </div>
                 </div>
-                <button type="button" class="admin_modal_close" data-modal-close="createPdfCourseModal" aria-label="Fermer">&times;</button>
+                <button type="button" class="admin_modal_close" data-modal-close="createPdfCourseModal"
+                    aria-label="Fermer">&times;</button>
             </header>
-            <form method="POST" action="#" enctype="multipart/form-data">
+            <form method="POST" action="{{ route('Admin.create-course') }}" enctype="multipart/form-data">
                 @csrf
+                <input type="hidden" name="TypeCourse" value="pdf">
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group col_full">
-                            <label for="pdf_course_title">Titre du cours</label>
-                            <input type="text" id="pdf_course_title" name="title" placeholder="Ex: Manuel de sécurité sauvetage cabine" required>
+                            <label for="pdf_title">Titre du cours</label>
+                            <input type="text" id="pdf_title" name="TitleCourse"
+                                placeholder="Ex: Manuel de sécurité sauvetage cabine"
+                                value="{{ old('TitleCourse') }}" required>
+                            @error('TitleCourse')
+                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
+                            @enderror
                         </div>
                         <div class="admin_form_group">
-                            <label for="pdf_course_program">Formation / Programme</label>
-                            <select id="pdf_course_program" name="program" required>
-                                <option value="pnc">Personnel Navigant Commercial (PNC)</option>
-                                <option value="escale">Agent d'Escale Aéroportuaire</option>
-                                <option value="dgr">Matières Dangereuses (DGR IATA)</option>
-                            </select>
+                            <label for="pdf_program">Formation / Programme</label>
+                            <input type="text" id="pdf_program" name="ProgramCourse"
+                                placeholder="Ex: Personnel Navigant Commercial (PNC)"
+                                value="{{ old('ProgramCourse') }}">
                         </div>
                         <div class="admin_form_group">
-                            <label for="pdf_course_author">Professeur / Formateur responsable</label>
-                            <select id="pdf_course_author" name="author" required>
-                                <option value="Alain N'Dri">M. Alain N'Dri (Sécurité Sauvetage Cabine)</option>
-                                <option value="Claire Diop">Mme. Claire Diop (Relation Client &amp; Protocole)</option>
-                                <option value="Robert Kouassi">M. Robert Kouassi (Réglementation IATA &amp; DGR)</option>
-                                <option value="Dr. Kouassi">Dr. Kouassi (Premiers Secours Aéronautiques)</option>
-                                <option value="Administration">Direction / Administration CIMAT</option>
-                            </select>
+                            <label for="pdf_author">Formateur responsable</label>
+                            <input type="text" id="pdf_author" name="AuthorCourse"
+                                placeholder="Ex: M. Alain N'Dri"
+                                value="{{ old('AuthorCourse') }}">
                         </div>
                         <div class="admin_form_group col_full">
-                            <label for="pdf_course_desc">Description / Plan du cours</label>
-                            <textarea id="pdf_course_desc" name="description" placeholder="Courte synthèse des chapitres abordés dans ce document..."></textarea>
+                            <label for="pdf_desc">Description / Plan du cours</label>
+                            <textarea id="pdf_desc" name="DescCourse" rows="3"
+                                placeholder="Courte synthèse des chapitres abordés...">{{ old('DescCourse') }}</textarea>
                         </div>
                         <div class="admin_form_group col_full">
-                            <label>Sélectionner le document PDF</label>
-                            <input type="file" name="video_file" accept="video/*" >
+                            <label>Fichier PDF <span style="color:red;">*</span></label>
+                            <input type="file" name="FileCourse" accept=".pdf" required>
+                            @error('FileCourse')
+                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
-                    <button type="button" class="admin_modal_cancel" data-modal-close="createPdfCourseModal">Annuler</button>
-                    <button type="submit" class="btn_admin_primary"><i class="fa-solid fa-upload"></i> Publier le cours PDF</button>
+                    <button type="button" class="admin_modal_cancel"
+                        data-modal-close="createPdfCourseModal">Annuler</button>
+                    <button type="submit" class="btn_admin_primary">
+                        <i class="fa-solid fa-upload"></i> Publier le cours PDF
+                    </button>
                 </footer>
             </form>
         </div>
     </div>
 
-    <!-- MODALE 2 : Ajouter une vidéo de cours -->
+    {{-- ===== MODALE : Ajouter une vidéo de cours ===== --}}
     <div class="admin_modal" id="createVideoCourseModal" hidden>
         <div class="admin_modal_dialog modal_lg">
             <header class="admin_modal_header">
@@ -232,94 +248,183 @@
                         <p>Intégrez une capsule vidéo ou un enregistrement pédagogique.</p>
                     </div>
                 </div>
-                <button type="button" class="admin_modal_close" data-modal-close="createVideoCourseModal" aria-label="Fermer">&times;</button>
+                <button type="button" class="admin_modal_close" data-modal-close="createVideoCourseModal"
+                    aria-label="Fermer">&times;</button>
             </header>
-            <form method="POST" action="#" enctype="multipart/form-data">
+            <form method="POST" action="{{ route('Admin.create-course') }}" enctype="multipart/form-data">
                 @csrf
+                <input type="hidden" name="TypeCourse" value="video">
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group col_full">
-                            <label for="video_course_title">Titre de la vidéo</label>
-                            <input type="text" id="video_course_title" name="title" placeholder="Ex: Démonstration pratique des masques à oxygène" required>
+                            <label for="video_title">Titre de la vidéo</label>
+                            <input type="text" id="video_title" name="TitleCourse"
+                                placeholder="Ex: Démonstration pratique des masques à oxygène"
+                                value="{{ old('TitleCourse') }}" required>
+                            @error('TitleCourse')
+                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
+                            @enderror
                         </div>
                         <div class="admin_form_group">
-                            <label for="video_course_program">Formation concernée</label>
-                            <select id="video_course_program" name="program" required>
-                                <option value="pnc">Personnel Navigant Commercial (PNC)</option>
-                                <option value="escale">Agent d'Escale Aéroportuaire</option>
-                            </select>
+                            <label for="video_program">Formation concernée</label>
+                            <input type="text" id="video_program" name="ProgramCourse"
+                                placeholder="Ex: Agent d'Escale Aéroportuaire"
+                                value="{{ old('ProgramCourse') }}">
                         </div>
                         <div class="admin_form_group">
-                            <label for="video_course_duration">Durée approximative</label>
-                            <input type="text" id="video_course_duration" name="duration" placeholder="Ex: 18 min">
+                            <label for="video_author">Formateur responsable</label>
+                            <input type="text" id="video_author" name="AuthorCourse"
+                                placeholder="Ex: Dr. Kouassi"
+                                value="{{ old('AuthorCourse') }}">
                         </div>
                         <div class="admin_form_group col_full">
-                            <label for="video_course_teacher">Professeur / Formateur responsable</label>
-                            <select id="video_course_teacher" name="teacher_id" required>
-                                <option value="1">M. Alain N'Dri (Sécurité Sauvetage Cabine)</option>
-                                <option value="2">Mme. Claire Diop (Relation Client &amp; Protocole)</option>
-                                <option value="3">M. Robert Kouassi (Réglementation IATA &amp; DGR)</option>
-                                <option value="4">Dr. Kouassi (Premiers Secours Aéronautiques)</option>
-                                <option value="admin">Direction / Administration CIMAT</option>
-                            </select>
+                            <label for="video_desc">Description</label>
+                            <textarea id="video_desc" name="DescCourse" rows="2"
+                                placeholder="Contenu abordé dans cette vidéo...">{{ old('DescCourse') }}</textarea>
                         </div>
                         <div class="admin_form_group col_full">
-                            <label for="video_course_url">Lien vidéo direct (YouTube, Vimeo, ou hébergement privé)</label>
-                            <input type="url" id="video_course_url" name="video_url" placeholder="https://www.youtube.com/watch?v=...">
+                            <label for="video_url">Lien vidéo (YouTube, Vimeo, hébergement privé)</label>
+                            <input type="url" id="video_url" name="UrlCourse"
+                                placeholder="https://www.youtube.com/watch?v=..."
+                                value="{{ old('UrlCourse') }}">
+                            @error('UrlCourse')
+                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
+                            @enderror
                         </div>
                         <div class="admin_form_group col_full">
-                            <label>Ou téléversez un fichier vidéo local</label>
-                            <input type="file" name="video_file" accept="video/*" >
+                            <label>Ou téléverser un fichier vidéo local</label>
+                            <input type="file" name="VideoCourse" accept="video/*">
+                            @error('VideoCourse')
+                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
-                    <button type="button" class="admin_modal_cancel" data-modal-close="createVideoCourseModal">Annuler</button>
-                    <button type="submit" class="btn_admin_primary"><i class="fa-solid fa-play"></i> Enregistrer la vidéo</button>
+                    <button type="button" class="admin_modal_cancel"
+                        data-modal-close="createVideoCourseModal">Annuler</button>
+                    <button type="submit" class="btn_admin_primary">
+                        <i class="fa-solid fa-play"></i> Enregistrer la vidéo
+                    </button>
                 </footer>
             </form>
         </div>
     </div>
 
-    <!-- Script de filtrage interactif -->
+    {{-- ===== MODALE : Modifier un cours ===== --}}
+    <div class="admin_modal" id="editCourseModal" hidden>
+        <div class="admin_modal_dialog modal_lg">
+            <header class="admin_modal_header">
+                <div class="modal_header_title">
+                    <i class="fa-regular fa-pen-to-square"></i>
+                    <div>
+                        <h2>Modifier le cours</h2>
+                        <p>Mettre à jour les informations ou remplacer le fichier.</p>
+                    </div>
+                </div>
+                <button type="button" class="admin_modal_close" data-modal-close="editCourseModal"
+                    aria-label="Fermer">&times;</button>
+            </header>
+            <form method="POST" id="editCourseForm" action="" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="TypeCourse" id="edit_course_type">
+                <div class="admin_modal_body">
+                    <div class="admin_form_grid">
+                        <div class="admin_form_group col_full">
+                            <label for="edit_course_title">Titre du cours</label>
+                            <input type="text" id="edit_course_title" name="TitleCourse" required>
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_course_program">Formation / Programme</label>
+                            <input type="text" id="edit_course_program" name="ProgramCourse">
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_course_author">Formateur responsable</label>
+                            <input type="text" id="edit_course_author" name="AuthorCourse">
+                        </div>
+                        <div class="admin_form_group col_full">
+                            <label for="edit_course_desc">Description</label>
+                            <textarea id="edit_course_desc" name="DescCourse" rows="3"></textarea>
+                        </div>
+                        {{-- Champ PDF (affiché seulement si TypeCourse = pdf) --}}
+                        <div class="admin_form_group col_full" id="edit_pdf_zone">
+                            <label>Remplacer le fichier PDF (optionnel)</label>
+                            <input type="file" name="FileCourse" accept=".pdf">
+                        </div>
+                        {{-- Champs Vidéo (affichés seulement si TypeCourse = video) --}}
+                        <div class="admin_form_group col_full" id="edit_video_url_zone">
+                            <label for="edit_course_url">Lien vidéo externe</label>
+                            <input type="url" id="edit_course_url" name="UrlCourse"
+                                placeholder="https://www.youtube.com/watch?v=...">
+                        </div>
+                        <div class="admin_form_group col_full" id="edit_video_file_zone">
+                            <label>Remplacer le fichier vidéo local (optionnel)</label>
+                            <input type="file" name="VideoCourse" accept="video/*">
+                        </div>
+                    </div>
+                </div>
+                <footer class="admin_modal_footer">
+                    <button type="button" class="admin_modal_cancel"
+                        data-modal-close="editCourseModal">Annuler</button>
+                    <button type="submit" class="btn_admin_primary">
+                        <i class="fa-solid fa-floppy-disk"></i> Enregistrer les modifications
+                    </button>
+                </footer>
+            </form>
+        </div>
+    </div>
+
+    {{-- Réouvrir la modale si erreurs de validation --}}
+    @if ($errors->any())
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                // Détecter quelle modale était active via le type caché
+                const type = '{{ old('TypeCourse') }}';
+                if (type === 'pdf')   window.openAdminModal('createPdfCourseModal');
+                if (type === 'video') window.openAdminModal('createVideoCourseModal');
+            });
+        </script>
+    @endif
+
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const filterPills = document.querySelectorAll('.admin_filter_pill');
-            const courseRows = document.querySelectorAll('.course_item_row');
-            const searchInput = document.getElementById('courseSearchInput');
+        document.addEventListener("DOMContentLoaded", function () {
+            const editModal  = document.getElementById('editCourseModal');
+            const editForm   = document.getElementById('editCourseForm');
+            const fTitle     = editForm.querySelector('#edit_course_title');
+            const fDesc      = editForm.querySelector('#edit_course_desc');
+            const fProgram   = editForm.querySelector('#edit_course_program');
+            const fAuthor    = editForm.querySelector('#edit_course_author');
+            const fUrl       = editForm.querySelector('#edit_course_url');
+            const fType      = editForm.querySelector('#edit_course_type');
+            const pdfZone    = editForm.querySelector('#edit_pdf_zone');
+            const vidUrlZone = editForm.querySelector('#edit_video_url_zone');
+            const vidFilZone = editForm.querySelector('#edit_video_file_zone');
 
-            let currentFilter = 'all';
+            document.querySelectorAll('.btn_edit_course').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
 
-            function filterCourses() {
-                const searchTerm = searchInput.value.toLowerCase().trim();
+                    const type = this.dataset.type ?? 'pdf';
 
-                courseRows.forEach(row => {
-                    const category = row.getAttribute('data-category');
-                    const textContent = row.textContent.toLowerCase();
+                    // Remplissage
+                    fTitle.value   = this.dataset.title   ?? '';
+                    fDesc.value    = this.dataset.desc     ?? '';
+                    fProgram.value = this.dataset.program  ?? '';
+                    fAuthor.value  = this.dataset.author   ?? '';
+                    fUrl.value     = this.dataset.url      ?? '';
+                    fType.value    = type;
 
-                    const matchesCategory = (currentFilter === 'all' || category === currentFilter);
-                    const matchesSearch = textContent.includes(searchTerm);
+                    // Afficher/masquer les zones selon le type
+                    pdfZone.style.display    = type === 'pdf'   ? '' : 'none';
+                    vidUrlZone.style.display = type === 'video' ? '' : 'none';
+                    vidFilZone.style.display = type === 'video' ? '' : 'none';
 
-                    if (matchesCategory && matchesSearch) {
-                        row.style.display = '';
-                    } else {
-                        row.style.display = 'none';
-                    }
-                });
-            }
+                    // Action du formulaire
+                    editForm.action = this.dataset.action;
 
-            filterPills.forEach(pill => {
-                pill.addEventListener('click', function () {
-                    filterPills.forEach(p => p.classList.remove('active'));
-                    this.classList.add('active');
-                    currentFilter = this.getAttribute('data-filter');
-                    filterCourses();
+                    window.openAdminModal('editCourseModal');
                 });
             });
-
-            if (searchInput) {
-                searchInput.addEventListener('input', filterCourses);
-            }
         });
     </script>
 @endsection

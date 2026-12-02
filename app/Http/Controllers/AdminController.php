@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\FormAdminRequest;
+use App\Http\Requests\FormCourseRequest;
 use App\Http\Requests\FormFormationRequest;
 use App\Http\Requests\FormGroupRequest;
 use App\Http\Requests\FormStudentRequest;
 use App\Http\Requests\FormTeacherRequest;
 use App\Models\Administrator;
+use App\Models\Course;
 use App\Models\Formation;
 use App\Models\Group;
 use App\Models\Student;
@@ -65,6 +67,83 @@ class AdminController extends Controller
         return view('Espace Administrateur.Formation et cours.Cours');
     }
 
+    // CRUD réel Course
+    public function indexCourse(): View
+    {
+        $courses = Course::orderByDesc('IdCourse')->paginate(15);
+        $total_courses = Course::count();
+        $total_pdf = Course::where('TypeCourse', 'pdf')->count();
+        $total_video = Course::where('TypeCourse', 'video')->count();
+
+        return view(
+            'Espace Administrateur.Formation et cours.Cours',
+            compact('courses', 'total_courses', 'total_pdf', 'total_video')
+        );
+    }
+
+    public function storeCourse(FormCourseRequest $request)
+    {
+        $data = $request->validated();
+
+        // Upload PDF
+        if ($request->hasFile('FileCourse')) {
+            $data['FileCourse'] = $request->file('FileCourse')->store('courses/pdf', 'public');
+        }
+
+        // Upload vidéo locale (remplace l'URL si les deux sont fournis)
+        if ($request->hasFile('VideoCourse')) {
+            $data['FileCourse'] = $request->file('VideoCourse')->store('courses/video', 'public');
+            unset($data['UrlCourse']);
+        }
+
+        unset($data['VideoCourse']); // pas une colonne BDD
+
+        Course::create($data);
+
+        return to_route('Admin.courses')->with('success', "Le cours \"{$request->TitleCourse}\" a été ajouté avec succès");
+    }
+
+    public function updateCourse(FormCourseRequest $request, Course $course)
+    {
+        $data = $request->validated();
+
+        if ($request->hasFile('FileCourse')) {
+            if ($course->FileCourse && Storage::disk('public')->exists($course->FileCourse)) {
+                Storage::disk('public')->delete($course->FileCourse);
+            }
+
+            $data['FileCourse'] = $request->file('FileCourse')->store('courses/pdf', 'public');
+        }
+
+        if ($request->hasFile('VideoCourse')) {
+            if ($course->FileCourse && Storage::disk('public')->exists($course->FileCourse)) {
+                Storage::disk('public')->delete($course->FileCourse);
+            }
+
+            $data['FileCourse'] = $request->file('VideoCourse')->store('courses/video', 'public');
+            $data['UrlCourse'] = null;
+        }
+
+        unset($data['VideoCourse']);
+
+        $course->update($data);
+
+        return to_route('Admin.courses')->with('success', "Le cours \"{$course->TitleCourse}\" a été modifié avec succès");
+    }
+
+    public function destroyCourse(Course $course)
+    {
+        if ($course->FileCourse && Storage::disk('public')->exists($course->FileCourse)) {
+            Storage::disk('public')->delete($course->FileCourse);
+        }
+
+        $title = $course->TitleCourse;
+        $course->delete();
+
+        return to_route('Admin.courses')->with('success', "Le cours \"{$title}\" a été supprimé avec succès");
+    }
+
+    
     public function Programs()
     {
         return view('Espace Administrateur.Formation et cours.Formation');
@@ -117,27 +196,31 @@ class AdminController extends Controller
         $group_list = Group::OrderByDesc('IdGroup')->paginate(6);
         $total_group = Group::count();
         $formations = Formation::OrderByDesc('IdFormation')->get();
-        return view('Espace Administrateur.Groupe.liste_groupes', compact('group_list', 'total_group','formations'));
+
+        return view('Espace Administrateur.Groupe.liste_groupes', compact('group_list', 'total_group', 'formations'));
     }
 
     public function InsertGroups(FormGroupRequest $request)
     {
         $data_validated = $request->validated();
         Group::create($data_validated);
+
         return to_route('Admin.groups')->with('success', "Le groupe {$request->nomGroup} a été crée avec succès.");
     }
 
     public function UpdateGroups(FormGroupRequest $request, Group $group)
     {
         $group->update($request->validated());
+
         return to_route('Admin.groups')->with('success', "Le groupe {$group->nomGroup} a été modifié avec succès.");
     }
 
-    public function DeleteGroups(Group $group){
+    public function DeleteGroups(Group $group)
+    {
         $group->delete();
+
         return to_route('Admin.groups')->with('success', "Le groupe {$group->nomGroup} a été supprimé avec succès.");
     }
-
 
     public function AssignStudents()
     {
@@ -149,18 +232,21 @@ class AdminController extends Controller
     {
         $Administrators = Administrator::OrderByDesc('MatAdmin')->paginate(6);
         $total_admin = Administrator::count();
-        $total_super_admin = Administrator::where('RoleAdmin','super_admin')->count();
-        return view('Espace Administrateur.Utilisateurs.Administrateur.liste_administrateur',compact('Administrators', 'total_admin','total_super_admin'));
+        $total_super_admin = Administrator::where('RoleAdmin', 'super_admin')->count();
+
+        return view('Espace Administrateur.Utilisateurs.Administrateur.liste_administrateur', compact('Administrators', 'total_admin', 'total_super_admin'));
     }
 
     public function InsertAdmin(FormAdminRequest $request)
     {
         $data_validated = $request->validated();
         Administrator::create($data_validated);
+
         return to_route('Admin.list-admin')->with('success', "L'administrateur' {$request->LNameAdmin} {$request->FNameAdmin} a été enregistré avec succès");
     }
 
-    public function DeleteAdmin(Administrator $Admin){
+    public function DeleteAdmin(Administrator $Admin)
+    {
         $name = $Admin->FNameAdmin;
         $Admin->delete();
 
@@ -170,11 +256,12 @@ class AdminController extends Controller
     public function UpdateAdmin(FormAdminRequest $request, Administrator $admin)
     {
         $data_validated = $request->validated();
-        if(empty($data_validated['PasswordAdmin'])){
+        if (empty($data_validated['PasswordAdmin'])) {
             unset($data_validated['PasswordAdmin']);
-        } //si le champ de mot de passe est vide il faut le retirer pour ne pas écraser le mot de passe existant par un champ vide
+        } // si le champ de mot de passe est vide il faut le retirer pour ne pas écraser le mot de passe existant par un champ vide
 
         $admin->update($data_validated);
+
         return to_route('Admin.list-admin')->with('success', "L'administrateur' {$request->LNameAdmin} {$request->FNameAdmin} a été modifié avec succès");
     }
 
@@ -183,8 +270,6 @@ class AdminController extends Controller
     {
         return view('Espace Administrateur.Utilisateurs.Formateur.liste_formateur');
     }
-
-
 
     // CRUD Teacher
     public function indexTeacher(): View
@@ -198,7 +283,6 @@ class AdminController extends Controller
     public function storeTeacher(FormTeacherRequest $request)
     {
         $data_validated = $request->validated();
-
 
         Teacher::create($data_validated);
 
@@ -216,7 +300,6 @@ class AdminController extends Controller
 
     public function destroyTeacher(Teacher $teacher)
     {
-    
 
         $teacher->delete();
 

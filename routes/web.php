@@ -30,11 +30,13 @@ Route::prefix('Admin')->name('Admin.')->group(function () {
 
     // Formation et cours
 
-    Route::get('/Courses', [AdminController::class, 'Courses'])->name('courses');
+    Route::get('/Courses', [AdminController::class, 'indexCourse'])->name('courses');
 
-    Route::get('/Insert-courses', [AdminController::class, 'InsertCourses'])->name('insert-courses');
+    Route::post('/Courses', [AdminController::class, 'storeCourse'])->name('create-course');
 
-    Route::get('/Update-courses', [AdminController::class, 'UpdateCourses'])->name('update-courses');
+    Route::post('/Update-courses/{course}', [AdminController::class, 'updateCourse'])->name('update-course');
+
+    Route::delete('/Delete-courses/{course}', [AdminController::class, 'destroyCourse'])->name('delete-course');
 
     Route::get('/Programs', [AdminController::class, 'indexFormation'])->name('programs');
 
@@ -55,8 +57,6 @@ Route::prefix('Admin')->name('Admin.')->group(function () {
     Route::put('/Groups/{group}', [AdminController::class, 'UpdateGroups'])->name('update-groups');
 
     Route::get('/Assign-student', [AdminController::class, 'AssignStudents'])->name('assign-student');
-
-
 
     // Utilisateurs
 
