@@ -39,7 +39,7 @@
             </div>
 
             <div class="sidebar">
-                <a href="{{ route('Admin.dashboard') }}" class="link admin_nav_item {{ request()->routeIs('Admin.dashboard') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.tableau-de-bord') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.tableau-de-bord') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-chart-pie"></i></span>
                     <span class="admin_nav_text">
                         <h3>Dashboard</h3>
@@ -52,28 +52,35 @@
                     <span>PÉDAGOGIE</span>
                 </div>
 
-                <a href="{{ route('Admin.programs') }}" class="link admin_nav_item {{ request()->routeIs('Admin.programs*') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.formations') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.formations*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-graduation-cap"></i></span>
                     <span class="admin_nav_text">
                         <h3>Formations</h3>
                         <small>Formations &amp; Cursus</small>
                     </span>
                 </a>
-                <a href="{{ route('Admin.courses') }}" class="link admin_nav_item {{ request()->routeIs('Admin.courses*') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.modules') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.modules*') ? 'active' : '' }}">
+                    <span class="admin_nav_icon"><i class="fa-solid fa-layer-group"></i></span>
+                    <span class="admin_nav_text">
+                        <h3>Modules</h3>
+                        <small>Catalogue des modules</small>
+                    </span>
+                </a>
+                <a href="{{ route('Administrateur.cours') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.cours*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-book-open"></i></span>
                     <span class="admin_nav_text">
                         <h3>Cours &amp; Vidéos</h3>
                         <small>Modules de formation</small>
                     </span>
                 </a>
-                <a href="{{ route('Admin.list-exercise') }}" class="link admin_nav_item {{ request()->routeIs('Admin.list-exercise*', 'Admin.list-correction*') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.liste-evaluations') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.liste-evaluations*', 'Administrateur.liste-corrections*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-clipboard-check"></i></span>
                     <span class="admin_nav_text">
                         <h3>Devoirs &amp; Examens</h3>
                         <small>Évaluations &amp; Notes</small>
                     </span>
                 </a>
-                <a href="{{ route('Admin.videoconference') }}" class="link admin_nav_item {{ request()->routeIs('Admin.videoconference*') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.visioconference') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.visioconference*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-tower-broadcast"></i></span>
                     <span class="admin_nav_text">
                         <h3>Visioconférences</h3>
@@ -86,14 +93,14 @@
                     <span>ORGANISATION</span>
                 </div>
 
-                <a href="{{ route('Admin.groups') }}" class="link admin_nav_item {{ request()->routeIs('Admin.groups*') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.groupes') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.groupes*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-people-group"></i></span>
                     <span class="admin_nav_text">
                         <h3>Groupes</h3>
                         <small>Promotions &amp; Classes</small>
                     </span>
                 </a>
-                <a href="{{ route('Admin.assign-student') }}" class="link admin_nav_item {{ request()->routeIs('Admin.assign-student*') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.affecter-etudiants') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.affecter-etudiants*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-user-plus"></i></span>
                     <span class="admin_nav_text">
                         <h3>Affectations</h3>
@@ -106,21 +113,21 @@
                     <span>COMPTES &amp; ACCÈS</span>
                 </div>
 
-                <a href="{{ route('Admin.list-student') }}" class="link admin_nav_item {{ request()->routeIs('Admin.list-student*') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.liste-etudiants') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.liste-etudiants*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-user-graduate"></i></span>
                     <span class="admin_nav_text">
                         <h3>Apprenants</h3>
                         <small>Gestion des élèves</small>
                     </span>
                 </a>
-                <a href="{{ route('Admin.list-teacher') }}" class="link admin_nav_item {{ request()->routeIs('Admin.list-teacher*') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.liste-professeurs') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.liste-professeurs*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-person-chalkboard"></i></span>
                     <span class="admin_nav_text">
                         <h3>Formateurs</h3>
                         <small>Corps enseignant</small>
                     </span>
                 </a>
-                <a href="{{ route('Admin.list-admin') }}" class="link admin_nav_item {{ request()->routeIs('Admin.list-admin*') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.liste-administrateurs') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.liste-administrateurs*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-user-shield"></i></span>
                     <span class="admin_nav_text">
                         <h3>Administrateurs</h3>
@@ -129,7 +136,7 @@
                 </a>
 
                 <div class="footer_sidebar">
-                    <a href="{{ route('Admin.list-admin') }}" class="link admin_nav_item">
+                    <a href="{{ route('Administrateur.liste-administrateurs') }}" class="link admin_nav_item">
                         <span class="admin_nav_icon"><i class="fa-solid fa-gear"></i></span>
                         <span class="admin_nav_text">
                             <h3>Paramètres</h3>
@@ -173,7 +180,7 @@
                         </a>
                     </div>
 
-                    <a class="admin_profile_pill" href="{{ route('Admin.list-admin') }}" title="Gérer le profil admin">
+                    <a class="admin_profile_pill" href="{{ route('Administrateur.liste-administrateurs') }}" title="Gérer le profil admin">
                         <span class="admin_profile_avatar">AD</span>
                         <div class="admin_profile_meta">
                             <strong>Super Admin</strong>

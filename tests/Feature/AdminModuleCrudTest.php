@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Formation;
+use App\Models\Cours;
 use App\Models\Module;
+use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -11,101 +12,77 @@ class AdminModuleCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_can_open_the_dedicated_module_list_from_the_formations_page(): void
+    public function test_admin_can_open_the_dedicated_module_list_from_the_admin_menu(): void
     {
-        Formation::create([
-            'NameFormation' => 'Formation PNC',
-            'DescFormation' => 'Parcours PNC',
-        ]);
-
-        $formationsResponse = $this->get(route('Admin.programs'));
+        $formationsResponse = $this->get(route('Administrateur.formations'));
 
         $formationsResponse->assertOk()
-            ->assertSee(route('Admin.modules'), false)
-            ->assertSee('Créer une formation')
-            ->assertDontSee('aria-label="Sections des formations"', false);
+            ->assertSee(route('Administrateur.modules'), false)
+            ->assertSee('Modules');
 
-        $modulesResponse = $this->get(route('Admin.modules'));
+        $modulesResponse = $this->get(route('Administrateur.modules'));
 
         $modulesResponse->assertOk()
-            ->assertSee('Retour aux formations')
-            ->assertSee('Créer un module')
-            ->assertDontSee('aria-label="Sections des formations"', false);
+            ->assertSee('Catalogue des modules')
+            ->assertSee('Créer un module');
     }
 
-    public function test_admin_can_create_update_and_delete_a_module_in_the_formation_section(): void
+    public function test_admin_can_create_update_and_delete_a_module(): void
     {
-        $formation = Formation::create([
-            'NameFormation' => 'Formation PNC',
-            'DescFormation' => 'Parcours PNC',
+        $createResponse = $this->post(route('Administrateur.creer-module'), [
+            'NomMod' => 'Sécurité cabine',
         ]);
 
-        $createResponse = $this->post(route('Admin.create-module'), [
-            'FNameMod' => 'Sécurité cabine',
-            'DescMod' => 'Procédures de sécurité.',
-            'DurationMod' => '20 heures',
-            'IdFormation' => $formation->IdFormation,
-        ]);
-
-        $createResponse->assertRedirect(route('Admin.modules'));
-        $module = Module::where('FNameMod', 'Sécurité cabine')->firstOrFail();
+        $createResponse->assertRedirect(route('Administrateur.modules'));
+        $module = Module::where('NomMod', 'Sécurité cabine')->firstOrFail();
         $this->assertDatabaseHas('modules', [
             'IdMod' => $module->IdMod,
-            'IdFormation' => $formation->IdFormation,
+            'NomMod' => 'Sécurité cabine',
         ]);
 
-        $indexResponse = $this->get(route('Admin.modules'));
-        $indexResponse->assertOk()
-            ->assertSee('Sécurité cabine')
-            ->assertSee('Formation PNC');
+        $this->get(route('Administrateur.modules'))->assertOk()->assertSee('Sécurité cabine');
 
-        $updateResponse = $this->post(route('Admin.update-module', $module), [
-            'FNameMod' => 'Sécurité avancée',
-            'DescMod' => 'Description actualisée.',
-            'DurationMod' => '24 heures',
-            'IdFormation' => $formation->IdFormation,
+        $updateResponse = $this->post(route('Administrateur.modifier-module', $module), [
+            'NomMod' => 'Sécurité avancée',
         ]);
 
-        $updateResponse->assertRedirect(route('Admin.modules'));
-        $this->assertSame('Sécurité avancée', $module->refresh()->FNameMod);
+        $updateResponse->assertRedirect(route('Administrateur.modules'));
+        $this->assertSame('Sécurité avancée', $module->refresh()->NomMod);
 
-        $deleteResponse = $this->delete(route('Admin.delete-module', $module));
+        $deleteResponse = $this->delete(route('Administrateur.supprimer-module', $module));
 
-        $deleteResponse->assertRedirect(route('Admin.modules'));
+        $deleteResponse->assertRedirect(route('Administrateur.modules'));
         $this->assertModelMissing($module);
     }
 
-    public function test_module_requires_an_existing_formation(): void
+    public function test_module_name_is_required(): void
     {
-        $response = $this->post(route('Admin.create-module'), [
-            'FNameMod' => 'Module sans formation',
-            'DescMod' => 'Description.',
-            'DurationMod' => '10 heures',
-            'IdFormation' => 999,
-        ]);
+        $response = $this->post(route('Administrateur.creer-module'), []);
 
-        $response->assertInvalid(['IdFormation']);
-        $this->assertDatabaseMissing('modules', ['FNameMod' => 'Module sans formation']);
+        $response->assertSessionHasErrors(['NomMod' => 'Le nom du module est obligatoire.']);
+        $this->assertDatabaseCount('modules', 0);
     }
 
-    public function test_formation_cannot_be_deleted_while_it_has_modules(): void
+    public function test_module_cannot_be_deleted_while_it_has_courses(): void
     {
-        $formation = Formation::create([
-            'NameFormation' => 'Formation avec module',
-            'DescFormation' => 'Parcours',
+        $module = Module::create(['NomMod' => 'Module utilisé']);
+        $professeur = Professeur::create([
+            'NomProf' => 'Diallo',
+            'PrenomProf' => 'Awa',
+            'EmailProf' => 'awa@example.test',
+            'MdpProf' => 'password',
         ]);
-        $module = Module::create([
-            'FNameMod' => 'Module rattaché',
-            'DescMod' => 'Description.',
-            'DurationMod' => '10 heures',
-            'IdFormation' => $formation->IdFormation,
+        Cours::create([
+            'TitreCours' => 'Cours lié',
+            'TypeCours' => 'pdf',
+            'IdMod' => $module->IdMod,
+            'MatProf' => $professeur->MatProf,
         ]);
 
-        $response = $this->delete(route('Admin.delete-program', $formation));
+        $response = $this->delete(route('Administrateur.supprimer-module', $module));
 
-        $response->assertRedirect(route('Admin.modules'))
+        $response->assertRedirect(route('Administrateur.modules'))
             ->assertSessionHas('error');
-        $this->assertModelExists($formation);
         $this->assertModelExists($module);
     }
 }

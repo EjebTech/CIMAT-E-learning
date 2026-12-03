@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Teacher;
+use App\Models\Professeur;
 
 class TeacherController extends Controller
 {
@@ -96,14 +96,17 @@ class TeacherController extends Controller
         return view('Espace Formateur.profil.mon_profil');
     }
 
+    public function store()
+    {
+        Professeur::storeTeachers();
 
-    public function store(){
-        Teacher::storeTeachers();
         return 'Professeurs crées avec succès';
     }
-    public function delete(){
-        Teacher::deleteTeacher();
+
+    public function delete()
+    {
+        Professeur::deleteTeacher();
+
         return 'Professeur supprimé avec succès';
     }
 }
-

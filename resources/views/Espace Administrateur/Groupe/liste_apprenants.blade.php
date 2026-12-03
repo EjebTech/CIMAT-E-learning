@@ -8,7 +8,7 @@
             <p>Assignez facilement les étudiants inscrits à leurs promotions respectives.</p>
         </div>
         <div class="admin_page_actions">
-            <a href="{{ route('Admin.groups') }}" class="btn_admin_secondary">
+            <a href="{{ route('Administrateur.groupes') }}" class="btn_admin_secondary">
                 <i class="fa-solid fa-arrow-left"></i> Retour aux groupes
             </a>
             <button class="btn_admin_primary" type="button" onclick="alert('Affectation enregistrée avec succès !');">

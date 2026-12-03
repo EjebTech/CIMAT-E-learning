@@ -23,7 +23,7 @@
                     </a>
                 </div>
 
-                <a class="admin_profile_pill" href="{{ route('Admin.list-admin') }}" title="Gérer le profil admin">
+                <a class="admin_profile_pill" href="{{ route('Administrateur.liste-administrateurs') }}" title="Gérer le profil admin">
                     <span class="admin_profile_avatar"></span>
                     <div class="admin_profile_meta">
                         <strong>Edmond Barou</strong>

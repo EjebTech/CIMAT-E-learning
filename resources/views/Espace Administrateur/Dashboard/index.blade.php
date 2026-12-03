@@ -25,7 +25,7 @@
                 <i class="fa-solid fa-user-graduate"></i>
             </div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">{{ $total_students }}</span>
+                <span class="admin_stat_val">{{ $total_etudiants }}</span>
                 <span class="admin_stat_lbl">Apprenants inscrits</span>
             </div>
         </div>
@@ -35,7 +35,7 @@
                 <i class="fa-solid fa-person-chalkboard"></i>
             </div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">{{ $total_teachers }}</span>
+                <span class="admin_stat_val">{{ $total_professeurs }}</span>
                 <span class="admin_stat_lbl">Formateurs</span>
             </div>
         </div>
@@ -45,7 +45,7 @@
                 <i class="fa-solid fa-book-open"></i>
             </div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">{{ $total_courses }}</span>
+                <span class="admin_stat_val">{{ $total_cours }}</span>
                 <span class="admin_stat_lbl">Cours &amp; supports</span>
             </div>
         </div>
@@ -77,7 +77,7 @@
         <div class="admin_card">
             <div class="admin_card_header">
                 <h2><i class="fa-solid fa-users"></i> Derniers apprenants inscrits</h2>
-                <a href="{{ route('Admin.list-student') }}" class="btn_admin_secondary" style="padding: 6px 12px; font-size: 0.8rem;">
+                <a href="{{ route('Administrateur.liste-etudiants') }}" class="btn_admin_secondary" style="padding: 6px 12px; font-size: 0.8rem;">
                     Voir tout <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
@@ -86,19 +86,17 @@
                     <thead>
                         <tr>
                             <th>Apprenant</th>
-                            <th>Formation &amp; Groupe</th>
-                            <th>Statut</th>
+                            <th>Téléphone</th>
                             <th>Date</th>
                             <th style="text-align: right;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse ($students as $student)
+                        @forelse ($etudiants as $etudiant)
                             @php
-                                $firstName = $student->FNameStud ?? '';
-                                $lastName = $student->LNameStud ?? '';
+                                $firstName = $etudiant->PrenomEtud ?? '';
+                                $lastName = $etudiant->NomEtud ?? '';
                                 $fullName = trim($firstName . ' ' . $lastName);
-                                $isActive = in_array(strtolower((string) $student->StatusStud), ['actif', 'active'], true);
                             @endphp
                             <tr>
                                 <td>
@@ -106,20 +104,15 @@
                                         <span class="table_avatar">{{ mb_strtoupper(mb_substr($firstName, 0, 1) . mb_substr($lastName, 0, 1)) }}</span>
                                         <div>
                                             <strong>{{ $fullName }}</strong>
-                                            <small>{{ $student->EmailStud }}</small>
+                                            <small>{{ $etudiant->EmailEtud }}</small>
                                         </div>
                                     </div>
                                 </td>
-                                <td>Formation — · {{ $student->IdGRoup ? 'Groupe ' . $student->IdGRoup : 'Aucun groupe' }}</td>
-                                <td>
-                                    <span class="badge_status {{ $isActive ? 'badge_success' : 'badge_info' }}">
-                                        {{ $student->StatusStud ?: 'Non renseigné' }}
-                                    </span>
-                                </td>
-                                <td>{{ $student->created_at?->format('d/m/Y') ?? '—' }}</td>
+                                <td>{{ $etudiant->TelEtud ?? '—' }}</td>
+                                <td>{{ $etudiant->created_at?->format('d/m/Y') ?? '—' }}</td>
                                 <td>
                                     <div class="table_actions">
-                                        <a class="action_icon_btn" href="{{ route('Admin.list-student') }}" title="Consulter la liste des apprenants">
+                                        <a class="action_icon_btn" href="{{ route('Administrateur.liste-etudiants') }}" title="Consulter la liste des apprenants">
                                             <i class="fa-regular fa-eye"></i>
                                         </a>
                                     </div>
@@ -127,7 +120,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" style="text-align: center; padding: 2rem;">Aucun apprenant inscrit.</td>
+                                <td colspan="4" style="text-align: center; padding: 2rem;">Aucun apprenant inscrit.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -139,7 +132,7 @@
         <div class="admin_card">
             <div class="admin_card_header">
                 <h2><i class="fa-solid fa-video"></i> Visioconférences</h2>
-                <a href="{{ route('Admin.videoconference') }}" class="btn_admin_secondary" style="padding: 6px 12px; font-size: 0.8rem;">
+                <a href="{{ route('Administrateur.visioconference') }}" class="btn_admin_secondary" style="padding: 6px 12px; font-size: 0.8rem;">
                     Gérer
                 </a>
             </div>
@@ -151,7 +144,7 @@
                     </div>
                     <strong style="display: block; font-size: 0.92rem; color: #991b1b;">Sécurité sauvetage &amp; évacuation</strong>
                     <p style="margin: 4px 0 10px; font-size: 0.78rem; color: #4b5563;">Formateur : M. Alain N'Dri (28 apprenants connectés)</p>
-                    <a href="{{ route('Admin.videoconference') }}" class="btn_admin_live_red" style="padding: 7px 12px; font-size: 0.78rem; width: 100%; justify-content: center;">
+                    <a href="{{ route('Administrateur.visioconference') }}" class="btn_admin_live_red" style="padding: 7px 12px; font-size: 0.78rem; width: 100%; justify-content: center;">
                         <i class="fa-solid fa-arrow-right-to-bracket"></i> Rejoindre la session
                     </a>
                 </div>
@@ -190,52 +183,57 @@
                 </div>
                 <button type="button" class="admin_modal_close" data-modal-close="quickCourseModal" aria-label="Fermer">&times;</button>
             </header>
-            <form method="POST" action="#" enctype="multipart/form-data">
+            <form method="POST" action="{{ route('Administrateur.creer-cours') }}" enctype="multipart/form-data">
                 @csrf
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group col_full">
                             <label for="course_title">Titre du cours</label>
-                            <input type="text" id="course_title" name="title" placeholder="Ex: Procédures de sécurité cabine et évacuation" required>
+                            <input type="text" id="course_title" name="TitreCours" placeholder="Ex: Procédures de sécurité cabine et évacuation" value="{{ old('TitreCours') }}" required>
+                            @error('TitreCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
-                            <label for="course_program">Formation concernée</label>
-                            <select id="course_program" name="program" required>
-                                <option value="pnc">Personnel Navigant Commercial (PNC)</option>
-                                <option value="escale">Agent d'Escale Aéroportuaire</option>
-                                <option value="fret">Agent de Fret Aérien (DGR)</option>
+                            <label for="course_module">Module</label>
+                            <select id="course_module" name="IdMod" required>
+                                <option value="">-- Choisir un module --</option>
+                                @foreach ($modules as $module)
+                                    <option value="{{ $module->IdMod }}" @selected(old('IdMod') == $module->IdMod)>{{ $module->NomMod }}</option>
+                                @endforeach
                             </select>
+                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="course_type">Format du support</label>
-                            <select id="course_type" name="type" required>
-                                <option value="pdf">Document PDF</option>
-                                <option value="video">Vidéo de cours</option>
-                                <option value="pdf_video">Combiné (Document PDF + Vidéo)</option>
+                            <select id="course_type" name="TypeCours" required>
+                                <option value="pdf" @selected(old('TypeCours') === 'pdf')>Document PDF</option>
+                                <option value="video" @selected(old('TypeCours') === 'video')>Vidéo de cours</option>
                             </select>
+                            @error('TypeCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-                        <div class="admin_form_group col_full">
-                            <label for="course_teacher">Professeur / Formateur responsable</label>
-                            <select id="course_teacher" name="teacher_id" required>
-                                <option value="1">M. Alain N'Dri (Sécurité Sauvetage Cabine)</option>
-                                <option value="2">Mme. Claire Diop (Relation Client &amp; Service)</option>
-                                <option value="3">M. Robert Kouassi (Réglementation IATA &amp; DGR)</option>
-                                <option value="4">Dr. Kouassi (Premiers Secours &amp; DAE)</option>
-                                <option value="admin">Direction des Études (Administration)</option>
+                        <div class="admin_form_group">
+                            <label for="course_professor">Professeur responsable</label>
+                            <select id="course_professor" name="MatProf" required>
+                                <option value="">-- Choisir un professeur --</option>
+                                @foreach ($professeurs as $professeur)
+                                    <option value="{{ $professeur->MatProf }}" @selected(old('MatProf') == $professeur->MatProf)>{{ $professeur->PrenomProf }} {{ $professeur->NomProf }}</option>
+                                @endforeach
                             </select>
+                            @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="course_desc">Description du contenu</label>
-                            <textarea id="course_desc" name="description" placeholder="Objectifs pédagogiques, consignes et plan du cours..."></textarea>
+                            <textarea id="course_desc" name="DescCours" placeholder="Objectifs pédagogiques, consignes et plan du cours...">{{ old('DescCours') }}</textarea>
+                            @error('DescCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
-                            <label>Téléverser le fichier principal</label>
-                            <div class="admin_file_dropzone">
-                                <i class="fa-solid fa-cloud-arrow-up"></i>
-                                <p>Cliquez ou glissez-déposez le document PDF ou la vidéo ici</p>
-                                <small>Formats acceptés : PDF, MP4, MOV, PPTX (max 200 Mo)</small>
-                                <input type="file" name="file" style="display: none;" id="dropzone_file">
-                            </div>
+                            <label for="course_file">Fichier (facultatif)</label>
+                            <input type="file" name="FichierCours" id="course_file" accept=".pdf,video/*">
+                            @error('FichierCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group col_full">
+                            <label for="course_url">URL (facultative)</label>
+                            <input type="url" name="UrlCours" id="course_url" value="{{ old('UrlCours') }}">
+                            @error('UrlCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
                 </div>
@@ -308,5 +306,9 @@
         </div>
     </div>
 
-
+    @if ($errors->hasAny(['TitreCours', 'DescCours', 'TypeCours', 'FichierCours', 'UrlCours', 'IdMod', 'MatProf']))
+        <script>
+            document.getElementById('quickCourseModal')?.removeAttribute('hidden');
+        </script>
+    @endif
 @endsection

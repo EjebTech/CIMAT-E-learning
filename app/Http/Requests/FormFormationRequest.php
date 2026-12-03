@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class FormFormationRequest extends FormRequest
 {
@@ -23,15 +22,22 @@ class FormFormationRequest extends FormRequest
      */
     public function rules(): array
     {
-        $formation = $this->route('formation');
-
         return [
-            'NameFormation' => [
-                'required',
-                'string',
-                Rule::unique('formations', 'NameFormation')->ignore($formation, 'IdFormation'),
-            ],
-            'DescFormation' => ['nullable', 'string'],
+            'NomForm' => ['required', 'string', 'max:255'],
+            'DescForm' => ['nullable', 'string'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'NomForm.required' => 'Le nom de la formation est obligatoire.',
+            'NomForm.string' => 'Le nom de la formation doit être une chaîne de caractères.',
+            'NomForm.max' => 'Le nom de la formation ne peut pas dépasser 255 caractères.',
+            'DescForm.string' => 'La description doit être une chaîne de caractères.',
         ];
     }
 }

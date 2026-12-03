@@ -13,12 +13,11 @@ return new class extends Migration
     {
         Schema::create('administrateurs', function (Blueprint $table) {
             $table->id('MatAdmin');
-            $table->string('FNameAdmin');
-            $table->string('LNameAdmin');
+            $table->string('NomAdmin');
+            $table->string('PrenomAdmin');
             $table->string('EmailAdmin')->unique();
-            $table->string('PhoneAdmin')->nullable();
-            $table->string('PasswordAdmin');
-            $table->string('StatusAdmin')->nullable();
+            $table->string('TelAdmin')->nullable();
+            $table->string('MdpAdmin');
             $table->string('RoleAdmin')->default('admin');
             $table->timestamps();
         });

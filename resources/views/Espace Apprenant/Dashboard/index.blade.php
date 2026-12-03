@@ -87,7 +87,7 @@
             <div class="item3">
                 <div class="item_header">
                     <h3><i class="fa-solid fa-book-open"></i> Formations et cours récents</h3>
-                    <a href="{{route('Student.programs&courses')}}" class="see_more">Voir plus <i class="fa-solid fa-arrow-right"></i></a>
+                    <a href="{{route('Etudiant.formations-et-cours')}}" class="see_more">Voir plus <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="courses_list">
                     <!-- Support Vidéo avec déclencheur de modale -->
@@ -134,7 +134,7 @@
             <div class="item4">
                 <div class="item_header">
                     <h3><i class="fa-solid fa-tower-broadcast"></i> Prochaines Visios</h3>
-                    <a href="{{route('Student.videoconference')}}" class="see_more">Voir plus <i class="fa-solid fa-arrow-right"></i></a>
+                    <a href="{{route('Etudiant.visioconference')}}" class="see_more">Voir plus <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="visio_list">
                     <div class="visio_item">
@@ -180,7 +180,7 @@
             <div class="item6">
                 <div class="item_header">
                     <h3><i class="fa-solid fa-bullhorn"></i> Annonces & Événements</h3>
-                    <a href="{{route('Student.announcements')}}" class="see_more">Voir plus <i class="fa-solid fa-arrow-right"></i></a>
+                    <a href="{{route('Etudiant.annonces')}}" class="see_more">Voir plus <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="announcement_list">
                     <div class="announcement_card highlight">
@@ -203,7 +203,7 @@
             <div class="item7">
                 <div class="item_header">
                     <h3><i class="fa-solid fa-file-pen"></i> Devoirs à rendre</h3>
-                    <a href="{{route('Student.homework&correction')}}" class="see_more">Voir plus <i class="fa-solid fa-arrow-right"></i></a>
+                    <a href="{{route('Etudiant.evaluations-et-corrections')}}" class="see_more">Voir plus <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="assignment_list">
                     <div class="assignment_item">

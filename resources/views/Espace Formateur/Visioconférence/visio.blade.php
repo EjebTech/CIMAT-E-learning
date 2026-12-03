@@ -21,7 +21,7 @@
                     </a>
                 </div>
 
-                <a class="admin_profile_pill" href="{{ route('Admin.list-admin') }}" title="Gérer le profil admin">
+                <a class="admin_profile_pill" href="{{ route('Administrateur.liste-administrateurs') }}" title="Gérer le profil admin">
                     <span class="admin_profile_avatar"></span>
                     <div class="admin_profile_meta">
                         <strong>Edmond Barou</strong>
@@ -47,7 +47,7 @@
 				<p>Organisez les briefings, ateliers et débriefings de la formation PNC.</p>
 			</div>
 			<div class="visio_heading_actions">
-				<form class="visio_search" method="GET" action="{{ route('Teacher.videoconference') }}">
+				<form class="visio_search" method="GET" action="{{ route('Professeur.visioconference') }}">
 					<label class="visually_hidden" for="visio-search">Rechercher une visioconférence</label>
 					<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
 					<input id="visio-search" type="search" name="q" value="{{ request('q') }}" placeholder="Rechercher une session...">
@@ -124,7 +124,7 @@
 		</section>
 
 		<footer class="teacher_footer">
-			<p>&copy; {{ date('Y') }} <a href="{{ route('Teacher.dashboard') }}">Groupe Komptech Cimat</a>. Tous droits réservés.</p>
+			<p>&copy; {{ date('Y') }} <a href="{{ route('Professeur.tableau-de-bord') }}">Groupe Komptech Cimat</a>. Tous droits réservés.</p>
 			<div class="footer_socials">
 				<a href="#" aria-label="Facebook" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></a>
 				<a href="#" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-linkedin-in" aria-hidden="true"></i></a>

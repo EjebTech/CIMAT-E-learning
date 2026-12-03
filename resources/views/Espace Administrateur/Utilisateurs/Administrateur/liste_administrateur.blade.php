@@ -59,7 +59,7 @@
                                 <div class="table_user_cell">
                                     <span class="table_avatar" style="background: linear-gradient(135deg, #0f4c81, #062642); color: #fff;">AD</span>
                                     <div>
-                                        <strong>{{$Administrator->FNameAdmin}} {{$Administrator->LNameAdmin}}</strong>
+                                        <strong>{{$Administrator->PrenomAdmin}} {{$Administrator->NomAdmin}}</strong>
 
                                     </div>
                                 </div>
@@ -80,13 +80,13 @@
                                     <button class="action_icon_btn" title="Modifier mot de passe"><i class="fa-solid fa-lock"></i></button>
                                     <button
                                         data-id="{{ $Administrator->MatAdmin}}"
-                                        data-action="{{ route('Admin.update-admin', $Administrator->MatAdmin) }}"
-                                        data-fname="{{ $Administrator->FNameAdmin}}"
-                                        data-lname="{{ $Administrator->LNameAdmin}}"
+                                        data-action="{{ route('Administrateur.modifier-administrateur', $Administrator->MatAdmin) }}"
+                                        data-prenom="{{ $Administrator->PrenomAdmin}}"
+                                        data-nom="{{ $Administrator->NomAdmin}}"
                                         data-email="{{ $Administrator->EmailAdmin}}"
 
                                         data-role="{{ $Administrator->RoleAdmin }}"
-                                        data-phone="{{ $Administrator->PhoneAdmin}}"
+                                        data-telephone="{{ $Administrator->TelAdmin}}"
 
                                         class="action_icon_btn btn_edit_admin"
                                         title="Modifier">
@@ -94,7 +94,7 @@
                                     </button>
 
                                     {{-- Bouton Supprimer --}}
-                                    <form action="{{ route('Admin.delete-admin', $Administrator->MatAdmin) }}"
+                                    <form action="{{ route('Administrateur.supprimer-administrateur', $Administrator->MatAdmin) }}"
                                         method="POST" style="display:inline;"
                                         onsubmit="return confirm('Voulez-vous vraiment supprimer cet administrateur ?');">
                                         @csrf
@@ -130,18 +130,18 @@
                 </div>
                 <button type="button" class="admin_modal_close" data-modal-close="createAdminModal" aria-label="Fermer">&times;</button>
             </header>
-            <form method="POST" action="{{route('Admin.insert-admin')}}">
+            <form method="POST" action="{{route('Administrateur.creer-administrateur')}}">
                 @csrf
 
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
                             <label for="adm_first_name">Prénom</label>
-                            <input type="text" id="adm_first_name" name="FNameAdmin" placeholder="Ex: Fatou" required>
+                            <input type="text" id="adm_first_name" name="PrenomAdmin" placeholder="Ex: Fatou" required>
                         </div>
                         <div class="admin_form_group">
                             <label for="adm_last_name">Nom</label>
-                            <input type="text" id="adm_last_name" name="LNameAdmin" placeholder="Ex: Konan" required>
+                            <input type="text" id="adm_last_name" name="NomAdmin" placeholder="Ex: Konan" required>
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="adm_email">Adresse e-mail</label>
@@ -157,11 +157,11 @@
                         </div>
                         <div class="admin_form_group">
                             <label for="adm_phone">Téléphone</label>
-                            <input type="tel" id="adm_phone" name="PhoneAdmin" placeholder="+225 XX XX XX XX XX">
+                            <input type="tel" id="adm_phone" name="TelAdmin" placeholder="+225 XX XX XX XX XX">
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="adm_password">Mot de passe</label>
-                            <input type="password" id="adm_password" name="PasswordAdmin" placeholder="••••••••••••" required>
+                            <input type="password" id="adm_password" name="MdpAdmin" placeholder="••••••••••••" required>
                         </div>
                     </div>
                 </div>
@@ -196,19 +196,19 @@
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
                             <label for="edit_adm_first_name">Prénom</label>
-                            <input type="text" id="edit_adm_first_name" name="FNameAdmin"
+                            <input type="text" id="edit_adm_first_name" name="PrenomAdmin"
                                 placeholder="Ex: Fatou"
-                                value="{{ $editFailed ? old('FNameAdmin') : '' }}" required>
-                            @error('FNameAdmin')
+                                value="{{ $editFailed ? old('PrenomAdmin') : '' }}" required>
+                            @error('PrenomAdmin')
                                 <span style="color:red;font-size:.85rem;">{{ $message }}</span>
                             @enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_adm_last_name">Nom</label>
-                            <input type="text" id="edit_adm_last_name" name="LNameAdmin"
+                            <input type="text" id="edit_adm_last_name" name="NomAdmin"
                                 placeholder="Ex: Konan"
-                                value="{{ $editFailed ? old('LNameAdmin') : '' }}" required>
-                            @error('LNameAdmin')
+                                value="{{ $editFailed ? old('NomAdmin') : '' }}" required>
+                            @error('NomAdmin')
                                 <span style="color:red;font-size:.85rem;">{{ $message }}</span>
                             @enderror
                         </div>
@@ -234,16 +234,16 @@
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_adm_phone">Téléphone</label>
-                            <input type="tel" id="edit_adm_phone" name="PhoneAdmin"
+                            <input type="tel" id="edit_adm_phone" name="TelAdmin"
                                 placeholder="+225 XX XX XX XX XX"
-                                value="{{ $editFailed ? old('PhoneAdmin') : '' }}">
+                                value="{{ $editFailed ? old('TelAdmin') : '' }}">
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_adm_password">
                                 Nouveau mot de passe
                                 <small style="color:#94a3b8;">(laisser vide pour conserver l'actuel)</small>
                             </label>
-                            <input type="password" id="edit_adm_password" name="PasswordAdmin"
+                            <input type="password" id="edit_adm_password" name="MdpAdmin"
                                 placeholder="••••••••••••">
                         </div>
                     </div>
@@ -288,10 +288,10 @@
                     e.stopPropagation();
 
                     // 1. Remplir les champs texte
-                    fFirst.value  = this.dataset.fname  ?? '';
-                    fLast.value   = this.dataset.lname  ?? '';
+                    fFirst.value  = this.dataset.prenom ?? '';
+                    fLast.value   = this.dataset.nom    ?? '';
                     fEmail.value  = this.dataset.email  ?? '';
-                    fPhone.value  = this.dataset.phone  ?? '';
+                    fPhone.value  = this.dataset.telephone ?? '';
                     fHidden.value = this.dataset.id     ?? '';
 
                     // 2. Sélectionner le bon rôle dans le <select>

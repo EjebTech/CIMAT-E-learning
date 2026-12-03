@@ -3,25 +3,41 @@
 
 @section('content')
     @php
-        // Une validation a-t-elle échoué dans la modale « Modifier » ? (le formulaire renvoie l'id du groupe édité)
         $editFailed = $errors->any() && old('editing_group_id');
     @endphp
+
     <div class="admin_page_header">
         <div class="admin_page_header_info">
-            <h1>Groupes &amp; Promotions d'Étudiants</h1>
-            <p>Structurez les cohortes par formation académique, année de formation et formateur référent.</p>
+            <h1>Groupes &amp; Promotions</h1>
+            <p>Gérez les groupes d’étudiants et leur formation associée.</p>
         </div>
         <div class="admin_page_actions">
-            <a href="{{ route('Admin.assign-student') }}" class="btn_admin_secondary">
-                <i class="fa-solid fa-user-plus"></i> Affecter des apprenants
+            <a href="{{ route('Administrateur.affecter-etudiants') }}" class="btn_admin_secondary">
+                <i class="fa-solid fa-user-plus"></i> Affectations
             </a>
             <button class="btn_admin_primary" type="button" data-modal-open="createGroupModal">
-                <i class="fa-solid fa-people-group" aria-hidden="true"></i> Créer un nouveau groupe
+                <i class="fa-solid fa-people-group" aria-hidden="true"></i> Créer un groupe
             </button>
         </div>
     </div>
 
-    <!-- Grille des Groupes -->
+    @if (session('success'))
+        <div class="admin_alert admin_alert_success" role="status">{{ session('success') }}</div>
+    @endif
+    @if (session('error'))
+        <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
+    @endif
+
+    <section class="admin_stats_grid" aria-label="Statistiques des groupes">
+        <div class="admin_stat_card">
+            <div class="admin_stat_icon stat_blue"><i class="fa-solid fa-people-group"></i></div>
+            <div class="admin_stat_content">
+                <span class="admin_stat_val">{{ $total_group }}</span>
+                <span class="admin_stat_lbl">Total groupes</span>
+            </div>
+        </div>
+    </section>
+
     <div class="admin_grid_cards">
         @forelse ($group_list as $group)
             <article class="admin_content_card">
@@ -30,177 +46,174 @@
                         <div class="content_card_icon" style="background: #e0f2fe; color: #0284c7;">
                             <i class="fa-solid fa-people-group"></i>
                         </div>
-
                     </div>
                     <div style="margin-top: 14px;">
-                        <h3 style="font-size: 1.1rem; margin: 0 0 6px;">{{$group->nomGroup}}</h3>
+                        <h3 style="font-size: 1.1rem; margin: 0 0 6px;">{{ $group->NomGroupe }}</h3>
                         <p style="color: #64748b; font-size: 0.84rem; margin: 0;">
-                           {{ $group->DescGroup}}
+                            {{ $group->DescGroupe ?? 'Aucune description renseignée.' }}
+                        </p>
+                        <p style="color: #64748b; font-size: 0.84rem; margin-top: 6px;">
+                            Formation : {{ $group->IdForm }}
+                            {{-- TODO relation : afficher le nom --}}
                         </p>
                     </div>
                 </div>
-                <div>
-                    <div class="content_card_meta">
-                        <span><i class="fa-solid fa-user-graduate"></i> 42 apprenants</span>
-                        <div class="table_actions">
-                            <button
+                <div class="content_card_footer" style="margin-top: 14px;">
+                    <div class="table_actions">
+                        <button
                             type="button"
+                            class="action_icon_btn btn_edit_group"
                             data-modal-open="editGroupModal"
-                            data-id="{{$group->IdGroup}}"
-                            data-action="{{ route('Admin.update-groups', $group->IdGroup) }}"
-                            data-name="{{$group->nomGroup}}"
-                            data-desc="{{$group->DescGroup}}"
-                            data-formation="{{ $group->IdFormation }}"
-                            class="action_icon_btn btn_edit_group" title="Modifier le groupe"><i class="fa-regular fa-pen-to-square"></i></button>
-                            <form action="{{ route('Admin.delete-groups', $group->IdGroup) }}" method="POST" style="display:inline;" onsubmit="return confirm('Voulez-vous vraiment supprimer ce groupe ?');">
+                            data-id="{{ $group->IdGroupe }}"
+                            data-name="{{ $group->NomGroupe }}"
+                            data-desc="{{ $group->DescGroupe }}"
+                            data-formation="{{ $group->IdForm }}"
+                            title="Modifier le groupe">
+                            <i class="fa-regular fa-pen-to-square"></i>
+                        </button>
+                        <form action="{{ route('Administrateur.supprimer-groupe', $group) }}" method="POST"
+                            onsubmit="return confirm('Voulez-vous vraiment supprimer ce groupe ?');">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="action_icon_btn btn_delete" title="Supprimer">
                                 <i class="fa-regular fa-trash-can"></i>
                             </button>
                         </form>
-                        </div>
                     </div>
-
+                </div>
             </article>
         @empty
-            <p>Aucun groupe pour l'instant</p>
+            <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: #64748b;">
+                <i class="fa-solid fa-people-group" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                <p style="margin-top: 1rem;">Aucun groupe pour l'instant.</p>
+            </div>
         @endforelse
-
-
-
     </div>
 
-    <!-- Modale : Créer un groupe -->
+    <div class="mt-6 flex justify-center">{{ $group_list->links() }}</div>
+
     <div class="admin_modal" id="createGroupModal" hidden>
         <div class="admin_modal_dialog">
             <header class="admin_modal_header">
                 <div class="modal_header_title">
                     <i class="fa-solid fa-people-group"></i>
                     <div>
-                        <h2>Créer un nouveau groupe d'étudiants</h2>
-                        <p>Configurez une cohorte ou une classe pour la rentrée.</p>
+                        <h2>Créer un groupe</h2>
+                        <p>Définissez son nom et sa formation.</p>
                     </div>
                 </div>
-                <button type="button" class="admin_modal_close" data-modal-close="createGroupModal" aria-label="Fermer">&times;</button>
+                <button type="button" class="admin_modal_close" data-modal-close="createGroupModal"
+                    aria-label="Fermer">&times;</button>
             </header>
-            <form method="POST" action="">
+            <form method="POST" action="{{ route('Administrateur.creer-groupe') }}">
                 @csrf
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group col_full">
-                            <label for="edit_grp_name">Nom du groupe / Promotion</label>
-                            <input type="text" id="edit_grp_name" name="nomGroup" placeholder="Ex: PNC - Promotion 2026-C" required>
+                            <label for="create_group_name">Nom du groupe</label>
+                            <input type="text" id="create_group_name" name="NomGroupe"
+                                value="{{ old('NomGroupe') }}" required>
+                            @error('NomGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-                        <div class="admin_form_group">
-                            <label for="edit_grp_filiere">Formation associée</label>
-                            <select id="edit_grp_fiiliere" name="IdFormation" required>
+                        <div class="admin_form_group col_full">
+                            <label for="create_group_formation">Formation associée</label>
+                            <select id="create_group_formation" name="IdForm" required>
                                 <option value="">-- Choisir une formation --</option>
                                 @foreach ($formations as $formation)
-                                    <option value="{{ $formation->IdFormation }}" {{ old('IdFormation') == $formation->IdFormation ? 'selected' : '' }}>
-                                        {{ $formation->NameFormation }}
+                                    <option value="{{ $formation->IdForm }}" @selected(old('IdForm') == $formation->IdForm)>
+                                        {{ $formation->NomForm }}
                                     </option>
                                 @endforeach
                             </select>
+                            @error('IdForm')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-
-                        <div class="admin_form_group">
-                            <label for="edit_grp_year">Description du groupe</label>
-                            <input type="text" id="edit_grp_year" name="DescGroup" value="">
+                        <div class="admin_form_group col_full">
+                            <label for="create_group_description">Description</label>
+                            <textarea id="create_group_description" name="DescGroupe" rows="3">{{ old('DescGroupe') }}</textarea>
+                            @error('DescGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
                     <button type="button" class="admin_modal_cancel" data-modal-close="createGroupModal">Annuler</button>
-                    <button type="submit" class="btn_admin_primary"><i class="fa-solid fa-check"></i> Créer le groupe</button>
+                    <button type="submit" class="btn_admin_primary">Créer le groupe</button>
                 </footer>
             </form>
         </div>
     </div>
 
-    {{-- Modifier un groupe --}}
     <div class="admin_modal" id="editGroupModal" hidden>
         <div class="admin_modal_dialog">
             <header class="admin_modal_header">
                 <div class="modal_header_title">
                     <i class="fa-solid fa-people-group"></i>
                     <div>
-                        <h2>Modifier un groupe d'étudiants</h2>
-                        <p>Configurez une cohorte ou une classe pour la rentrée.</p>
+                        <h2>Modifier le groupe</h2>
+                        <p>Modifiez son nom, sa description ou sa formation.</p>
                     </div>
                 </div>
-                <button type="button" class="admin_modal_close" data-modal-close="editGroupModal" aria-label="Fermer">&times;</button>
+                <button type="button" class="admin_modal_close" data-modal-close="editGroupModal"
+                    aria-label="Fermer">&times;</button>
             </header>
-            <form method="POST" id="editGroupForm"
-                action="{{ $editFailed ? route('Admin.update-groups', old('editing_group_id')) : '' }}">
+            <form method="POST" id="editGroupForm" action="">
                 @csrf
                 @method('PUT')
-                <input type="hidden" name="editing_group_id" id="edit_group_id" value="{{ $editFailed ? old('editing_group_id') : '' }}">
+                <input type="hidden" name="editing_group_id" id="edit_group_id">
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group col_full">
-                            <label for="grp_name">Nom du groupe / Promotion</label>
-                            <input type="text" id="grp_name" name="nomGroup" placeholder="Ex: PNC - Promotion 2026-C"
-                                value="{{ $editFailed ? old('nomGroup') : '' }}">
-                            @if ($editFailed)
-                                @error('nomGroup')
-                                    <span style="color: red; font-size: 0.85rem;">{{ $message }}</span>
-                                @enderror
-                            @endif
+                            <label for="edit_group_name">Nom du groupe</label>
+                            <input type="text" id="edit_group_name" name="NomGroupe" required>
+                            @error('NomGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-                        <div class="admin_form_group">
-                            <label for="edit_grp_filiere">formation associée</label>
-                            <select id="edit_grp_filiere" name="IdFormation" required>
+                        <div class="admin_form_group col_full">
+                            <label for="edit_group_formation">Formation associée</label>
+                            <select id="edit_group_formation" name="IdForm" required>
                                 <option value="">-- Choisir une formation --</option>
                                 @foreach ($formations as $formation)
-                                    <option value="{{ $formation->IdFormation }}"
-                                        {{ $editFailed && old('IdFormation') == $formation->IdFormation ? 'selected' : '' }}>
-                                        {{ $formation->NameFormation }}
-                                    </option>
+                                    <option value="{{ $formation->IdForm }}">{{ $formation->NomForm }}</option>
                                 @endforeach
                             </select>
+                            @error('IdForm')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-
-                        <div class="admin_form_group">
-                            <label for="grp_year">Description du groupe</label>
-                            <input type="text" id="grp_year" name="DescGroup" value="{{ $editFailed ? old('DescGroup') : '' }}" required>
-                            @if ($editFailed)
-                                @error('DescGroup')
-                                    <span style="color: red; font-size: 0.85rem;">{{ $message }}</span>
-                                @enderror
-                            @endif
+                        <div class="admin_form_group col_full">
+                            <label for="edit_group_description">Description</label>
+                            <textarea id="edit_group_description" name="DescGroupe" rows="3"></textarea>
+                            @error('DescGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
                     <button type="button" class="admin_modal_cancel" data-modal-close="editGroupModal">Annuler</button>
-                    <button type="submit" class="btn_admin_primary"><i class="fa-solid fa-floppy-disk"></i> Enregistrer les modifications</button>
+                    <button type="submit" class="btn_admin_primary">Enregistrer les modifications</button>
                 </footer>
             </form>
         </div>
     </div>
 
-    {{-- Modifier un groupe : remplissage du formulaire + réouverture en cas d'erreur --}}
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            const editForm = document.getElementById('editGroupForm');
-
-            document.querySelectorAll('.btn_edit_group').forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                    editForm.action = btn.dataset.action;
-                    editForm.querySelector('#edit_group_id').value = btn.dataset.id;
-                    editForm.querySelector('#grp_name').value = btn.dataset.name;
-                    editForm.querySelector('#grp_year').value = btn.dataset.desc;
-                    editForm.querySelector('#edit_grp_filiere').value = btn.dataset.formation ?? '';
-                });
+        document.querySelectorAll('.btn_edit_group').forEach((button) => {
+            button.addEventListener('click', () => {
+                const form = document.getElementById('editGroupForm');
+                form.action = `/Admin/Groups/${button.dataset.id}`;
+                form.querySelector('#edit_group_id').value = button.dataset.id ?? '';
+                form.querySelector('#edit_group_name').value = button.dataset.name ?? '';
+                form.querySelector('#edit_group_description').value = button.dataset.desc ?? '';
+                form.querySelector('#edit_group_formation').value = button.dataset.formation ?? '';
             });
         });
-        @if ($editFailed)
-            // « load » se déclenche après admin-modal.js : openAdminModal() existe alors
-            window.addEventListener('load', function() {
-                openAdminModal('editGroupModal');
-            });
+        @if ($errors->any())
+            @if ($editFailed)
+                const editGroupForm = document.getElementById('editGroupForm');
+                editGroupForm.action = `/Admin/Groups/${@json(old('editing_group_id'))}`;
+                editGroupForm.querySelector('#edit_group_id').value = @json(old('editing_group_id'));
+                editGroupForm.querySelector('#edit_group_name').value = @json(old('NomGroupe', ''));
+                editGroupForm.querySelector('#edit_group_description').value = @json(old('DescGroupe', ''));
+                editGroupForm.querySelector('#edit_group_formation').value = @json(old('IdForm', ''));
+                document.getElementById('editGroupModal')?.removeAttribute('hidden');
+            @else
+                document.getElementById('createGroupModal')?.removeAttribute('hidden');
+            @endif
         @endif
     </script>
 @endsection

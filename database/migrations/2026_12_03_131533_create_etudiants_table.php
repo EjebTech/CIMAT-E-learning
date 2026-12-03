@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('EmailEtud')->unique();
             $table->string('TelEtud')->nullable();
             $table->string('MdpEtud');
+
             $table->timestamps();
         });
     }

@@ -36,7 +36,7 @@
             </div>
         </header>
 
-        <form class="student_profile_form" method="POST" action="{{ route('Student.profile.update') }}" enctype="multipart/form-data">
+        <form class="student_profile_form" method="POST" action="{{ route('Etudiant.profil.modifier') }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 

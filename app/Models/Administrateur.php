@@ -9,16 +9,15 @@ class Administrateur extends Model
     protected $primaryKey = 'MatAdmin';
 
     protected $fillable = [
-        'FNameAdmin',
-        'LNameAdmin',
+        'NomAdmin',
+        'PrenomAdmin',
         'EmailAdmin',
-        'PhoneAdmin',
-        'PasswordAdmin',
-        'StatusAdmin',
+        'TelAdmin',
+        'MdpAdmin',
         'RoleAdmin',
     ];
 
     protected $hidden = [
-        'PasswordAdmin',
+        'MdpAdmin',
     ];
 }

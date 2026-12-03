@@ -8,7 +8,7 @@
             <p>Consultez les devoirs soumis par les apprenants, attribuez des notes et publiez les corrigés types.</p>
         </div>
         <div class="admin_page_actions">
-            <a href="{{ route('Admin.list-exercise') }}" class="btn_admin_secondary">
+            <a href="{{ route('Administrateur.liste-evaluations') }}" class="btn_admin_secondary">
                 <i class="fa-solid fa-arrow-left"></i> Liste des devoirs
             </a>
             <button class="btn_admin_primary" type="button" data-modal-open="createCorrectionModal">

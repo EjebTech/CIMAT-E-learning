@@ -2,54 +2,53 @@
 @section('title', 'Cours & Ressources')
 
 @section('content')
+    @php
+        $editFailed = $errors->any() && old('editing_course_id');
+    @endphp
+
     <div class="admin_page_header">
         <div class="admin_page_header_info">
-            <h1>Cours &amp; Ressources Pédagogiques</h1>
-            <p>Gérez l'ensemble des modules, manuels PDF et leçons vidéo dispensés aux étudiants.</p>
+            <h1>Cours &amp; Ressources pédagogiques</h1>
+            <p>Gérez les cours, leurs modules, leurs professeurs et leurs supports.</p>
         </div>
         <div class="admin_page_actions">
-            <button class="btn_admin_secondary" type="button" data-modal-open="createPdfCourseModal">
-                <i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Ajouter un cours PDF
-            </button>
-            <button class="btn_admin_primary" type="button" data-modal-open="createVideoCourseModal">
-                <i class="fa-solid fa-video" aria-hidden="true"></i> Ajouter une vidéo
+            <button class="btn_admin_primary" type="button" data-modal-open="createCourseModal">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> Ajouter un cours
             </button>
         </div>
     </div>
 
-    {{-- Message de succès --}}
     @if (session('success'))
-        <div class="admin_alert admin_alert_success">
-            <i class="fa-solid fa-circle-check"></i> {{ session('success') }}
-        </div>
+        <div class="admin_alert admin_alert_success" role="status">{{ session('success') }}</div>
+    @endif
+    @if (session('error'))
+        <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
     @endif
 
-    {{-- Statistiques rapides --}}
-    <section class="admin_stats_grid">
+    <section class="admin_stats_grid" aria-label="Statistiques des cours">
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_blue"><i class="fa-solid fa-book"></i></div>
             <div class="admin_stat_content">
                 <span class="admin_stat_val">{{ $total_courses }}</span>
-                <span class="admin_stat_lbl">Total supports actifs</span>
+                <span class="admin_stat_lbl">Total des cours</span>
             </div>
         </div>
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_orange"><i class="fa-regular fa-file-pdf"></i></div>
             <div class="admin_stat_content">
                 <span class="admin_stat_val">{{ $total_pdf }}</span>
-                <span class="admin_stat_lbl">Documents &amp; Manuels PDF</span>
+                <span class="admin_stat_lbl">Cours PDF</span>
             </div>
         </div>
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_green"><i class="fa-solid fa-play"></i></div>
             <div class="admin_stat_content">
                 <span class="admin_stat_val">{{ $total_video }}</span>
-                <span class="admin_stat_lbl">Leçons vidéo interactives</span>
+                <span class="admin_stat_lbl">Cours vidéo</span>
             </div>
         </div>
     </section>
 
-    {{-- Filtres & Recherche --}}
     <div class="admin_filter_bar">
         <div class="admin_filter_group">
             <button class="admin_filter_pill active" type="button" data-admin-filter="all"
@@ -65,87 +64,70 @@
         </div>
     </div>
 
-    {{-- Tableau des cours --}}
     <div class="admin_card">
         <div class="admin_card_header">
-            <h2><i class="fa-solid fa-layer-group"></i> Liste des supports pédagogiques</h2>
+            <h2><i class="fa-solid fa-layer-group"></i> Liste des cours</h2>
         </div>
         <div class="admin_table_wrapper">
             <table class="admin_table">
                 <thead>
                     <tr>
                         <th>Titre du cours</th>
-                        <th>ID formation</th>
-                        <th>Format</th>
-                        <th>Matricule formateur</th>
+                        <th>Type</th>
+                        <th>Module</th>
+                        <th>Professeur</th>
                         <th>Date d'ajout</th>
                         <th style="text-align: right;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($courses as $course)
-                        <tr class="course_item_row" data-category="{{ strtolower($course->TypeCourse) }}">
+                        <tr class="course_item_row" data-category="{{ strtolower($course->TypeCours) }}">
                             <td>
                                 <div class="table_user_cell">
-                                    @if ($course->TypeCourse === 'pdf')
-                                        <span class="table_avatar" style="background:#fff3e0;color:#e65100;">
-                                            <i class="fa-regular fa-file-pdf"></i>
-                                        </span>
-                                    @else
-                                        <span class="table_avatar" style="background:#e8f5e9;color:#2e7d32;">
-                                            <i class="fa-solid fa-play"></i>
-                                        </span>
-                                    @endif
+                                    <span class="table_avatar" style="background:#e0f2fe;color:#0284c7;">
+                                        <i class="fa-solid fa-book-open"></i>
+                                    </span>
                                     <div>
-                                        <strong>{{ $course->TitleCourse }}</strong>
-                                        @if ($course->DescCourse)
-                                            <small>{{ Str::limit($course->DescCourse, 60) }}</small>
+                                        <strong>{{ $course->TitreCours }}</strong>
+                                        @if ($course->DescCours)
+                                            <small>{{ Str::limit($course->DescCours, 60) }}</small>
                                         @endif
                                     </div>
                                 </div>
                             </td>
-                            <td>{{ $course->IdFormation ?? '—' }}</td>
-                            <td>
-                                <span class="badge_status badge_info">
-                                    {{ strtoupper($course->TypeCourse) }}
-                                </span>
-                            </td>
-                            <td>{{ $course->MatTeacher ?? '—' }}</td>
-                            <td>{{ $course->created_at->format('d/m/Y') }}</td>
+                            <td><span class="badge_status badge_info">{{ strtoupper($course->TypeCours) }}</span></td>
+                            <td>{{ $course->IdMod }} {{-- TODO relation : afficher le nom --}}</td>
+                            <td>{{ $course->MatProf }} {{-- TODO relation : afficher le nom --}}</td>
+                            <td>{{ $course->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">
-                                    {{-- Consulter le fichier --}}
-                                    @if ($course->FileCourse)
-                                        <a href="{{ asset('storage/' . $course->FileCourse) }}"
-                                            target="_blank"
-                                            class="action_icon_btn" title="Consulter">
+                                    @if ($course->FichierCours)
+                                        <a href="{{ Storage::disk('public')->url($course->FichierCours) }}"
+                                            target="_blank" rel="noopener noreferrer" class="action_icon_btn" title="Consulter le fichier">
                                             <i class="fa-regular fa-eye"></i>
                                         </a>
-                                    @elseif ($course->UrlCourse)
-                                        <a href="{{ $course->UrlCourse }}" target="_blank"
-                                            class="action_icon_btn" title="Regarder">
+                                    @elseif ($course->UrlCours)
+                                        <a href="{{ $course->UrlCours }}" target="_blank" rel="noopener noreferrer"
+                                            class="action_icon_btn" title="Ouvrir l’URL du cours">
                                             <i class="fa-regular fa-eye"></i>
                                         </a>
                                     @endif
-
-                                    {{-- Modifier --}}
                                     <button
+                                        type="button"
                                         class="action_icon_btn btn_edit_course"
-                                        title="Modifier"
-                                        data-id="{{ $course->IdCourse }}"
-                                        data-action="{{ route('Admin.update-course', $course->IdCourse) }}"
-                                        data-title="{{ $course->TitleCourse }}"
-                                        data-desc="{{ $course->DescCourse }}"
-                                        data-type="{{ $course->TypeCourse }}"
-                                        data-mat-teacher="{{ $course->MatTeacher }}"
-                                        data-id-formation="{{ $course->IdFormation }}"
-                                        data-url="{{ $course->UrlCourse }}">
+                                        data-modal-open="editCourseModal"
+                                        data-id="{{ $course->IdCours }}"
+                                        data-title="{{ $course->TitreCours }}"
+                                        data-description="{{ $course->DescCours }}"
+                                        data-type="{{ $course->TypeCours }}"
+                                        data-module="{{ $course->IdMod }}"
+                                        data-professor="{{ $course->MatProf }}"
+                                        data-url="{{ $course->UrlCours }}"
+                                        title="Modifier">
                                         <i class="fa-regular fa-pen-to-square"></i>
                                     </button>
-
-                                    {{-- Supprimer --}}
-                                    <form action="{{ route('Admin.delete-course', $course->IdCourse) }}"
-                                        method="POST" style="display:inline;"
+                                    <form action="{{ route('Administrateur.supprimer-cours', $course) }}" method="POST"
                                         onsubmit="return confirm('Supprimer ce cours définitivement ?');">
                                         @csrf
                                         @method('DELETE')
@@ -167,147 +149,88 @@
                 </tbody>
             </table>
         </div>
-        <div class="mt-6 flex justify-center">
-            {{ $courses->links() }}
-        </div>
+        <div class="mt-6 flex justify-center">{{ $courses->links() }}</div>
     </div>
 
-    {{-- ===== MODALE : Ajouter un cours PDF ===== --}}
-    <div class="admin_modal" id="createPdfCourseModal" hidden>
+    <div class="admin_modal" id="createCourseModal" hidden>
         <div class="admin_modal_dialog modal_lg">
             <header class="admin_modal_header">
                 <div class="modal_header_title">
-                    <i class="fa-regular fa-file-pdf"></i>
+                    <i class="fa-solid fa-book-open"></i>
                     <div>
-                        <h2>Ajouter un cours PDF</h2>
-                        <p>Téléversez un manuel ou support de cours au format PDF.</p>
+                        <h2>Ajouter un cours</h2>
+                        <p>Renseignez le cours et ses éléments associés.</p>
                     </div>
                 </div>
-                <button type="button" class="admin_modal_close" data-modal-close="createPdfCourseModal"
+                <button type="button" class="admin_modal_close" data-modal-close="createCourseModal"
                     aria-label="Fermer">&times;</button>
             </header>
-            <form method="POST" action="{{ route('Admin.create-course') }}" enctype="multipart/form-data">
+            <form method="POST" action="{{ route('Administrateur.creer-cours') }}" enctype="multipart/form-data">
                 @csrf
-                <input type="hidden" name="TypeCourse" value="pdf">
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group col_full">
-                            <label for="pdf_title">Titre du cours</label>
-                            <input type="text" id="pdf_title" name="TitleCourse"
-                                placeholder="Ex: Manuel de sécurité sauvetage cabine"
-                                value="{{ old('TitleCourse') }}" required>
-                            @error('TitleCourse')
-                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
-                            @enderror
-                        </div>
-                        <div class="admin_form_group">
-                            <label for="pdf_formation">ID formation</label>
-                            <input type="number" id="pdf_formation" name="IdFormation" min="1" step="1"
-                                value="{{ old('IdFormation') }}">
-                        </div>
-                        <div class="admin_form_group">
-                            <label for="pdf_teacher">Matricule formateur</label>
-                            <input type="number" id="pdf_teacher" name="MatTeacher" min="1" step="1"
-                                value="{{ old('MatTeacher') }}">
+                            <label for="create_course_title">Titre du cours</label>
+                            <input id="create_course_title" type="text" name="TitreCours" value="{{ old('TitreCours') }}" required>
+                            @error('TitreCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
-                            <label for="pdf_desc">Description / Plan du cours</label>
-                            <textarea id="pdf_desc" name="DescCourse" rows="3"
-                                placeholder="Courte synthèse des chapitres abordés...">{{ old('DescCourse') }}</textarea>
+                            <label for="create_course_description">Description</label>
+                            <textarea id="create_course_description" name="DescCours" rows="3">{{ old('DescCours') }}</textarea>
+                            @error('DescCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="create_course_type">Type du cours</label>
+                            <select id="create_course_type" name="TypeCours" required>
+                                <option value="pdf" @selected(old('TypeCours') === 'pdf')>PDF</option>
+                                <option value="video" @selected(old('TypeCours') === 'video')>Vidéo</option>
+                            </select>
+                            @error('TypeCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="create_course_module">Module</label>
+                            <select id="create_course_module" name="IdMod" required>
+                                <option value="">-- Choisir un module --</option>
+                                @foreach ($modules as $module)
+                                    <option value="{{ $module->IdMod }}" @selected(old('IdMod') == $module->IdMod)>
+                                        {{ $module->NomMod }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="create_course_professor">Professeur</label>
+                            <select id="create_course_professor" name="MatProf" required>
+                                <option value="">-- Choisir un professeur --</option>
+                                @foreach ($professeurs as $professeur)
+                                    <option value="{{ $professeur->MatProf }}" @selected(old('MatProf') == $professeur->MatProf)>
+                                        {{ $professeur->PrenomProf }} {{ $professeur->NomProf }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="create_course_file">Fichier (facultatif)</label>
+                            <input id="create_course_file" type="file" name="FichierCours" accept=".pdf,video/*">
+                            @error('FichierCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
-                            <label>Fichier PDF <span style="color:red;">*</span></label>
-                            <input type="file" name="FileCourse" accept=".pdf" required>
-                            @error('FileCourse')
-                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
-                            @enderror
+                            <label for="create_course_url">URL (facultative)</label>
+                            <input id="create_course_url" type="url" name="UrlCours" value="{{ old('UrlCours') }}">
+                            @error('UrlCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
-                    <button type="button" class="admin_modal_cancel"
-                        data-modal-close="createPdfCourseModal">Annuler</button>
-                    <button type="submit" class="btn_admin_primary">
-                        <i class="fa-solid fa-upload"></i> Publier le cours PDF
-                    </button>
+                    <button type="button" class="admin_modal_cancel" data-modal-close="createCourseModal">Annuler</button>
+                    <button type="submit" class="btn_admin_primary">Enregistrer le cours</button>
                 </footer>
             </form>
         </div>
     </div>
 
-    {{-- ===== MODALE : Ajouter une vidéo de cours ===== --}}
-    <div class="admin_modal" id="createVideoCourseModal" hidden>
-        <div class="admin_modal_dialog modal_lg">
-            <header class="admin_modal_header">
-                <div class="modal_header_title">
-                    <i class="fa-solid fa-video"></i>
-                    <div>
-                        <h2>Ajouter une vidéo de cours</h2>
-                        <p>Intégrez une capsule vidéo ou un enregistrement pédagogique.</p>
-                    </div>
-                </div>
-                <button type="button" class="admin_modal_close" data-modal-close="createVideoCourseModal"
-                    aria-label="Fermer">&times;</button>
-            </header>
-            <form method="POST" action="{{ route('Admin.create-course') }}" enctype="multipart/form-data">
-                @csrf
-                <input type="hidden" name="TypeCourse" value="video">
-                <div class="admin_modal_body">
-                    <div class="admin_form_grid">
-                        <div class="admin_form_group col_full">
-                            <label for="video_title">Titre de la vidéo</label>
-                            <input type="text" id="video_title" name="TitleCourse"
-                                placeholder="Ex: Démonstration pratique des masques à oxygène"
-                                value="{{ old('TitleCourse') }}" required>
-                            @error('TitleCourse')
-                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
-                            @enderror
-                        </div>
-                        <div class="admin_form_group">
-                            <label for="video_formation">ID formation</label>
-                            <input type="number" id="video_formation" name="IdFormation" min="1" step="1"
-                                value="{{ old('IdFormation') }}">
-                        </div>
-                        <div class="admin_form_group">
-                            <label for="video_teacher">Matricule formateur</label>
-                            <input type="number" id="video_teacher" name="MatTeacher" min="1" step="1"
-                                value="{{ old('MatTeacher') }}">
-                        </div>
-                        <div class="admin_form_group col_full">
-                            <label for="video_desc">Description</label>
-                            <textarea id="video_desc" name="DescCourse" rows="2"
-                                placeholder="Contenu abordé dans cette vidéo...">{{ old('DescCourse') }}</textarea>
-                        </div>
-                        <div class="admin_form_group col_full">
-                            <label for="video_url">Lien vidéo (YouTube, Vimeo, hébergement privé)</label>
-                            <input type="url" id="video_url" name="UrlCourse"
-                                placeholder="https://www.youtube.com/watch?v=..."
-                                value="{{ old('UrlCourse') }}">
-                            @error('UrlCourse')
-                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
-                            @enderror
-                        </div>
-                        <div class="admin_form_group col_full">
-                            <label>Ou téléverser un fichier vidéo local</label>
-                            <input type="file" name="VideoCourse" accept="video/*">
-                            @error('VideoCourse')
-                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
-                            @enderror
-                        </div>
-                    </div>
-                </div>
-                <footer class="admin_modal_footer">
-                    <button type="button" class="admin_modal_cancel"
-                        data-modal-close="createVideoCourseModal">Annuler</button>
-                    <button type="submit" class="btn_admin_primary">
-                        <i class="fa-solid fa-play"></i> Enregistrer la vidéo
-                    </button>
-                </footer>
-            </form>
-        </div>
-    </div>
-
-    {{-- ===== MODALE : Modifier un cours ===== --}}
     <div class="admin_modal" id="editCourseModal" hidden>
         <div class="admin_modal_dialog modal_lg">
             <header class="admin_modal_header">
@@ -315,7 +238,7 @@
                     <i class="fa-regular fa-pen-to-square"></i>
                     <div>
                         <h2>Modifier le cours</h2>
-                        <p>Mettre à jour les informations ou remplacer le fichier.</p>
+                        <p>Modifiez les informations ou remplacez le fichier.</p>
                     </div>
                 </div>
                 <button type="button" class="admin_modal_close" data-modal-close="editCourseModal"
@@ -323,128 +246,96 @@
             </header>
             <form method="POST" id="editCourseForm" action="" enctype="multipart/form-data">
                 @csrf
-                <input type="hidden" name="CourseEditAction" id="edit_course_action">
-                <input type="hidden" name="TypeCourse" id="edit_course_type">
+                <input type="hidden" name="editing_course_id" id="edit_course_id">
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group col_full">
                             <label for="edit_course_title">Titre du cours</label>
-                            <input type="text" id="edit_course_title" name="TitleCourse" required>
-                        </div>
-                        <div class="admin_form_group">
-                            <label for="edit_course_formation">ID formation</label>
-                            <input type="number" id="edit_course_formation" name="IdFormation" min="1" step="1">
-                        </div>
-                        <div class="admin_form_group">
-                            <label for="edit_course_teacher">Matricule formateur</label>
-                            <input type="number" id="edit_course_teacher" name="MatTeacher" min="1" step="1">
+                            <input id="edit_course_title" type="text" name="TitreCours" required>
+                            @error('TitreCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
-                            <label for="edit_course_desc">Description</label>
-                            <textarea id="edit_course_desc" name="DescCourse" rows="3"></textarea>
+                            <label for="edit_course_description">Description</label>
+                            <textarea id="edit_course_description" name="DescCours" rows="3"></textarea>
+                            @error('DescCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-                        {{-- Champ PDF (affiché seulement si TypeCourse = pdf) --}}
-                        <div class="admin_form_group col_full" id="edit_pdf_zone">
-                            <label>Remplacer le fichier PDF (optionnel)</label>
-                            <input type="file" name="FileCourse" accept=".pdf">
+                        <div class="admin_form_group">
+                            <label for="edit_course_type">Type du cours</label>
+                            <select id="edit_course_type" name="TypeCours" required>
+                                <option value="pdf">PDF</option>
+                                <option value="video">Vidéo</option>
+                            </select>
+                            @error('TypeCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-                        {{-- Champs Vidéo (affichés seulement si TypeCourse = video) --}}
-                        <div class="admin_form_group col_full" id="edit_video_url_zone">
-                            <label for="edit_course_url">Lien vidéo externe</label>
-                            <input type="url" id="edit_course_url" name="UrlCourse"
-                                placeholder="https://www.youtube.com/watch?v=...">
+                        <div class="admin_form_group">
+                            <label for="edit_course_module">Module</label>
+                            <select id="edit_course_module" name="IdMod" required>
+                                @foreach ($modules as $module)
+                                    <option value="{{ $module->IdMod }}">{{ $module->NomMod }}</option>
+                                @endforeach
+                            </select>
+                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-                        <div class="admin_form_group col_full" id="edit_video_file_zone">
-                            <label>Remplacer le fichier vidéo local (optionnel)</label>
-                            <input type="file" name="VideoCourse" accept="video/*">
+                        <div class="admin_form_group">
+                            <label for="edit_course_professor">Professeur</label>
+                            <select id="edit_course_professor" name="MatProf" required>
+                                @foreach ($professeurs as $professeur)
+                                    <option value="{{ $professeur->MatProf }}">
+                                        {{ $professeur->PrenomProf }} {{ $professeur->NomProf }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_course_file">Remplacer le fichier (facultatif)</label>
+                            <input id="edit_course_file" type="file" name="FichierCours" accept=".pdf,video/*">
+                            @error('FichierCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group col_full">
+                            <label for="edit_course_url">URL (facultative)</label>
+                            <input id="edit_course_url" type="url" name="UrlCours">
+                            @error('UrlCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
-                    <button type="button" class="admin_modal_cancel"
-                        data-modal-close="editCourseModal">Annuler</button>
-                    <button type="submit" class="btn_admin_primary">
-                        <i class="fa-solid fa-floppy-disk"></i> Enregistrer les modifications
-                    </button>
+                    <button type="button" class="admin_modal_cancel" data-modal-close="editCourseModal">Annuler</button>
+                    <button type="submit" class="btn_admin_primary">Enregistrer les modifications</button>
                 </footer>
             </form>
         </div>
     </div>
 
-    {{-- Réouvrir la modale si erreurs de validation --}}
-    @if ($errors->any())
-        <script>
-            document.addEventListener("DOMContentLoaded", function () {
-                const type = '{{ old('TypeCourse') }}';
-
-                if ('{{ old('CourseEditAction') }}') {
-                    const editForm = document.getElementById('editCourseForm');
-                    editForm.action = '{{ old('CourseEditAction') }}';
-                    editForm.querySelector('#edit_course_title').value = @json(old('TitleCourse', ''));
-                    editForm.querySelector('#edit_course_desc').value = @json(old('DescCourse', ''));
-                    editForm.querySelector('#edit_course_formation').value = @json(old('IdFormation', ''));
-                    editForm.querySelector('#edit_course_teacher').value = @json(old('MatTeacher', ''));
-                    editForm.querySelector('#edit_course_url').value = @json(old('UrlCourse', ''));
-                    editForm.querySelector('#edit_course_type').value = type;
-
-                    const pdfZone = editForm.querySelector('#edit_pdf_zone');
-                    const vidUrlZone = editForm.querySelector('#edit_video_url_zone');
-                    const vidFilZone = editForm.querySelector('#edit_video_file_zone');
-                    pdfZone.style.display = type === 'pdf' ? '' : 'none';
-                    vidUrlZone.style.display = type === 'video' ? '' : 'none';
-                    vidFilZone.style.display = type === 'video' ? '' : 'none';
-
-                    window.openAdminModal('editCourseModal');
-                    return;
-                }
-
-                if (type === 'pdf') window.openAdminModal('createPdfCourseModal');
-                if (type === 'video') window.openAdminModal('createVideoCourseModal');
-            });
-        </script>
-    @endif
-
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const editModal  = document.getElementById('editCourseModal');
-            const editForm   = document.getElementById('editCourseForm');
-            const fTitle     = editForm.querySelector('#edit_course_title');
-            const fDesc      = editForm.querySelector('#edit_course_desc');
-            const fFormation = editForm.querySelector('#edit_course_formation');
-            const fTeacher   = editForm.querySelector('#edit_course_teacher');
-            const fUrl       = editForm.querySelector('#edit_course_url');
-            const fType      = editForm.querySelector('#edit_course_type');
-            const fAction    = editForm.querySelector('#edit_course_action');
-            const pdfZone    = editForm.querySelector('#edit_pdf_zone');
-            const vidUrlZone = editForm.querySelector('#edit_video_url_zone');
-            const vidFilZone = editForm.querySelector('#edit_video_file_zone');
-
-            document.querySelectorAll('.btn_edit_course').forEach(function (btn) {
-                btn.addEventListener('click', function (e) {
-                    e.stopPropagation();
-
-                    const type = this.dataset.type ?? 'pdf';
-
-                    // Remplissage
-                    fTitle.value   = this.dataset.title   ?? '';
-                    fDesc.value    = this.dataset.desc     ?? '';
-                    fFormation.value = this.dataset.idFormation ?? '';
-                    fTeacher.value   = this.dataset.matTeacher ?? '';
-                    fUrl.value     = this.dataset.url      ?? '';
-                    fType.value    = type;
-
-                    // Afficher/masquer les zones selon le type
-                    pdfZone.style.display    = type === 'pdf'   ? '' : 'none';
-                    vidUrlZone.style.display = type === 'video' ? '' : 'none';
-                    vidFilZone.style.display = type === 'video' ? '' : 'none';
-
-                    // Action du formulaire
-                    editForm.action = this.dataset.action;
-                    fAction.value = this.dataset.action;
-
-                    window.openAdminModal('editCourseModal');
-                });
+        document.querySelectorAll('.btn_edit_course').forEach((button) => {
+            button.addEventListener('click', () => {
+                const form = document.getElementById('editCourseForm');
+                form.action = `/Admin/Update-courses/${button.dataset.id}`;
+                form.querySelector('#edit_course_id').value = button.dataset.id ?? '';
+                form.querySelector('#edit_course_title').value = button.dataset.title ?? '';
+                form.querySelector('#edit_course_description').value = button.dataset.description ?? '';
+                form.querySelector('#edit_course_type').value = button.dataset.type ?? 'pdf';
+                form.querySelector('#edit_course_module').value = button.dataset.module ?? '';
+                form.querySelector('#edit_course_professor').value = button.dataset.professor ?? '';
+                form.querySelector('#edit_course_url').value = button.dataset.url ?? '';
             });
         });
+        @if ($errors->any())
+            @if ($editFailed)
+                const editCourseForm = document.getElementById('editCourseForm');
+                editCourseForm.action = `/Admin/Update-courses/${@json(old('editing_course_id'))}`;
+                editCourseForm.querySelector('#edit_course_id').value = @json(old('editing_course_id'));
+                editCourseForm.querySelector('#edit_course_title').value = @json(old('TitreCours', ''));
+                editCourseForm.querySelector('#edit_course_description').value = @json(old('DescCours', ''));
+                editCourseForm.querySelector('#edit_course_type').value = @json(old('TypeCours', 'pdf'));
+                editCourseForm.querySelector('#edit_course_module').value = @json(old('IdMod', ''));
+                editCourseForm.querySelector('#edit_course_professor').value = @json(old('MatProf', ''));
+                editCourseForm.querySelector('#edit_course_url').value = @json(old('UrlCours', ''));
+                document.getElementById('editCourseModal')?.removeAttribute('hidden');
+            @else
+                document.getElementById('createCourseModal')?.removeAttribute('hidden');
+            @endif
+        @endif
     </script>
 @endsection

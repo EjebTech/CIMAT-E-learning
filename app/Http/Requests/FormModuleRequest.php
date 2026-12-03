@@ -23,10 +23,19 @@ class FormModuleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'FNameMod' => ['required', 'string', 'max:255'],
-            'DescMod' => ['required', 'string'],
-            'DurationMod' => ['required', 'string', 'max:255'],
-            'IdFormation' => ['required', 'integer', 'exists:formations,IdFormation'],
+            'NomMod' => ['required', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'NomMod.required' => 'Le nom du module est obligatoire.',
+            'NomMod.string' => 'Le nom du module doit être une chaîne de caractères.',
+            'NomMod.max' => 'Le nom du module ne peut pas dépasser 255 caractères.',
         ];
     }
 }

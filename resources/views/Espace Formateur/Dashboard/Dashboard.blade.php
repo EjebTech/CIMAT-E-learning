@@ -21,7 +21,7 @@
                     </a>
                 </div>
 
-                <a class="admin_profile_pill" href="{{ route('Admin.list-admin') }}" title="Gérer le profil admin">
+                <a class="admin_profile_pill" href="{{ route('Administrateur.liste-administrateurs') }}" title="Gérer le profil admin">
                     <span class="admin_profile_avatar">EB</span>
                     <div class="admin_profile_meta">
                         <strong>Edmond Barou</strong>
@@ -174,52 +174,52 @@
                         <span class="student_avatar avatar-blue" aria-hidden="true">CL</span>
                         <div class="review_student">
                             <div class="student_identity"><strong>Camille Laurent</strong></div>
-                            <a href="{{ route('Teacher.resources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Exercice pratique : accueil et embarquement des passagers</a>
+                            <a href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Exercice pratique : accueil et embarquement des passagers</a>
                         </div>
                         <div class="review_action">
                             <span class="panel_badge panel_badge-alert">À corriger</span>
                             <small>Remis il y a 2h</small>
                         </div>
-                        <a class="primary_button" href="{{ route('Teacher.evaluations') }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Noter &amp; Commenter</a>
+                        <a class="primary_button" href="{{ route('Professeur.evaluations') }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Noter &amp; Commenter</a>
                     </article>
                     <article class="review_row">
                         <span class="student_avatar avatar-green" aria-hidden="true">MD</span>
                         <div class="review_student">
                             <div class="student_identity"><strong>Maxime Dubois</strong></div>
-                            <a href="{{ route('Teacher.resources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Étude de cas : gestion d'un passager indiscipliné</a>
+                            <a href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Étude de cas : gestion d'un passager indiscipliné</a>
                         </div>
                         <div class="review_action">
                             <span class="panel_badge panel_badge-alert">À corriger</span>
                             <small>Remis il y a 4h</small>
                         </div>
-                        <a class="primary_button" href="{{ route('Teacher.evaluations') }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Noter &amp; Commenter</a>
+                        <a class="primary_button" href="{{ route('Professeur.evaluations') }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Noter &amp; Commenter</a>
                     </article>
                     <article class="review_row">
                         <span class="student_avatar avatar-sky" aria-hidden="true">SB</span>
                         <div class="review_student">
                             <div class="student_identity"><strong>Sarah Benali</strong></div>
-                            <a href="{{ route('Teacher.resources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Quiz : consignes de sécurité et équipements de cabine</a>
+                            <a href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Quiz : consignes de sécurité et équipements de cabine</a>
                         </div>
                         <div class="review_action">
                             <span class="panel_badge panel_badge-alert">À corriger</span>
                             <small>Hier, 19:42</small>
                         </div>
-                        <a class="primary_button" href="{{ route('Teacher.evaluations') }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Noter &amp; Commenter</a>
+                        <a class="primary_button" href="{{ route('Professeur.evaluations') }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Noter &amp; Commenter</a>
                     </article>
                     <article class="review_row">
                         <span class="student_avatar avatar-gray" aria-hidden="true">TG</span>
                         <div class="review_student">
                             <div class="student_identity"><strong>Thomas Garnier</strong></div>
-                            <a href="{{ route('Teacher.resources') }}"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> Mise en situation : annonce cabine et service à bord</a>
+                            <a href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> Mise en situation : annonce cabine et service à bord</a>
                         </div>
                         <div class="review_action">
                             <span class="panel_badge panel_badge-success">17.5 / 20</span>
                             <small>Noté ce matin</small>
                         </div>
-                        <a class="secondary_button" href="{{ route('Teacher.evaluations') }}"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
+                        <a class="secondary_button" href="{{ route('Professeur.evaluations') }}"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
                     </article>
                 </div>
-                <a class="panel_footer-link" href="{{ route('Teacher.evaluations') }}">Ouvrir l'atelier de correction global (11 restants) <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+                <a class="panel_footer-link" href="{{ route('Professeur.evaluations') }}">Ouvrir l'atelier de correction global (11 restants) <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
             </section>
 
             <section class="dashboard_panel schedule_panel" aria-labelledby="schedule-title">
@@ -244,7 +244,7 @@
                         <p>Groupe PNC</p>
                     </li>
                 </ol>
-                <a class="calendar_button" href="{{ route('Teacher.groups') }}"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> Consulter le calendrier complet</a>
+                <a class="calendar_button" href="{{ route('Professeur.groupes') }}"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> Consulter le calendrier complet</a>
             </section>
 
             <section class="dashboard_panel resources_panel" aria-labelledby="resources-title">
@@ -253,7 +253,7 @@
                         <h2 id="resources-title">Ressources &amp; Supports de Cours</h2>
                         <p>Derniers supports diffusés aux étudiants et replays enregistrés</p>
                     </div>
-                    <a class="secondary_button" href="{{ route('Teacher.resources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Ajouter support</a>
+                    <a class="secondary_button" href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Ajouter support</a>
                 </div>
                 <div class="resource_list">
                     <article class="resource_item">
@@ -262,7 +262,7 @@
                             <div class="resource_meta"><span class="panel_badge">PDF · 4.2 Mo</span><span><i class="fa-solid fa-download" aria-hidden="true"></i> 28 télécharg.</span></div>
                             <h3>Guide des procédures de sécurité cabine</h3>
                             <p>Distribué au groupe PNC · Procédures d'urgence</p>
-                            <div class="resource_actions"><a href="{{ route('Teacher.resources') }}"><i class="fa-regular fa-eye" aria-hidden="true"></i> Consulter</a></div>
+                            <div class="resource_actions"><a href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-eye" aria-hidden="true"></i> Consulter</a></div>
                         </div>
                     </article>
                     <article class="resource_item">
@@ -271,7 +271,7 @@
                             <div class="resource_meta"><span class="panel_badge">Replay · 45 min</span><span><i class="fa-regular fa-eye" aria-hidden="true"></i> 19 vues</span></div>
                             <h3>Replay : annonce de sécurité et démonstration</h3>
                             <p>Formation PNC · Séquence de consignes passagers</p>
-                            <div class="resource_actions"><a href="{{ route('Teacher.videoconference') }}"><i class="fa-solid fa-play" aria-hidden="true"></i> Visionner</a></div>
+                            <div class="resource_actions"><a href="{{ route('Professeur.visioconference') }}"><i class="fa-solid fa-play" aria-hidden="true"></i> Visionner</a></div>
                         </div>
                     </article>
                 </div>
@@ -279,7 +279,7 @@
         </div>
 
         <footer class="teacher_footer">
-            <p>&copy; {{ date('Y') }} <a href="{{ route('Teacher.dashboard') }}">Groupe Komptech Cimat</a>. Tous droits réservés.</p>
+            <p>&copy; {{ date('Y') }} <a href="{{ route('Professeur.tableau-de-bord') }}">Groupe Komptech Cimat</a>. Tous droits réservés.</p>
             <div class="footer_socials">
                 <a href="#" aria-label="Facebook" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></a>
                 <a href="#" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-linkedin-in" aria-hidden="true"></i></a>

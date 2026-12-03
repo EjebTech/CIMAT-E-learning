@@ -2,23 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\FormAdminRequest;
-use App\Http\Requests\FormCourseRequest;
-use App\Http\Requests\FormExerciseRequest;
+use App\Http\Requests\FormAdministrateurRequest;
+use App\Http\Requests\FormCoursRequest;
+use App\Http\Requests\FormEtudiantRequest;
+use App\Http\Requests\FormEvaluationRequest;
 use App\Http\Requests\FormFormationRequest;
-use App\Http\Requests\FormGroupRequest;
+use App\Http\Requests\FormGroupeRequest;
 use App\Http\Requests\FormModuleRequest;
-use App\Http\Requests\FormStudentRequest;
-use App\Http\Requests\FormTeacherRequest;
-use App\Models\Administrator;
-use App\Models\Course;
-use App\Models\Exercise;
+use App\Http\Requests\FormProfesseurRequest;
+use App\Models\Administrateur;
+use App\Models\Correction;
+use App\Models\Cours;
+use App\Models\Etudiant;
+use App\Models\Evaluation;
 use App\Models\Formation;
-use App\Models\Group;
+use App\Models\Groupe;
 use App\Models\Module;
-use App\Models\Student;
-use App\Models\Teacher;
+use App\Models\Professeur;
+use App\Models\Rendu;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use RuntimeException;
@@ -26,102 +31,109 @@ use RuntimeException;
 class AdminController extends Controller
 {
     // Dashboard
-    public function DashboardAdmin()
+    public function DashboardAdmin(): View
     {
-        $total_students = Student::count();
-        $total_teachers = Teacher::count();
-        $total_courses = Course::count();
+        $total_etudiants = Etudiant::count();
+        $total_professeurs = Professeur::count();
+        $total_cours = Cours::count();
         $total_formations = Formation::count();
-        $total_evaluations = Exercise::count();
-        $students = Student::query()
+        $total_evaluations = Evaluation::count();
+        $modules = Module::all();
+        $professeurs = Professeur::all();
+        $etudiants = Etudiant::query()
             ->latest('created_at')
-            ->latest('MatStud')
+            ->latest('MatEtud')
             ->limit(5)
             ->get();
 
         return view(
             'Espace Administrateur.Dashboard.index',
-            compact('total_students', 'total_teachers', 'total_courses', 'total_formations', 'total_evaluations', 'students')
+            compact(
+                'total_etudiants',
+                'total_professeurs',
+                'total_cours',
+                'total_formations',
+                'total_evaluations',
+                'modules',
+                'professeurs',
+                'etudiants'
+            )
         );
     }
 
-    // Exercices et évaluations
-    public function ListExercise(): View
+    // Évaluations
+    public function ListEvaluation(): View
     {
-        $exercises = Exercise::query()->latest()->paginate(10);
-        $total_exercises = Exercise::count();
-        $active_exercises = Exercise::whereDate('deadline', '>=', today())->count();
-        $total_evaluations = Exercise::where('type', 'exam')->count();
+        $evaluations = Evaluation::query()->orderByDesc('CodeEval')->paginate(10);
+        $cours = Cours::all();
+        $professeurs = Professeur::all();
+        $total_evaluations = Evaluation::count();
 
         return view(
-            'Espace Administrateur.Exercice.Exercice',
-            compact('exercises', 'total_exercises', 'active_exercises', 'total_evaluations')
+            'Espace Administrateur.Evaluation.Evaluation',
+            compact('evaluations', 'cours', 'professeurs', 'total_evaluations')
         );
     }
 
-    public function storeExercise(FormExerciseRequest $request): RedirectResponse
+    public function storeEvaluation(FormEvaluationRequest $request): RedirectResponse
     {
         $data = $request->validated();
 
-        if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('exercises', 'public');
-
-            if ($attachmentPath === false) {
-                throw new RuntimeException('Le fichier joint au devoir n’a pas pu être enregistré.');
-            }
-
-            $data['attachment_path'] = $attachmentPath;
+        if (array_key_exists('NoteMaxEval', $data) && $data['NoteMaxEval'] === null) {
+            unset($data['NoteMaxEval']);
         }
 
-        unset($data['attachment']);
+        if ($request->hasFile('FichierEval')) {
+            $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
+        }
 
-        Exercise::create($data);
+        Evaluation::create($data);
 
-        return to_route('Admin.list-exercise')->with('success', "Le devoir \"{$request->title}\" a été créé.");
+        return to_route('Administrateur.liste-evaluations')->with('success', "L’évaluation \"{$request->TitreEval}\" a été créée.");
     }
 
-    public function updateExercise(FormExerciseRequest $request, Exercise $exercise): RedirectResponse
+    public function updateEvaluation(FormEvaluationRequest $request, Evaluation $exercise): RedirectResponse
     {
         $data = $request->validated();
-        $previousAttachmentPath = $exercise->attachment_path;
-        $hasNewAttachment = $request->hasFile('attachment');
+        $previousFile = $exercise->FichierEval;
 
-        if ($hasNewAttachment) {
-            $attachmentPath = $request->file('attachment')->store('exercises', 'public');
-
-            if ($attachmentPath === false) {
-                throw new RuntimeException('Le fichier joint au devoir n’a pas pu être enregistré.');
-            }
-
-            $data['attachment_path'] = $attachmentPath;
+        if (array_key_exists('NoteMaxEval', $data) && $data['NoteMaxEval'] === null) {
+            unset($data['NoteMaxEval']);
         }
 
-        unset($data['attachment']);
+        if ($request->hasFile('FichierEval')) {
+            $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
+        }
 
         $exercise->update($data);
 
-        if ($hasNewAttachment && $previousAttachmentPath && Storage::disk('public')->exists($previousAttachmentPath)) {
-            Storage::disk('public')->delete($previousAttachmentPath);
+        if ($request->hasFile('FichierEval') && $previousFile && Storage::disk('public')->exists($previousFile)) {
+            Storage::disk('public')->delete($previousFile);
         }
 
-        return to_route('Admin.list-exercise')->with('success', "Le devoir \"{$exercise->title}\" a été modifié.");
+        return to_route('Administrateur.liste-evaluations')->with('success', "L’évaluation \"{$exercise->TitreEval}\" a été modifiée.");
     }
 
-    public function destroyExercise(Exercise $exercise): RedirectResponse
+    public function destroyEvaluation(Evaluation $exercise): RedirectResponse
     {
-        if ($exercise->attachment_path && Storage::disk('public')->exists($exercise->attachment_path)) {
-            Storage::disk('public')->delete($exercise->attachment_path);
+        if (Rendu::query()->where('CodeEval', $exercise->CodeEval)->exists()) {
+            return to_route('Administrateur.liste-evaluations')
+                ->with('error', 'Impossible de supprimer cette évaluation : des rendus y sont associés.');
         }
 
-        $title = $exercise->title;
+        if ($exercise->FichierEval && Storage::disk('public')->exists($exercise->FichierEval)) {
+            Storage::disk('public')->delete($exercise->FichierEval);
+        }
+
+        $title = $exercise->TitreEval;
         $exercise->delete();
 
-        return to_route('Admin.list-exercise')->with('success', "Le devoir \"{$title}\" a été supprimé.");
+        return to_route('Administrateur.liste-evaluations')->with('success', "L’évaluation \"{$title}\" a été supprimée.");
     }
 
-    public function InsertExercise(): RedirectResponse
+    public function InsertEvaluation(): RedirectResponse
     {
-        return to_route('Admin.list-exercise');
+        return to_route('Administrateur.liste-evaluations');
     }
 
     public function ListCorrection()
@@ -150,86 +162,77 @@ class AdminController extends Controller
         return view('Espace Administrateur.Formation et cours.Cours');
     }
 
-    // CRUD réel Course
+    // CRUD des cours
     public function indexCourse(): View
     {
-        $courses = Course::orderByDesc('IdCourse')->paginate(15);
-        $total_courses = Course::count();
-        $total_pdf = Course::where('TypeCourse', 'pdf')->count();
-        $total_video = Course::where('TypeCourse', 'video')->count();
+        $courses = Cours::query()->orderByDesc('IdCours')->paginate(15);
+        $modules = Module::all();
+        $professeurs = Professeur::all();
+        $total_courses = Cours::count();
+        $total_pdf = Cours::where('TypeCours', 'pdf')->count();
+        $total_video = Cours::where('TypeCours', 'video')->count();
 
         return view(
             'Espace Administrateur.Formation et cours.Cours',
-            compact('courses', 'total_courses', 'total_pdf', 'total_video')
+            compact('courses', 'modules', 'professeurs', 'total_courses', 'total_pdf', 'total_video')
         );
     }
 
-    public function storeCourse(FormCourseRequest $request)
+    public function storeCourse(FormCoursRequest $request): RedirectResponse
     {
         $data = $request->validated();
 
-        // Upload PDF
-        if ($request->hasFile('FileCourse')) {
-            $data['FileCourse'] = $request->file('FileCourse')->store('courses/pdf', 'public');
+        if ($request->hasFile('FichierCours')) {
+            $directory = $data['TypeCours'] === 'pdf' ? 'courses/pdf' : 'courses/video';
+            $data['FichierCours'] = $this->storePublicUpload($request->file('FichierCours'), $directory);
         }
 
-        // Upload vidéo locale (remplace l'URL si les deux sont fournis)
-        if ($request->hasFile('VideoCourse')) {
-            $data['FileCourse'] = $request->file('VideoCourse')->store('courses/video', 'public');
-            unset($data['UrlCourse']);
-        }
+        Cours::create($data);
 
-        unset($data['VideoCourse']); // pas une colonne BDD
-
-        Course::create($data);
-
-        return to_route('Admin.courses')->with('success', "Le cours \"{$request->TitleCourse}\" a été ajouté avec succès");
+        return to_route('Administrateur.cours')->with('success', "Le cours \"{$request->TitreCours}\" a été ajouté avec succès.");
     }
 
-    public function updateCourse(FormCourseRequest $request, Course $course)
+    public function updateCourse(FormCoursRequest $request, Cours $course): RedirectResponse
     {
         $data = $request->validated();
+        $previousFile = $course->FichierCours;
+        $hasNewFile = $request->hasFile('FichierCours');
 
-        if ($request->hasFile('FileCourse')) {
-            if ($course->FileCourse && Storage::disk('public')->exists($course->FileCourse)) {
-                Storage::disk('public')->delete($course->FileCourse);
-            }
-
-            $data['FileCourse'] = $request->file('FileCourse')->store('courses/pdf', 'public');
+        if ($hasNewFile) {
+            $directory = $data['TypeCours'] === 'pdf' ? 'courses/pdf' : 'courses/video';
+            $data['FichierCours'] = $this->storePublicUpload($request->file('FichierCours'), $directory);
+        } elseif ($data['TypeCours'] === 'video' && $request->filled('UrlCours')) {
+            $data['FichierCours'] = null;
         }
-
-        if ($request->hasFile('VideoCourse')) {
-            if ($course->FileCourse && Storage::disk('public')->exists($course->FileCourse)) {
-                Storage::disk('public')->delete($course->FileCourse);
-            }
-
-            $data['FileCourse'] = $request->file('VideoCourse')->store('courses/video', 'public');
-            $data['UrlCourse'] = null;
-        } elseif ($request->input('TypeCourse') === 'video' && $request->filled('UrlCourse')) {
-            if ($course->FileCourse && Storage::disk('public')->exists($course->FileCourse)) {
-                Storage::disk('public')->delete($course->FileCourse);
-            }
-
-            $data['FileCourse'] = null;
-        }
-
-        unset($data['VideoCourse']);
 
         $course->update($data);
 
-        return to_route('Admin.courses')->with('success', "Le cours \"{$course->TitleCourse}\" a été modifié avec succès");
-    }
-
-    public function destroyCourse(Course $course)
-    {
-        if ($course->FileCourse && Storage::disk('public')->exists($course->FileCourse)) {
-            Storage::disk('public')->delete($course->FileCourse);
+        if (
+            $previousFile
+            && ($hasNewFile || $course->FichierCours === null)
+            && Storage::disk('public')->exists($previousFile)
+        ) {
+            Storage::disk('public')->delete($previousFile);
         }
 
-        $title = $course->TitleCourse;
+        return to_route('Administrateur.cours')->with('success', "Le cours \"{$course->TitreCours}\" a été modifié avec succès.");
+    }
+
+    public function destroyCourse(Cours $course): RedirectResponse
+    {
+        if (Evaluation::query()->where('IdCours', $course->IdCours)->exists()) {
+            return to_route('Administrateur.cours')
+                ->with('error', 'Impossible de supprimer ce cours : des évaluations y sont associées.');
+        }
+
+        if ($course->FichierCours && Storage::disk('public')->exists($course->FichierCours)) {
+            Storage::disk('public')->delete($course->FichierCours);
+        }
+
+        $title = $course->TitreCours;
         $course->delete();
 
-        return to_route('Admin.courses')->with('success', "Le cours \"{$title}\" a été supprimé avec succès");
+        return to_route('Administrateur.cours')->with('success', "Le cours \"{$title}\" a été supprimé avec succès.");
     }
 
     public function Programs()
@@ -250,106 +253,124 @@ class AdminController extends Controller
     // CRUD réel Formation
     public function indexFormation(): View
     {
-        $formations = Formation::query()->orderByDesc('IdFormation')->paginate(9);
+        $formations = Formation::query()->orderByDesc('IdForm')->paginate(9);
         $total_formations = Formation::count();
 
         return view(
             'Espace Administrateur.Formation et cours.Formation',
-            compact('formations', 'total_formations') + ['activeTab' => 'formations']
+            compact('formations', 'total_formations')
         );
     }
 
     public function indexModules(): View
     {
         $modules = Module::query()->orderByDesc('IdMod')->paginate(9)->withQueryString();
-        $formationOptions = Formation::query()->orderBy('NameFormation')->get(['IdFormation', 'NameFormation']);
-        $formationNames = $formationOptions->pluck('NameFormation', 'IdFormation');
         $total_modules = Module::count();
 
         return view(
-            'Espace Administrateur.Formation et cours.Formation',
-            compact('modules', 'formationOptions', 'formationNames', 'total_modules') + ['activeTab' => 'modules']
+            'Espace Administrateur.Formation et cours.Module',
+            compact('modules', 'total_modules')
         );
     }
 
-    public function storeFormation(FormFormationRequest $request)
+    public function storeFormation(FormFormationRequest $request): RedirectResponse
     {
         Formation::create($request->validated());
 
-        return to_route('Admin.programs')->with('success', "La formation \"{$request->NameFormation}\" a été créée avec succès");
+        return to_route('Administrateur.formations')->with('success', "La formation \"{$request->NomForm}\" a été créée avec succès.");
     }
 
-    public function updateFormation(FormFormationRequest $request, Formation $formation)
+    public function updateFormation(FormFormationRequest $request, Formation $formation): RedirectResponse
     {
         $formation->update($request->validated());
 
-        return to_route('Admin.programs')->with('success', "La formation \"{$formation->NameFormation}\" a été modifiée avec succès");
+        return to_route('Administrateur.formations')->with('success', "La formation \"{$formation->NomForm}\" a été modifiée avec succès.");
     }
 
-    public function destroyFormation(Formation $formation)
+    public function destroyFormation(Formation $formation): RedirectResponse
     {
-        if (Module::query()->where('IdFormation', $formation->IdFormation)->exists()) {
-            return to_route('Admin.modules')
-                ->with('error', 'Supprimez ou réaffectez les modules de cette formation avant de la supprimer.');
+        if (
+            Groupe::query()->where('IdForm', $formation->IdForm)->exists()
+            || DB::table('formation_module')->where('IdForm', $formation->IdForm)->exists()
+        ) {
+            return to_route('Administrateur.formations')
+                ->with('error', 'Impossible de supprimer cette formation : des groupes ou des modules y sont associés.');
         }
 
-        $name = $formation->NameFormation;
+        $name = $formation->NomForm;
         $formation->delete();
 
-        return to_route('Admin.programs')->with('success', "La formation \"{$name}\" a été supprimée avec succès");
+        return to_route('Administrateur.formations')->with('success', "La formation \"{$name}\" a été supprimée avec succès.");
     }
 
     public function storeModule(FormModuleRequest $request): RedirectResponse
     {
         Module::create($request->validated());
 
-        return to_route('Admin.modules')->with('success', 'Le module a été créé avec succès.');
+        return to_route('Administrateur.modules')->with('success', 'Le module a été créé avec succès.');
     }
 
     public function updateModule(FormModuleRequest $request, Module $module): RedirectResponse
     {
         $module->update($request->validated());
 
-        return to_route('Admin.modules')->with('success', 'Le module a été modifié avec succès.');
+        return to_route('Administrateur.modules')->with('success', 'Le module a été modifié avec succès.');
     }
 
     public function destroyModule(Module $module): RedirectResponse
     {
+        if (
+            Cours::query()->where('IdMod', $module->IdMod)->exists()
+            || DB::table('formation_module')->where('IdMod', $module->IdMod)->exists()
+        ) {
+            return to_route('Administrateur.modules')
+                ->with('error', 'Impossible de supprimer ce module : des cours ou des formations y sont associés.');
+        }
+
         $module->delete();
 
-        return to_route('Admin.modules')->with('success', 'Le module a été supprimé avec succès.');
+        return to_route('Administrateur.modules')->with('success', 'Le module a été supprimé avec succès.');
     }
 
     // Groupes
     public function Groups()
     {
-        $group_list = Group::OrderByDesc('IdGroup')->paginate(6);
-        $total_group = Group::count();
-        $formations = Formation::OrderByDesc('IdFormation')->get();
+        $group_list = Groupe::query()->orderByDesc('IdGroupe')->paginate(6);
+        $total_group = Groupe::count();
+        $formations = Formation::all();
 
         return view('Espace Administrateur.Groupe.liste_groupes', compact('group_list', 'total_group', 'formations'));
     }
 
-    public function InsertGroups(FormGroupRequest $request)
+    public function InsertGroups(FormGroupeRequest $request): RedirectResponse
     {
-        $data_validated = $request->validated();
-        Group::create($data_validated);
+        $data = $request->validated();
+        $group = Groupe::create($data);
 
-        return to_route('Admin.groups')->with('success', "Le groupe {$request->nomGroup} a été crée avec succès.");
+        return to_route('Administrateur.groupes')->with('success', "Le groupe {$group->NomGroupe} a été créé avec succès.");
     }
 
-    public function UpdateGroups(FormGroupRequest $request, Group $group)
+    public function UpdateGroups(FormGroupeRequest $request, Groupe $group): RedirectResponse
     {
         $group->update($request->validated());
 
-        return to_route('Admin.groups')->with('success', "Le groupe {$group->nomGroup} a été modifié avec succès.");
+        return to_route('Administrateur.groupes')->with('success', "Le groupe {$group->NomGroupe} a été modifié avec succès.");
     }
 
-    public function DeleteGroups(Group $group)
+    public function DeleteGroups(Groupe $group): RedirectResponse
     {
+        if (
+            DB::table('etudiant_groupe')->where('IdGroupe', $group->IdGroupe)->exists()
+            || DB::table('groupe_professeur')->where('IdGroupe', $group->IdGroupe)->exists()
+        ) {
+            return to_route('Administrateur.groupes')
+                ->with('error', 'Impossible de supprimer ce groupe : des étudiants ou des professeurs y sont associés.');
+        }
+
+        $name = $group->NomGroupe;
         $group->delete();
 
-        return to_route('Admin.groups')->with('success', "Le groupe {$group->nomGroup} a été supprimé avec succès.");
+        return to_route('Administrateur.groupes')->with('success', "Le groupe {$name} a été supprimé avec succès.");
     }
 
     public function AssignStudents()
@@ -360,39 +381,39 @@ class AdminController extends Controller
     // Utilisateurs : Administrateurs
     public function ListAdmin()
     {
-        $Administrators = Administrator::OrderByDesc('MatAdmin')->paginate(6);
-        $total_admin = Administrator::count();
-        $total_super_admin = Administrator::where('RoleAdmin', 'super_admin')->count();
+        $Administrators = Administrateur::query()->orderByDesc('MatAdmin')->paginate(6);
+        $total_admin = Administrateur::count();
+        $total_super_admin = Administrateur::where('RoleAdmin', 'super_admin')->count();
 
         return view('Espace Administrateur.Utilisateurs.Administrateur.liste_administrateur', compact('Administrators', 'total_admin', 'total_super_admin'));
     }
 
-    public function InsertAdmin(FormAdminRequest $request)
+    public function InsertAdmin(FormAdministrateurRequest $request)
     {
         $data_validated = $request->validated();
-        Administrator::create($data_validated);
+        Administrateur::create($data_validated);
 
-        return to_route('Admin.list-admin')->with('success', "L'administrateur' {$request->LNameAdmin} {$request->FNameAdmin} a été enregistré avec succès");
+        return to_route('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->PrenomAdmin} {$request->NomAdmin} a été enregistré avec succès");
     }
 
-    public function DeleteAdmin(Administrator $Admin)
+    public function DeleteAdmin(Administrateur $Admin)
     {
-        $name = $Admin->FNameAdmin;
+        $name = "{$Admin->PrenomAdmin} {$Admin->NomAdmin}";
         $Admin->delete();
 
-        return to_route('Admin.list-admin')->with('success', "L'administrateur \"{$name}\" a été supprimée avec succès");
+        return to_route('Administrateur.liste-administrateurs')->with('success', "L'administrateur \"{$name}\" a été supprimée avec succès");
     }
 
-    public function UpdateAdmin(FormAdminRequest $request, Administrator $admin)
+    public function UpdateAdmin(FormAdministrateurRequest $request, Administrateur $admin)
     {
         $data_validated = $request->validated();
-        if (empty($data_validated['PasswordAdmin'])) {
-            unset($data_validated['PasswordAdmin']);
+        if (empty($data_validated['MdpAdmin'])) {
+            unset($data_validated['MdpAdmin']);
         } // si le champ de mot de passe est vide il faut le retirer pour ne pas écraser le mot de passe existant par un champ vide
 
         $admin->update($data_validated);
 
-        return to_route('Admin.list-admin')->with('success', "L'administrateur' {$request->LNameAdmin} {$request->FNameAdmin} a été modifié avec succès");
+        return to_route('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->PrenomAdmin} {$request->NomAdmin} a été modifié avec succès");
     }
 
     // Utilisateurs : Formateurs
@@ -401,43 +422,69 @@ class AdminController extends Controller
         return view('Espace Administrateur.Utilisateurs.Formateur.liste_formateur');
     }
 
-    // CRUD Teacher
+    public function InsertTeacher(): RedirectResponse
+    {
+        return to_route('Administrateur.liste-professeurs');
+    }
+
+    // CRUD des professeurs
     public function indexTeacher(): View
     {
-        $teachers = Teacher::orderByDesc('MatTeacher')->paginate(6);
-        $total_teachers = Teacher::count();
-        $formations = Formation::query()->orderBy('NameFormation')->get(['NameFormation']);
+        $professeurs = Professeur::query()->orderByDesc('MatProf')->paginate(6);
+        $total_professeurs = Professeur::count();
 
         return view(
             'Espace Administrateur.Utilisateurs.Formateur.liste_formateur',
-            compact('teachers', 'total_teachers', 'formations')
+            compact('professeurs', 'total_professeurs')
         );
     }
 
-    public function storeTeacher(FormTeacherRequest $request)
+    public function storeTeacher(FormProfesseurRequest $request): RedirectResponse
     {
-        $data_validated = $request->validated();
+        $data = $request->validated();
+        $data['MdpProf'] = Hash::make($data['MdpProf']);
+        $professeur = Professeur::create($data);
 
-        Teacher::create($data_validated);
-
-        return to_route('Admin.list-teacher')->with('success', "Le formateur {$request->LNameTeacher} {$request->FNameTeacher} a été enregistré avec succès");
+        return to_route('Administrateur.liste-professeurs')->with(
+            'success',
+            "Le professeur {$professeur->PrenomProf} {$professeur->NomProf} a été enregistré avec succès."
+        );
     }
 
-    public function updateTeacher(FormTeacherRequest $request, Teacher $teacher)
+    public function updateTeacher(FormProfesseurRequest $request, Professeur $teacher): RedirectResponse
     {
-        $data_validated = $request->validated();
+        $data = $request->validated();
 
-        $teacher->update($data_validated);
+        if (! array_key_exists('MdpProf', $data) || $data['MdpProf'] === null) {
+            unset($data['MdpProf']);
+        } else {
+            $data['MdpProf'] = Hash::make($data['MdpProf']);
+        }
 
-        return to_route('Admin.list-teacher')->with('success', "Les informations du formateur {$teacher->LNameTeacher} {$teacher->FNameTeacher} ont été modifiées avec succès");
+        $teacher->update($data);
+
+        return to_route('Administrateur.liste-professeurs')->with(
+            'success',
+            "Les informations du professeur {$teacher->PrenomProf} {$teacher->NomProf} ont été modifiées avec succès."
+        );
     }
 
-    public function destroyTeacher(Teacher $teacher)
+    public function destroyTeacher(Professeur $teacher): RedirectResponse
     {
+        if (
+            Cours::query()->where('MatProf', $teacher->MatProf)->exists()
+            || Evaluation::query()->where('MatProf', $teacher->MatProf)->exists()
+            || Correction::query()->where('MatProf', $teacher->MatProf)->exists()
+            || DB::table('groupe_professeur')->where('MatProf', $teacher->MatProf)->exists()
+        ) {
+            return to_route('Administrateur.liste-professeurs')
+                ->with('error', 'Impossible de supprimer ce professeur : des cours, évaluations, corrections ou groupes lui sont associés.');
+        }
 
+        $name = "{$teacher->PrenomProf} {$teacher->NomProf}";
         $teacher->delete();
 
-        return to_route('Admin.list-teacher')->with('success', "Le formateur {$teacher->LNameTeacher} {$teacher->FNameTeacher} a été supprimé avec succès");
+        return to_route('Administrateur.liste-professeurs')->with('success', "Le professeur {$name} a été supprimé avec succès.");
     }
 
     // Utilisateurs : Apprenants
@@ -462,64 +509,72 @@ class AdminController extends Controller
         return view('Espace Administrateur.Visioconférence.visio');
     }
 
-    // Fonction permettant de lister les différents utilisateurs présent dans la bdd. compact sert à transformer la variable $students en un tableau associatif
+    // Liste des étudiants
     public function index(): View
     {
-        $students = Student::orderByDesc('MatStud')->paginate(6);
-        $total_students = Student::count();
-        $formations = Formation::query()->orderBy('NameFormation')->get(['NameFormation']);
+        $etudiants = Etudiant::query()->orderByDesc('MatEtud')->paginate(6);
+        $total_etudiants = Etudiant::count();
 
         return view(
             'Espace Administrateur.Utilisateurs.Participant.liste_participant',
-            compact('students', 'total_students', 'formations')
+            compact('etudiants', 'total_etudiants')
         );
-
     }
 
-    // créer un étudiant
-    public function store(FormStudentRequest $request)
+    public function store(FormEtudiantRequest $request): RedirectResponse
     {
+        $data = $request->validated();
+        $data['MdpEtud'] = Hash::make($data['MdpEtud']);
+        $etudiant = Etudiant::create($data);
 
-        $data_validated = $request->validated();
-        // Après avoir validé les données on vérifie si le champ contient un fichier
-        if ($request->hasfile('PhotoStud')) {
-            // si c'est le cas on stock le fichier et on récupère son chemin relatif dans la valeur de Photostud
-            $data_validated['PhotoStud'] = $request->file('PhotoStud')->store('students', 'public');
-        }
-        // puis on crée l'élément
-        Student::create($data_validated);
-
-        return to_route('Admin.create-student')->with('success', "L'Étudiant(e) $request->LNameStud $request->FNameStud est enregistré(e) avec succès");
+        return to_route('Administrateur.liste-etudiants')->with(
+            'success',
+            "L’étudiant {$etudiant->PrenomEtud} {$etudiant->NomEtud} a été enregistré avec succès."
+        );
     }
 
-    public function update(FormStudentRequest $request, Student $student)
+    public function update(FormEtudiantRequest $request, Etudiant $student): RedirectResponse
     {
-        $data_validated = $request->validated();
-        if ($request->hasfile('PhotoStud')) {
-            if ($student->PhotoStud && Storage::disk('public')->exists($student->PhotoStud)) {
-                Storage::disk('public')->delete($student->PhotoStud); // supprimer le fichier existant
-            }
+        $data = $request->validated();
 
-            $data_validated['PhotoStud'] = $request->file('PhotoStud')->store('students', 'public');
+        if (! array_key_exists('MdpEtud', $data) || $data['MdpEtud'] === null) {
+            unset($data['MdpEtud']);
+        } else {
+            $data['MdpEtud'] = Hash::make($data['MdpEtud']);
         }
-        $student->update($data_validated);
 
-        return to_route('Admin.list-student')->with('success', "Les informations de l'Étudiant(e) $student->LNameStud $student->FNameStud ont été modifiés(ées) avec succès");
+        $student->update($data);
+
+        return to_route('Administrateur.liste-etudiants')->with(
+            'success',
+            "Les informations de l’étudiant {$student->PrenomEtud} {$student->NomEtud} ont été modifiées avec succès."
+        );
     }
 
-    public function destroy(Student $student)
+    public function destroy(Etudiant $student): RedirectResponse
     {
-        // Supprimer la photo associée si elle existe
-        if ($student->PhotoStud && Storage::disk('public')->exists($student->PhotoStud)) {
-            Storage::disk('public')->delete($student->PhotoStud);
+        if (
+            Rendu::query()->where('MatEtud', $student->MatEtud)->exists()
+            || DB::table('etudiant_groupe')->where('MatEtud', $student->MatEtud)->exists()
+        ) {
+            return to_route('Administrateur.liste-etudiants')
+                ->with('error', 'Impossible de supprimer cet étudiant : des rendus ou des groupes lui sont associés.');
         }
 
-        // Supprimer l'enregistrement en base de données
+        $name = "{$student->PrenomEtud} {$student->NomEtud}";
         $student->delete();
 
-        return to_route('Admin.list-student')->with(
-            'success',
-            "L'Étudiant(e) {$student->LNameStud} {$student->FNameStud} a été supprimé(e) avec succès"
-        );
+        return to_route('Administrateur.liste-etudiants')->with('success', "L’étudiant {$name} a été supprimé avec succès.");
+    }
+
+    private function storePublicUpload(UploadedFile $file, string $directory): string
+    {
+        $path = $file->store($directory, 'public');
+
+        if ($path === false) {
+            throw new RuntimeException("Le fichier n’a pas pu être enregistré dans {$directory}.");
+        }
+
+        return $path;
     }
 }

@@ -19,7 +19,7 @@
                     </div>
                     <span>Authentifiez-vous pour accéder à votre espace.</span>
                 </div>
-                <form action="{{ route('Student.dashboard') }}">
+                <form action="{{ route('Etudiant.tableau-de-bord') }}">
                     <div class="input-box">
                         <span><i class="fa-regular fa-user"></i></span>
                         <input type="text" placeholder="Nom d'utilisateur...">
