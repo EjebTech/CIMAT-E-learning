@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('administrators', function (Blueprint $table) {
+        Schema::create('administrateurs', function (Blueprint $table) {
             $table->id('MatAdmin');
             $table->string('FNameAdmin');
             $table->string('LNameAdmin');
@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('PhoneAdmin')->nullable();
             $table->string('PasswordAdmin');
             $table->string('StatusAdmin')->nullable();
+            $table->string('RoleAdmin')->default('admin');
             $table->timestamps();
         });
     }
@@ -28,6 +29,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('administrators');
+        Schema::dropIfExists('administrateurs');
     }
 };

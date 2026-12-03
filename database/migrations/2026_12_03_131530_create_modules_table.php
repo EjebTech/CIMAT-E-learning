@@ -11,9 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('administrators', function (Blueprint $table) {
-            //
-            $table->string('RoleAdmin')->default('admin');
+        Schema::create('modules', function (Blueprint $table) {
+            $table->id('IdMod');
+            $table->string('NomMod');
+            $table->timestamps();
         });
     }
 
@@ -22,9 +23,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('administrators', function (Blueprint $table) {
-            //
-            $table->dropColumn('RoleAdmin');
-        });
+        Schema::dropIfExists('modules');
     }
 };

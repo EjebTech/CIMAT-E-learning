@@ -11,9 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('teachers', function (Blueprint $table) {
-            //
-            $table->dropColumn('PhotoTeacher');
+        Schema::create('groupe_professeur', function (Blueprint $table) {
+            $table->unsignedBigInteger('IdGroupe');
+            $table->unsignedBigInteger('MatProf');
+            $table->primary(['IdGroupe', 'MatProf']);
         });
     }
 
@@ -22,9 +23,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('teachers', function (Blueprint $table) {
-            //
-            $table->string('PhotoTeacher');
-        });
+        Schema::dropIfExists('groupe_professeur');
     }
 };

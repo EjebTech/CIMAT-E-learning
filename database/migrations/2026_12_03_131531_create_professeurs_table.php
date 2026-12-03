@@ -11,10 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('formations', function (Blueprint $table) {
-            $table->id('IdFormation');
-            $table->string('NameFormation');
-            $table->text('DescFormation');
+        Schema::create('professeurs', function (Blueprint $table) {
+            $table->id('MatProf');
+            $table->string('NomProf');
+            $table->string('PrenomProf');
+            $table->string('EmailProf')->unique();
+            $table->string('TelProf')->nullable();
+            $table->string('MdpProf');
             $table->timestamps();
         });
     }
@@ -24,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('formations');
+        Schema::dropIfExists('professeurs');
     }
 };

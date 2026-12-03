@@ -9,9 +9,6 @@ class Module extends Model
     protected $primaryKey = 'IdMod';
 
     protected $fillable = [
-        'FNameMod',
-        'DescMod',
-        'DurationMod',
-        'IdFormation',
+        'NomMod',
     ];
 }

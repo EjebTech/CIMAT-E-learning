@@ -11,12 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('groups', function (Blueprint $table) {
-            $table->id('IdGroup');
-            $table->string('nomGroup');
-            $table->string('DescGroup');
-            $table->integer('IdFormation')->nullable();
-            $table->timestamps();
+        Schema::create('etudiant_groupe', function (Blueprint $table) {
+            $table->unsignedBigInteger('MatEtud');
+            $table->unsignedBigInteger('IdGroupe');
+            $table->date('DateDebut');
+            $table->date('DateFin')->nullable();
+            $table->primary(['MatEtud', 'IdGroupe']);
         });
     }
 
@@ -25,6 +25,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('groups');
+        Schema::dropIfExists('etudiant_groupe');
     }
 };

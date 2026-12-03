@@ -9,10 +9,10 @@ class Formation extends Model
 {
     use HasFactory;
 
-    protected $primaryKey = 'IdFormation';
+    protected $primaryKey = 'IdForm';
 
     protected $fillable = [
-        'NameFormation',
-        'DescFormation',
+        'NomForm',
+        'DescForm',
     ];
 }

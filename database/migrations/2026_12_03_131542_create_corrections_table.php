@@ -11,12 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('modules', function (Blueprint $table) {
-            $table->id('IdMod');
-            $table->string('FNameMod');
-            $table->text('DescMod');
-            $table->string('DurationMod');
-            $table->integer('IdFormation');
+        Schema::create('corrections', function (Blueprint $table) {
+            $table->id('CodeCorrection');
+            $table->decimal('Note', total: 5, places: 2);
+            $table->text('Commentaire')->nullable();
+            $table->unsignedBigInteger('CodeRendu');
+            $table->unsignedBigInteger('MatProf');
             $table->timestamps();
         });
     }
@@ -26,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('modules');
+        Schema::dropIfExists('corrections');
     }
 };
