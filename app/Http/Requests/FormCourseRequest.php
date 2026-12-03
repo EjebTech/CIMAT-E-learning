@@ -31,8 +31,8 @@ class FormCourseRequest extends FormRequest
             'TitleCourse' => ['required', 'string', 'max:255'],
             'TypeCourse' => ['required', 'in:pdf,video'],
             'DescCourse' => ['nullable', 'string'],
-            'AuthorCourse' => ['nullable', 'string', 'max:255'],
-            'ProgramCourse' => ['nullable', 'string', 'max:255'],
+            'MatTeacher' => ['nullable', 'integer'],
+            'IdFormation' => ['nullable', 'integer'],
             // PDF : fichier requis à la création, optionnel à la modification
             'FileCourse' => [
                 $isPdf && $this->isMethod('post') && ! $this->route('course') ? 'required' : 'nullable',

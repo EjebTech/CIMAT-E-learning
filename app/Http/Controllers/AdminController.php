@@ -7,6 +7,7 @@ use App\Http\Requests\FormCourseRequest;
 use App\Http\Requests\FormExerciseRequest;
 use App\Http\Requests\FormFormationRequest;
 use App\Http\Requests\FormGroupRequest;
+use App\Http\Requests\FormModuleRequest;
 use App\Http\Requests\FormStudentRequest;
 use App\Http\Requests\FormTeacherRequest;
 use App\Models\Administrator;
@@ -14,6 +15,7 @@ use App\Models\Course;
 use App\Models\Exercise;
 use App\Models\Formation;
 use App\Models\Group;
+use App\Models\Module;
 use App\Models\Student;
 use App\Models\Teacher;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +28,21 @@ class AdminController extends Controller
     // Dashboard
     public function DashboardAdmin()
     {
-        return view('Espace Administrateur.Dashboard.index');
+        $total_students = Student::count();
+        $total_teachers = Teacher::count();
+        $total_courses = Course::count();
+        $total_formations = Formation::count();
+        $total_evaluations = Exercise::count();
+        $students = Student::query()
+            ->latest('created_at')
+            ->latest('MatStud')
+            ->limit(5)
+            ->get();
+
+        return view(
+            'Espace Administrateur.Dashboard.index',
+            compact('total_students', 'total_teachers', 'total_courses', 'total_formations', 'total_evaluations', 'students')
+        );
     }
 
     // Exercices et évaluations
@@ -35,7 +51,7 @@ class AdminController extends Controller
         $exercises = Exercise::query()->latest()->paginate(10);
         $total_exercises = Exercise::count();
         $active_exercises = Exercise::whereDate('deadline', '>=', today())->count();
-        $total_evaluations = Exercise::whereIn('type', ['exam', 'qcm'])->count();
+        $total_evaluations = Exercise::where('type', 'exam')->count();
 
         return view(
             'Espace Administrateur.Exercice.Exercice',
@@ -234,10 +250,26 @@ class AdminController extends Controller
     // CRUD réel Formation
     public function indexFormation(): View
     {
-        $formations = Formation::orderByDesc('IdFormation')->paginate(9);
+        $formations = Formation::query()->orderByDesc('IdFormation')->paginate(9);
         $total_formations = Formation::count();
 
-        return view('Espace Administrateur.Formation et cours.Formation', compact('formations', 'total_formations'));
+        return view(
+            'Espace Administrateur.Formation et cours.Formation',
+            compact('formations', 'total_formations') + ['activeTab' => 'formations']
+        );
+    }
+
+    public function indexModules(): View
+    {
+        $modules = Module::query()->orderByDesc('IdMod')->paginate(9)->withQueryString();
+        $formationOptions = Formation::query()->orderBy('NameFormation')->get(['IdFormation', 'NameFormation']);
+        $formationNames = $formationOptions->pluck('NameFormation', 'IdFormation');
+        $total_modules = Module::count();
+
+        return view(
+            'Espace Administrateur.Formation et cours.Formation',
+            compact('modules', 'formationOptions', 'formationNames', 'total_modules') + ['activeTab' => 'modules']
+        );
     }
 
     public function storeFormation(FormFormationRequest $request)
@@ -256,10 +288,36 @@ class AdminController extends Controller
 
     public function destroyFormation(Formation $formation)
     {
+        if (Module::query()->where('IdFormation', $formation->IdFormation)->exists()) {
+            return to_route('Admin.modules')
+                ->with('error', 'Supprimez ou réaffectez les modules de cette formation avant de la supprimer.');
+        }
+
         $name = $formation->NameFormation;
         $formation->delete();
 
         return to_route('Admin.programs')->with('success', "La formation \"{$name}\" a été supprimée avec succès");
+    }
+
+    public function storeModule(FormModuleRequest $request): RedirectResponse
+    {
+        Module::create($request->validated());
+
+        return to_route('Admin.modules')->with('success', 'Le module a été créé avec succès.');
+    }
+
+    public function updateModule(FormModuleRequest $request, Module $module): RedirectResponse
+    {
+        $module->update($request->validated());
+
+        return to_route('Admin.modules')->with('success', 'Le module a été modifié avec succès.');
+    }
+
+    public function destroyModule(Module $module): RedirectResponse
+    {
+        $module->delete();
+
+        return to_route('Admin.modules')->with('success', 'Le module a été supprimé avec succès.');
     }
 
     // Groupes

@@ -26,7 +26,7 @@ class FormExerciseRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'module' => ['required', 'string', 'max:100'],
             'target_group' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:homework,exam,qcm'],
+            'type' => ['required', 'in:Devoir,exam'],
             'deadline' => ['required', 'date'],
             'max_score' => ['required', 'numeric', 'min:1', 'max:100'],
             'teacher_name' => ['required', 'string', 'max:255'],

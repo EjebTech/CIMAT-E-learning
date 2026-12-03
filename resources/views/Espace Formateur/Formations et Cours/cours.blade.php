@@ -66,7 +66,7 @@
             <header class="course_list_header">
                 <div>
                     <h2 id="course-list-title">Supports de formation</h2>
-                    <p>Documents, vidéos et supports combinés pour les cours PNC.</p>
+                    <p>Documents et vidéos de cours PNC.</p>
                 </div>
                 <label class="course_search">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -79,7 +79,6 @@
                 <button class="course_filter active" type="button" data-course-filter="all" aria-pressed="true">Tous <span>10</span></button>
                 <button class="course_filter" type="button" data-course-filter="pdf" aria-pressed="false">PDF</button>
                 <button class="course_filter" type="button" data-course-filter="video" aria-pressed="false">Vidéo</button>
-                <button class="course_filter" type="button" data-course-filter="pdf-video" aria-pressed="false">PDF + vidéo</button>
             </div>
 
             <div class="course_list_table" role="table" aria-label="Liste des cours et ressources">
@@ -96,9 +95,9 @@
                         <time class="course_row_date" role="cell" datetime="2026-03-18">18 mars 2026</time>
                         <div class="course_row_actions" role="cell"><button type="button" class="course_action_button"><i class="fa-regular fa-eye" aria-hidden="true"></i><span>Consulter</span></button><button type="button" class="course_delete_button" aria-label="Supprimer Procédures de sécurité cabine"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div>
                     </article>
-                    <article class="course_row" role="row" data-course-row data-type="pdf-video" data-title="service à bord et relation passager">
+                    <article class="course_row" role="row" data-course-row data-type="mixed" data-title="service à bord et relation passager">
                         <div class="course_row_title" role="cell"><img src="{{asset('Elements/images/Air hostess-rafiki.png')}}" alt=""><div><h3>Service à bord et relation passager</h3><p>Étapes du service, posture et communication avec les passagers</p></div></div>
-                        <div class="course_row_type" role="cell"><span class="course_type_badge">PDF + vidéo</span></div>
+                        <div class="course_row_type" role="cell"><span class="course_type_badge">Cours mixte</span></div>
                         <time class="course_row_date" role="cell" datetime="2026-03-15">15 mars 2026</time>
                         <div class="course_row_actions" role="cell"><button type="button" class="course_action_button"><i class="fa-regular fa-eye" aria-hidden="true"></i><span>Consulter</span></button><button type="button" class="course_delete_button" aria-label="Supprimer Service à bord et relation passager"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div>
                     </article>
@@ -114,9 +113,9 @@
                         <time class="course_row_date" role="cell" datetime="2026-03-10">10 mars 2026</time>
                         <div class="course_row_actions" role="cell"><button type="button" class="course_action_button"><i class="fa-regular fa-eye" aria-hidden="true"></i><span>Consulter</span></button><button type="button" class="course_delete_button" aria-label="Supprimer Accueil et embarquement des passagers"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div>
                     </article>
-                    <article class="course_row" role="row" data-course-row data-type="pdf-video" data-title="gestion des situations difficiles">
+                    <article class="course_row" role="row" data-course-row data-type="mixed" data-title="gestion des situations difficiles">
                         <div class="course_row_title" role="cell"><img src="{{ asset('Elements/images/logo.png') }}" alt="CIMAT"><div><h3>Gestion des situations difficiles</h3><p>Prévention des conflits et mises en situation en cabine</p></div></div>
-                        <div class="course_row_type" role="cell"><span class="course_type_badge">PDF + vidéo</span></div>
+                        <div class="course_row_type" role="cell"><span class="course_type_badge">Cours mixte</span></div>
                         <time class="course_row_date" role="cell" datetime="2026-03-08">8 mars 2026</time>
                         <div class="course_row_actions" role="cell"><button type="button" class="course_action_button"><i class="fa-regular fa-eye" aria-hidden="true"></i><span>Consulter</span></button><button type="button" class="course_delete_button" aria-label="Supprimer Gestion des situations difficiles"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div>
                     </article>
@@ -201,7 +200,7 @@
         </section>
     </div>
 
-    <!-- Script JavaScript unifié : Gestion modales + Filtrage par type (PDF, Vidéo, PDF+Vidéo) + Recherche -->
+    <!-- Script JavaScript unifié : gestion des modales, filtres et recherche -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             // --- 1. GESTION DES MODALES ---
@@ -250,7 +249,7 @@
             });
 
 
-            // --- 2. FILTRAGE PAR TYPE (PDF, Vidéo, PDF+Vidéo) & RECHERCHE ---
+            // --- 2. FILTRAGE PAR TYPE ET RECHERCHE ---
             const filterButtons = document.querySelectorAll('[data-course-filter]');
             const courseRows = document.querySelectorAll('[data-course-row]');
             const searchInput = document.getElementById('courseSearch');
@@ -280,16 +279,15 @@
                 const searchValue = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
                 courseRows.forEach(row => {
-                    const rowType = row.getAttribute('data-type'); // 'pdf', 'video', ou 'pdf-video'
+                    const rowType = row.getAttribute('data-type');
                     const rowTitle = row.getAttribute('data-title').toLowerCase();
                     const rowDesc = row.querySelector('.course_row_title div').textContent.toLowerCase();
 
                     // Validation du filtre par type
                     let matchesFilter = false;
                     if (currentFilter === 'all') matchesFilter = true;
-                    else if (currentFilter === 'pdf' && rowType === 'pdf') matchesFilter = true;
-                    else if (currentFilter === 'video' && rowType === 'video') matchesFilter = true;
-                    else if (currentFilter === 'pdf-video' && rowType === 'pdf-video') matchesFilter = true;
+                    else if (currentFilter === 'pdf' && (rowType === 'pdf' || rowType === 'mixed')) matchesFilter = true;
+                    else if (currentFilter === 'video' && (rowType === 'video' || rowType === 'mixed')) matchesFilter = true;
 
                     // Validation de la recherche textuelle
                     const matchesSearch = rowTitle.includes(searchValue) || rowDesc.includes(searchValue) || searchValue === '';

@@ -63,8 +63,9 @@
                 <thead>
                     <tr>
                         <th>Intitulé</th>
-                        <th>Module / Type</th>
+                        <th>Module - Type</th>
                         <th>Groupe cible</th>
+                        <th>Professeur</th>
                         <th>Date limite</th>
                         <th>Copies rendues</th>
                         <th>Statut</th>
@@ -75,7 +76,7 @@
                     @forelse ($exercises as $exercise)
                         @php
                             $isFinished = $exercise->deadline->lt(today());
-                            $typeCategory = $exercise->type === 'homework' ? '' : 'exam';
+                            $typeCategory = $exercise->type === 'Devoir' ? '' : 'exam';
                             $statusCategory = $isFinished ? 'finished' : 'active';
                         @endphp
                         <tr class="exercise_item_row" data-category="{{ trim($typeCategory . ' ' . $statusCategory) }}">
@@ -93,10 +94,11 @@
                                 </div>
                             </td>
                             <td>
-                                <span class="badge_status badge_info">{{ $exercise->module }}</span>
-                                <small style="display:block;">{{ strtoupper($exercise->type) }} · {{ $exercise->max_score }} pts</small>
+                                <span class="badge_status badge_info">{{ $exercise->module }} - {{ strtoupper($exercise->type)}}</span>
+
                             </td>
                             <td>{{ $exercise->target_group }}</td>
+                            <td>{{ $exercise->teacher_name }}</td>
                             <td><strong>{{ $exercise->deadline->format('d/m/Y') }}</strong></td>
                             <td>—</td>
                             <td>
@@ -145,7 +147,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" style="text-align:center;padding:2.5rem;color:#64748b;">
+                            <td colspan="8" style="text-align:center;padding:2.5rem;color:#64748b;">
                                 <i class="fa-solid fa-clipboard-question" style="font-size:2rem;opacity:.3;"></i>
                                 <p style="margin-top:.8rem;">Aucun devoir ou examen n'a encore été créé.</p>
                             </td>
@@ -194,9 +196,9 @@
                         <div class="admin_form_group">
                             <label for="hw_type">Type de devoir</label>
                             <select id="hw_type" name="type" required>
-                                <option value="homework" @selected(old('type') === 'homework')>Devoir de maison</option>
+                                <option value="Devoir" @selected(old('type') === 'Devoir')>Devoir de maison</option>
                                 <option value="exam" @selected(old('type') === 'exam')>Évaluation / Examen</option>
-                                <option value="qcm" @selected(old('type') === 'qcm')>QCM en ligne</option>
+
                             </select>
                             @error('type')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
@@ -277,7 +279,7 @@
                         <div class="admin_form_group">
                             <label for="edit_hw_type">Type</label>
                             <select id="edit_hw_type" name="type" required>
-                                <option value="homework">Devoir de maison</option>
+                                <option value="Devoir">Devoir de maison</option>
                                 <option value="exam">Évaluation / Examen</option>
                                 <option value="qcm">QCM en ligne</option>
                             </select>

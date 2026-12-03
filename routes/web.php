@@ -52,6 +52,14 @@ Route::prefix('Admin')->name('Admin.')->group(function () {
 
     Route::delete('/Delete-programs/{formation}', [AdminController::class, 'destroyFormation'])->name('delete-program');
 
+    Route::get('/Programs/Modules', [AdminController::class, 'indexModules'])->name('modules');
+
+    Route::post('/Programs/Modules', [AdminController::class, 'storeModule'])->name('create-module');
+
+    Route::post('/Update-modules/{module}', [AdminController::class, 'updateModule'])->name('update-module');
+
+    Route::delete('/Delete-modules/{module}', [AdminController::class, 'destroyModule'])->name('delete-module');
+
     // Groupes
 
     Route::get('/Groups', [AdminController::class, 'Groups'])->name('groups');

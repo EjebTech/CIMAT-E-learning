@@ -75,9 +75,9 @@
                 <thead>
                     <tr>
                         <th>Titre du cours</th>
-                        <th>Formation</th>
+                        <th>ID formation</th>
                         <th>Format</th>
-                        <th>Auteur / Formateur</th>
+                        <th>Matricule formateur</th>
                         <th>Date d'ajout</th>
                         <th style="text-align: right;">Actions</th>
                     </tr>
@@ -104,13 +104,13 @@
                                     </div>
                                 </div>
                             </td>
-                            <td>{{ $course->ProgramCourse ?? '—' }}</td>
+                            <td>{{ $course->IdFormation ?? '—' }}</td>
                             <td>
                                 <span class="badge_status badge_info">
                                     {{ strtoupper($course->TypeCourse) }}
                                 </span>
                             </td>
-                            <td>{{ $course->AuthorCourse ?? '—' }}</td>
+                            <td>{{ $course->MatTeacher ?? '—' }}</td>
                             <td>{{ $course->created_at->format('d/m/Y') }}</td>
                             <td>
                                 <div class="table_actions">
@@ -137,8 +137,8 @@
                                         data-title="{{ $course->TitleCourse }}"
                                         data-desc="{{ $course->DescCourse }}"
                                         data-type="{{ $course->TypeCourse }}"
-                                        data-author="{{ $course->AuthorCourse }}"
-                                        data-program="{{ $course->ProgramCourse }}"
+                                        data-mat-teacher="{{ $course->MatTeacher }}"
+                                        data-id-formation="{{ $course->IdFormation }}"
                                         data-url="{{ $course->UrlCourse }}">
                                         <i class="fa-regular fa-pen-to-square"></i>
                                     </button>
@@ -201,16 +201,14 @@
                             @enderror
                         </div>
                         <div class="admin_form_group">
-                            <label for="pdf_program">Formation / Programme</label>
-                            <input type="text" id="pdf_program" name="ProgramCourse"
-                                placeholder="Ex: Personnel Navigant Commercial (PNC)"
-                                value="{{ old('ProgramCourse') }}">
+                            <label for="pdf_formation">ID formation</label>
+                            <input type="number" id="pdf_formation" name="IdFormation" min="1" step="1"
+                                value="{{ old('IdFormation') }}">
                         </div>
                         <div class="admin_form_group">
-                            <label for="pdf_author">Formateur responsable</label>
-                            <input type="text" id="pdf_author" name="AuthorCourse"
-                                placeholder="Ex: M. Alain N'Dri"
-                                value="{{ old('AuthorCourse') }}">
+                            <label for="pdf_teacher">Matricule formateur</label>
+                            <input type="number" id="pdf_teacher" name="MatTeacher" min="1" step="1"
+                                value="{{ old('MatTeacher') }}">
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="pdf_desc">Description / Plan du cours</label>
@@ -266,16 +264,14 @@
                             @enderror
                         </div>
                         <div class="admin_form_group">
-                            <label for="video_program">Formation concernée</label>
-                            <input type="text" id="video_program" name="ProgramCourse"
-                                placeholder="Ex: Agent d'Escale Aéroportuaire"
-                                value="{{ old('ProgramCourse') }}">
+                            <label for="video_formation">ID formation</label>
+                            <input type="number" id="video_formation" name="IdFormation" min="1" step="1"
+                                value="{{ old('IdFormation') }}">
                         </div>
                         <div class="admin_form_group">
-                            <label for="video_author">Formateur responsable</label>
-                            <input type="text" id="video_author" name="AuthorCourse"
-                                placeholder="Ex: Dr. Kouassi"
-                                value="{{ old('AuthorCourse') }}">
+                            <label for="video_teacher">Matricule formateur</label>
+                            <input type="number" id="video_teacher" name="MatTeacher" min="1" step="1"
+                                value="{{ old('MatTeacher') }}">
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="video_desc">Description</label>
@@ -336,12 +332,12 @@
                             <input type="text" id="edit_course_title" name="TitleCourse" required>
                         </div>
                         <div class="admin_form_group">
-                            <label for="edit_course_program">Formation / Programme</label>
-                            <input type="text" id="edit_course_program" name="ProgramCourse">
+                            <label for="edit_course_formation">ID formation</label>
+                            <input type="number" id="edit_course_formation" name="IdFormation" min="1" step="1">
                         </div>
                         <div class="admin_form_group">
-                            <label for="edit_course_author">Formateur responsable</label>
-                            <input type="text" id="edit_course_author" name="AuthorCourse">
+                            <label for="edit_course_teacher">Matricule formateur</label>
+                            <input type="number" id="edit_course_teacher" name="MatTeacher" min="1" step="1">
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_course_desc">Description</label>
@@ -386,8 +382,8 @@
                     editForm.action = '{{ old('CourseEditAction') }}';
                     editForm.querySelector('#edit_course_title').value = @json(old('TitleCourse', ''));
                     editForm.querySelector('#edit_course_desc').value = @json(old('DescCourse', ''));
-                    editForm.querySelector('#edit_course_program').value = @json(old('ProgramCourse', ''));
-                    editForm.querySelector('#edit_course_author').value = @json(old('AuthorCourse', ''));
+                    editForm.querySelector('#edit_course_formation').value = @json(old('IdFormation', ''));
+                    editForm.querySelector('#edit_course_teacher').value = @json(old('MatTeacher', ''));
                     editForm.querySelector('#edit_course_url').value = @json(old('UrlCourse', ''));
                     editForm.querySelector('#edit_course_type').value = type;
 
@@ -414,8 +410,8 @@
             const editForm   = document.getElementById('editCourseForm');
             const fTitle     = editForm.querySelector('#edit_course_title');
             const fDesc      = editForm.querySelector('#edit_course_desc');
-            const fProgram   = editForm.querySelector('#edit_course_program');
-            const fAuthor    = editForm.querySelector('#edit_course_author');
+            const fFormation = editForm.querySelector('#edit_course_formation');
+            const fTeacher   = editForm.querySelector('#edit_course_teacher');
             const fUrl       = editForm.querySelector('#edit_course_url');
             const fType      = editForm.querySelector('#edit_course_type');
             const fAction    = editForm.querySelector('#edit_course_action');
@@ -432,8 +428,8 @@
                     // Remplissage
                     fTitle.value   = this.dataset.title   ?? '';
                     fDesc.value    = this.dataset.desc     ?? '';
-                    fProgram.value = this.dataset.program  ?? '';
-                    fAuthor.value  = this.dataset.author   ?? '';
+                    fFormation.value = this.dataset.idFormation ?? '';
+                    fTeacher.value   = this.dataset.matTeacher ?? '';
                     fUrl.value     = this.dataset.url      ?? '';
                     fType.value    = type;
 

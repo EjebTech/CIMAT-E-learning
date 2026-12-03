@@ -17,7 +17,7 @@ class Course extends Model
         'TypeCourse',   // 'pdf' | 'video'
         'FileCourse',   // chemin fichier (PDF ou vidéo uploadée)
         'UrlCourse',    // lien vidéo externe (YouTube, Vimeo…)
-        'AuthorCourse', // nom libre du formateur responsable
-        'ProgramCourse', // intitulé de la formation concernée
+        'MatTeacher',
+        'IdFormation',
     ];
 }

@@ -25,6 +25,8 @@ class CourseCrudTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Sécurité cabine');
+        $response->assertSee('ID formation');
+        $response->assertSee('Matricule formateur');
     }
 
     public function test_administrator_can_create_pdf_course(): void
@@ -35,8 +37,8 @@ class CourseCrudTest extends TestCase
             'TitleCourse' => 'Manuel PNC',
             'DescCourse' => 'Procédures',
             'TypeCourse' => 'pdf',
-            'AuthorCourse' => 'M. Dupont',
-            'ProgramCourse' => 'PNC',
+            'MatTeacher' => 731,
+            'IdFormation' => 4122,
             'FileCourse' => UploadedFile::fake()->create('manuel.pdf', 100, 'application/pdf'),
         ]);
 
@@ -44,7 +46,8 @@ class CourseCrudTest extends TestCase
         $this->assertDatabaseHas('courses', [
             'TitleCourse' => 'Manuel PNC',
             'TypeCourse' => 'pdf',
-            'AuthorCourse' => 'M. Dupont',
+            'MatTeacher' => 731,
+            'IdFormation' => 4122,
         ]);
         Storage::disk('public')->assertExists(Course::where('TitleCourse', 'Manuel PNC')->firstOrFail()->FileCourse);
     }

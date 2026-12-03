@@ -25,7 +25,7 @@
                 <i class="fa-solid fa-user-graduate"></i>
             </div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">142</span>
+                <span class="admin_stat_val">{{ $total_students }}</span>
                 <span class="admin_stat_lbl">Apprenants inscrits</span>
             </div>
         </div>
@@ -35,8 +35,8 @@
                 <i class="fa-solid fa-person-chalkboard"></i>
             </div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">18</span>
-                <span class="admin_stat_lbl">Formateurs actifs</span>
+                <span class="admin_stat_val">{{ $total_teachers }}</span>
+                <span class="admin_stat_lbl">Formateurs</span>
             </div>
         </div>
 
@@ -45,18 +45,18 @@
                 <i class="fa-solid fa-book-open"></i>
             </div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">36</span>
+                <span class="admin_stat_val">{{ $total_courses }}</span>
                 <span class="admin_stat_lbl">Cours &amp; supports</span>
             </div>
         </div>
 
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_purple">
-                <i class="fa-solid fa-video"></i>
+                <i class="fa-solid fa-graduation-cap"></i>
             </div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">6</span>
-                <span class="admin_stat_lbl">Visios programmées</span>
+                <span class="admin_stat_val">{{ $total_formations }}</span>
+                <span class="admin_stat_lbl">Formations</span>
             </div>
         </div>
 
@@ -65,7 +65,7 @@
                 <i class="fa-solid fa-clipboard-check"></i>
             </div>
             <div class="admin_stat_content">
-                <span class="admin_stat_val">24</span>
+                <span class="admin_stat_val">{{ $total_evaluations }}</span>
                 <span class="admin_stat_lbl">Devoirs &amp; évaluations</span>
             </div>
         </div>
@@ -93,82 +93,43 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td>
-                                <div class="table_user_cell">
-                                    <span class="table_avatar">EB</span>
-                                    <div>
-                                        <strong>Edmond Barou</strong>
-                                        <small>edmond.barou@example.com</small>
+                        @forelse ($students as $student)
+                            @php
+                                $firstName = $student->FNameStud ?? '';
+                                $lastName = $student->LNameStud ?? '';
+                                $fullName = trim($firstName . ' ' . $lastName);
+                                $isActive = in_array(strtolower((string) $student->StatusStud), ['actif', 'active'], true);
+                            @endphp
+                            <tr>
+                                <td>
+                                    <div class="table_user_cell">
+                                        <span class="table_avatar">{{ mb_strtoupper(mb_substr($firstName, 0, 1) . mb_substr($lastName, 0, 1)) }}</span>
+                                        <div>
+                                            <strong>{{ $fullName }}</strong>
+                                            <small>{{ $student->EmailStud }}</small>
+                                        </div>
                                     </div>
-                                </div>
-                            </td>
-                            <td>PNC - Promotion 2026-A</td>
-                            <td><span class="badge_status badge_success"><i class="fa-solid fa-circle" style="font-size: 0.5rem;"></i> Actif</span></td>
-                            <td>10 Nov 2026</td>
-                            <td>
-                                <div class="table_actions">
-                                    <button class="action_icon_btn" title="Consulter le profil"><i class="fa-regular fa-eye"></i></button>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="table_user_cell">
-                                    <span class="table_avatar" style="background: #ffedd5; color: #ea580c;">SK</span>
-                                    <div>
-                                        <strong>Sarah Koné</strong>
-                                        <small>sarah.kone@example.com</small>
+                                </td>
+                                <td>Formation — · {{ $student->IdGRoup ? 'Groupe ' . $student->IdGRoup : 'Aucun groupe' }}</td>
+                                <td>
+                                    <span class="badge_status {{ $isActive ? 'badge_success' : 'badge_info' }}">
+                                        {{ $student->StatusStud ?: 'Non renseigné' }}
+                                    </span>
+                                </td>
+                                <td>{{ $student->created_at?->format('d/m/Y') ?? '—' }}</td>
+                                <td>
+                                    <div class="table_actions">
+                                        <a class="action_icon_btn" href="{{ route('Admin.list-student') }}" title="Consulter la liste des apprenants">
+                                            <i class="fa-regular fa-eye"></i>
+                                        </a>
                                     </div>
-                                </div>
-                            </td>
-                            <td>PNC - Promotion 2026-A</td>
-                            <td><span class="badge_status badge_success"><i class="fa-solid fa-circle" style="font-size: 0.5rem;"></i> Actif</span></td>
-                            <td>08 Nov 2026</td>
-                            <td>
-                                <div class="table_actions">
-                                    <button class="action_icon_btn" title="Consulter le profil"><i class="fa-regular fa-eye"></i></button>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="table_user_cell">
-                                    <span class="table_avatar" style="background: #e0e7ff; color: #4338ca;">MT</span>
-                                    <div>
-                                        <strong>Marc Touré</strong>
-                                        <small>marc.toure@example.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>Agent d'Escale - 2026</td>
-                            <td><span class="badge_status badge_danger"><i class="fa-solid fa-clock" style="font-size: 0.5rem;"></i> Inactif</span></td>
-                            <td>05 Nov 2026</td>
-                            <td>
-                                <div class="table_actions">
-                                    <button class="action_icon_btn" title="Consulter le profil"><i class="fa-regular fa-eye"></i></button>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="table_user_cell">
-                                    <span class="table_avatar" style="background: #dcfce7; color: #15803d;">AY</span>
-                                    <div>
-                                        <strong>Amina Yapi</strong>
-                                        <small>amina.yapi@example.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>PNC - Promotion 2026-B</td>
-                            <td><span class="badge_status badge_success"><i class="fa-solid fa-circle" style="font-size: 0.5rem;"></i> Actif</span></td>
-                            <td>03 Nov 2026</td>
-                            <td>
-                                <div class="table_actions">
-                                    <button class="action_icon_btn" title="Consulter le profil"><i class="fa-regular fa-eye"></i></button>
-                                </div>
-                            </td>
-                        </tr>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" style="text-align: center; padding: 2rem;">Aucun apprenant inscrit.</td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
