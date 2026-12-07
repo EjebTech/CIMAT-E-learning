@@ -18,6 +18,13 @@ a {
     color: black;
 }
 
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
 body {
     height: 100vh;
     width: 100%;

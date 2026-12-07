@@ -282,12 +282,12 @@ class TeacherController extends Controller
     }
 
     // Visioconférence
-    public function Videoconference()
+    public function Videoconference(Professeur $professeur)
     {
         return view('Espace Formateur.Visioconférence.visio');
     }
 
-    public function InsertVideoconference()
+    public function InsertVideoconference(Professeur $professeur)
     {
         return view('Espace Formateur.Visioconférence.form_ajout_visio');
     }

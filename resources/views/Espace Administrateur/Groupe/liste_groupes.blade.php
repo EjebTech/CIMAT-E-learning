@@ -12,9 +12,6 @@
             <p>Gérez les groupes d’étudiants et leur formation associée.</p>
         </div>
         <div class="admin_page_actions">
-            <a href="{{ route('Administrateur.affecter-etudiants') }}" class="btn_admin_secondary">
-                <i class="fa-solid fa-user-plus"></i> Affectations
-            </a>
             <button class="btn_admin_primary" type="button" data-modal-open="createGroupModal">
                 <i class="fa-solid fa-people-group" aria-hidden="true"></i> Créer un groupe
             </button>

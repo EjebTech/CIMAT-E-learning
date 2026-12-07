@@ -5,7 +5,7 @@
     <div class="admin_page_header">
         <div class="admin_page_header_info">
             <h1>Corrections &amp; Suivi des Notations</h1>
-            <p>Consultez les devoirs soumis par les apprenants, attribuez des notes et publiez les corrigés types.</p>
+            <p>Consultez les devoirs rendus par les apprenants, leurs notes et leurs commentaires.</p>
         </div>
         <div class="admin_page_actions">
             <a href="{{ route('Administrateur.liste-evaluations') }}" class="btn_admin_secondary">
@@ -37,137 +37,41 @@
             <h2><i class="fa-solid fa-clipboard-check"></i> Copies soumises par les étudiants</h2>
         </div>
         <div class="submission_list" id="submissionList">
-
-            <!-- Copie 1 : En attente (Anglais) -->
-            <article class="submission_row" data-category="pending">
-                <span class="submission_avatar avatar-blue" aria-hidden="true">EB</span>
-                <div class="submission_student">
-                    <h3>Edmond Barou</h3>
-                    <span>PNC 2026-A</span>
-                </div>
-                <div class="submission_assignment">
-                    <strong>Étude de cas : Dépressurisation cabine</strong>
-                    <span class="badge_status" style="display: inline-block; width: 25%; margin: 2px 0; background: #eef2f6; color: #334155; font-size: 0.72rem; font-weight: 600; text-align: center;">Anglais</span>
-                    <span>Rendu le 10 Nov 2026 à 18h24</span>
-                    <a class="submission_file" href="#"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Copie-EBarou.pdf</a>
-                </div>
-                <span class="submission_status status-pending">À noter</span>
-                <button class="submission_view_button" type="button" aria-label="Consulter la copie de Edmond Barou"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-                <details class="grading_disclosure">
-                    <summary><i class="fa-solid fa-marker" aria-hidden="true"></i> Noter &amp; commenter</summary>
-                    <form class="grading_form" method="POST" action="#">
-                        @csrf
-                        <label>Note sur 20<input type="number" name="grade" min="0" max="20" step="0.5" placeholder="Ex. 16"></label>
-                        <label>Commentaire<textarea name="comment" rows="3" placeholder="Votre retour à l’apprenant..."></textarea></label>
-                        <button class="grading_submit" type="submit">Enregistrer la note</button>
-                    </form>
-                </details>
-            </article>
-
-            <!-- Copie 2 : Notée (PNC) -->
-            <article class="submission_row" data-category="graded">
-                <span class="submission_avatar avatar-orange" aria-hidden="true">SK</span>
-                <div class="submission_student">
-                    <h3>Sarah Koné</h3>
-                    <span>PNC 2026-A</span>
-                </div>
-                <div class="submission_assignment">
-                    <strong>Procédures d'évacuation d'urgence</strong>
-                    <span class="badge_status" style="display: inline-block; width: 25%; margin: 2px 0; background: #eef2f6; color: #334155; font-size: 0.72rem; font-weight: 600; text-align: center;">PNC</span>
-                    <span>Rendu le 09 Nov 2026 à 11h15</span>
-                    <a class="submission_file" href="#"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Copie-SKone.pdf</a>
-                </div>
-                <span class="submission_status status-corrected">Noté · 17.5/20</span>
-                <button class="submission_view_button" type="button" aria-label="Consulter la copie de Sarah Koné"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-                <details class="grading_disclosure">
-                    <summary><i class="fa-solid fa-marker" aria-hidden="true"></i> Voir la note</summary>
-                    <form class="grading_form" method="POST" action="#">
-                        @csrf
-                        <label>Note sur 20<input type="number" name="grade" min="0" max="20" step="0.5" value="17.5"></label>
-                        <label>Commentaire<textarea name="comment" rows="3" placeholder="Votre retour à l’apprenant..."></textarea></label>
-                        <button class="grading_submit" type="submit">Modifier la note</button>
-                    </form>
-                </details>
-            </article>
-
-            <!-- Copie 3 : Notée (Informatique) -->
-            <article class="submission_row" data-category="graded">
-                <span class="submission_avatar avatar-green" aria-hidden="true">AY</span>
-                <div class="submission_student">
-                    <h3>Amina Yapi</h3>
-                    <span>PNC 2026-B</span>
-                </div>
-                <div class="submission_assignment">
-                    <strong>Gestion de passager perturbateur</strong>
-                    <span class="badge_status" style="display: inline-block; width: 25%; margin: 2px 0; background: #eef2f6; color: #334155; font-size: 0.72rem; font-weight: 600; text-align: center;">Informatique</span>
-                    <span>Rendu le 01 Nov 2026 à 16h40</span>
-                    <a class="submission_file" href="#"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Rapport-AYapi.pdf</a>
-                </div>
-                <span class="submission_status status-corrected">Noté · 16/20</span>
-                <button class="submission_view_button" type="button" aria-label="Consulter la copie de Amina Yapi"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-                <details class="grading_disclosure">
-                    <summary><i class="fa-solid fa-marker" aria-hidden="true"></i> Voir la note</summary>
-                    <form class="grading_form" method="POST" action="#">
-                        @csrf
-                        <label>Note sur 20<input type="number" name="grade" min="0" max="20" step="0.5" value="16"></label>
-                        <label>Commentaire<textarea name="comment" rows="3" placeholder="Votre retour à l’apprenant..."></textarea></label>
-                        <button class="grading_submit" type="submit">Modifier la note</button>
-                    </form>
-                </details>
-            </article>
-
-            <!-- Copie 4 : En attente (Réglementation) -->
-            <article class="submission_row" data-category="pending">
-                <span class="submission_avatar avatar-sky" aria-hidden="true">KD</span>
-                <div class="submission_student">
-                    <h3>Koffi Didier</h3>
-                    <span>Agent d'Escale</span>
-                </div>
-                <div class="submission_assignment">
-                    <strong>Conventions internationales &amp; Libertés de l'air</strong>
-                    <span class="badge_status" style="display: inline-block; width: 25%; margin: 2px 0; background: #eef2f6; color: #334155; font-size: 0.72rem; font-weight: 600; text-align: center;">Anglais</span>
-                    <span>Rendu il y a 2 heures</span>
-                    <a class="submission_file" href="#"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Devoir-KDidier.pdf</a>
-                </div>
-                <span class="submission_status status-pending">À noter</span>
-                <button class="submission_view_button" type="button" aria-label="Consulter la copie de Koffi Didier"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-                <details class="grading_disclosure">
-                    <summary><i class="fa-solid fa-marker" aria-hidden="true"></i> Noter &amp; commenter</summary>
-                    <form class="grading_form" method="POST" action="#">
-                        @csrf
-                        <label>Note sur 20<input type="number" name="grade" min="0" max="20" step="0.5" placeholder="Ex. 14"></label>
-                        <label>Commentaire<textarea name="comment" rows="3" placeholder="Votre retour à l’apprenant..."></textarea></label>
-                        <button class="grading_submit" type="submit">Enregistrer la note</button>
-                    </form>
-                </details>
-            </article>
-
-            <!-- Copie 5 : En attente (Anglais) -->
-            <article class="submission_row" data-category="pending">
-                <span class="submission_avatar avatar-purple" aria-hidden="true" style="background: #ede9fe; color: #7c3aed;">MC</span>
-                <div class="submission_student">
-                    <h3>Marie Cissé</h3>
-                    <span>PNC 2026-A</span>
-                </div>
-                <div class="submission_assignment">
-                    <strong>Annonces PA et phraséologie ICAO</strong>
-                    <span class="badge_status" style="display: inline-block; width: 25%; margin: 2px 0; background: #eef2f6; color: #334155; font-size: 0.72rem; font-weight: 600; text-align: center;">Anglais</span>
-                    <span>Rendu hier à 21h00</span>
-                    <a class="submission_file" href="#"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Audio-MCisse.pdf</a>
-                </div>
-                <span class="submission_status status-pending">À noter</span>
-                <button class="submission_view_button" type="button" aria-label="Consulter la copie de Marie Cissé"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-                <details class="grading_disclosure">
-                    <summary><i class="fa-solid fa-marker" aria-hidden="true"></i> Noter &amp; commenter</summary>
-                    <form class="grading_form" method="POST" action="#">
-                        @csrf
-                        <label>Note sur 20<input type="number" name="grade" min="0" max="20" step="0.5" placeholder="Ex. 15"></label>
-                        <label>Commentaire<textarea name="comment" rows="3" placeholder="Votre retour à l’apprenant..."></textarea></label>
-                        <button class="grading_submit" type="submit">Enregistrer la note</button>
-                    </form>
-                </details>
-            </article>
-
+            @forelse ($submissions as $rendu)
+                @php
+                    $student = $rendu->etudiant;
+                    $evaluation = $rendu->evaluation;
+                    $correction = $rendu->correction;
+                    $isPreviousGroup = ! $student->groupes->contains('IdGroupe', $evaluation->IdGroupe);
+                @endphp
+                <article class="submission_row" data-category="{{ $correction ? 'graded' : 'pending' }}">
+                    <span class="submission_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student->PrenomEtud, 0, 1).mb_substr($student->NomEtud, 0, 1)) }}</span>
+                    <div class="submission_student">
+                        <h3>{{ $student->PrenomEtud }} {{ $student->NomEtud }}</h3>
+                        <span>{{ $evaluation->groupe?->NomGroupe }}{{ $isPreviousGroup ? ' (ancien groupe)' : '' }}</span>
+                    </div>
+                    <div class="submission_assignment">
+                        <strong>{{ $evaluation->TitreEval }}</strong>
+                        <span>{{ $evaluation->cours?->module?->NomMod }}</span>
+                        <span>Rendu le {{ $rendu->created_at?->format('d/m/Y à H\hi') }}</span>
+                        <a class="submission_file" href="{{ Storage::disk('public')->url($rendu->FichierRendu) }}" target="_blank" rel="noopener"><i class="fa-regular fa-file" aria-hidden="true"></i> Voir le travail</a>
+                    </div>
+                    @if ($correction)
+                        <span class="submission_status status-corrected">Noté · {{ (float) $correction->Note }}/{{ (float) $evaluation->NoteMaxEval }}</span>
+                    @else
+                        <span class="submission_status status-pending">À noter</span>
+                    @endif
+                    <a class="submission_view_button" href="{{ Storage::disk('public')->url($rendu->FichierRendu) }}" target="_blank" rel="noopener" aria-label="Consulter la copie de {{ $student->PrenomEtud }} {{ $student->NomEtud }}"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
+                    @if ($correction?->Commentaire)
+                        <details class="grading_disclosure">
+                            <summary><i class="fa-regular fa-comment" aria-hidden="true"></i> Voir le commentaire</summary>
+                            <p>{{ $correction->Commentaire }}</p>
+                        </details>
+                    @endif
+                </article>
+            @empty
+                <p style="padding: 24px;">Aucun travail n'a encore été rendu.</p>
+            @endforelse
         </div>
     </div>
 

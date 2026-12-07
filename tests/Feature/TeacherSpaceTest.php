@@ -19,6 +19,17 @@ class TeacherSpaceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_every_teacher_page_can_be_opened(): void
+    {
+        [$teacher] = $this->createContext();
+
+        $pages = ['tableau-de-bord', 'evaluations', 'cours-et-ressources', 'groupes', 'visioconference', 'profil'];
+
+        foreach ($pages as $page) {
+            $this->get(route("Professeur.{$page}", $teacher))->assertOk();
+        }
+    }
+
     public function test_course_created_by_admin_appears_in_the_space_of_the_chosen_teacher_only(): void
     {
         [$teacher, $otherTeacher, , $module] = $this->createContext();

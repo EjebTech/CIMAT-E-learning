@@ -82,7 +82,7 @@ class StudentController extends Controller
 
     public function updateSubmission(FormRenduRequest $request, Etudiant $etudiant, Rendu $rendu): RedirectResponse
     {
-        abort_unless($rendu->MatEtud === $etudiant->MatEtud, 404);
+        abort_unless($this->submissionsOf($etudiant)->whereKey($rendu->getKey())->exists(), 404);
 
         if ($rendu->correction()->exists()) {
             return to_route('Etudiant.evaluations-et-corrections', $etudiant)
@@ -101,7 +101,7 @@ class StudentController extends Controller
 
     public function destroySubmission(Etudiant $etudiant, Rendu $rendu): RedirectResponse
     {
-        abort_unless($rendu->MatEtud === $etudiant->MatEtud, 404);
+        abort_unless($this->submissionsOf($etudiant)->whereKey($rendu->getKey())->exists(), 404);
 
         if ($rendu->correction()->exists()) {
             return to_route('Etudiant.evaluations-et-corrections', $etudiant)
@@ -129,7 +129,7 @@ class StudentController extends Controller
     }
 
     // Visioconférence
-    public function Videoconference()
+    public function Videoconference(Etudiant $etudiant)
     {
         return view('Espace Apprenant.Visioconférence.visio');
     }
@@ -170,13 +170,13 @@ class StudentController extends Controller
     }
 
     // Annonces et événements
-    public function Announcements()
+    public function Announcements(Etudiant $etudiant)
     {
         return view('Espace Apprenant.Annonces & evenements.index');
     }
 
     // Profil
-    public function Profile(): View
+    public function Profile(Etudiant $etudiant): View
     {
         return view('Espace Apprenant.Apprenant.Profil_apprenant');
     }
@@ -221,11 +221,15 @@ class StudentController extends Controller
     }
 
     /**
+     * Rendus de l'étudiant pour les évaluations de ses groupes actuels.
+     *
      * @return Builder<Rendu>
      */
     private function submissionsOf(Etudiant $etudiant): Builder
     {
-        return Rendu::query()->where('MatEtud', $etudiant->MatEtud);
+        return Rendu::query()
+            ->where('MatEtud', $etudiant->MatEtud)
+            ->whereIn('CodeEval', $this->evaluationsOf($etudiant)->select('CodeEval'));
     }
 
     private function scoreOutOfTwenty(Rendu $rendu): float
@@ -266,6 +270,7 @@ class StudentController extends Controller
 
         $averages = Rendu::query()
             ->whereIn('MatEtud', $classmateIds)
+            ->whereIn('CodeEval', $this->evaluationsOf($etudiant)->select('CodeEval'))
             ->has('correction')
             ->with(['evaluation', 'correction'])
             ->get()

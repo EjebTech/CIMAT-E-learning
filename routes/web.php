@@ -72,8 +72,6 @@ Route::prefix('Admin')->name('Administrateur.')->group(function () {
 
     Route::put('/Groups/{group}', [AdminController::class, 'UpdateGroups'])->name('modifier-groupe');
 
-    Route::get('/Assign-student', [AdminController::class, 'AssignStudents'])->name('affecter-etudiants');
-
     // Utilisateurs
 
     Route::post('/Insert-admin', [AdminController::class, 'InsertAdmin'])->name('creer-administrateur');

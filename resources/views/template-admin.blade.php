@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
 
 
 
@@ -73,13 +73,21 @@
                         <small>Modules de formation</small>
                     </span>
                 </a>
-                <a href="{{ route('Administrateur.liste-evaluations') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.liste-evaluations*', 'Administrateur.liste-corrections*') ? 'active' : '' }}">
+                <a href="{{ route('Administrateur.liste-evaluations') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.liste-evaluations*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-clipboard-check"></i></span>
                     <span class="admin_nav_text">
                         <h3>Devoirs &amp; Examens</h3>
                         <small>Évaluations &amp; Notes</small>
                     </span>
                 </a>
+                <a href="{{ route('Administrateur.liste-corrections') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.liste-corrections*') ? 'active' : '' }}">
+                    <span class="admin_nav_icon"><i class="fa-solid fa-clipboard-check"></i></span>
+                    <span class="admin_nav_text">
+                        <h3>Travaux rendus</h3>
+                        <small>Copies &amp; notes</small>
+                    </span>
+                </a>
+
                 <a href="{{ route('Administrateur.visioconference') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.visioconference*') ? 'active' : '' }}">
                     <span class="admin_nav_icon"><i class="fa-solid fa-tower-broadcast"></i></span>
                     <span class="admin_nav_text">
@@ -98,13 +106,6 @@
                     <span class="admin_nav_text">
                         <h3>Groupes</h3>
                         <small>Promotions &amp; Classes</small>
-                    </span>
-                </a>
-                <a href="{{ route('Administrateur.affecter-etudiants') }}" class="link admin_nav_item {{ request()->routeIs('Administrateur.affecter-etudiants*') ? 'active' : '' }}">
-                    <span class="admin_nav_icon"><i class="fa-solid fa-user-plus"></i></span>
-                    <span class="admin_nav_text">
-                        <h3>Affectations</h3>
-                        <small>Assigner les élèves</small>
                     </span>
                 </a>
 

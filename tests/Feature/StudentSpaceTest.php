@@ -73,6 +73,13 @@ class StudentSpaceTest extends TestCase
             ->assertSee('Devoir du groupe');
     }
 
+    public function test_every_student_page_can_be_opened(): void
+    {
+        foreach (['', '/Programs&Courses', '/Homework&Corrections', '/Corrections', '/Videoconference', '/Results', '/Announcements', '/Profile'] as $path) {
+            $this->get($this->url($path))->assertOk();
+        }
+    }
+
     public function test_courses_page_lists_courses_of_teachers_managing_the_student_group(): void
     {
         $this->get($this->url('/Programs&Courses'))
@@ -200,6 +207,25 @@ class StudentSpaceTest extends TestCase
             ->assertOk()
             ->assertSee('Devoir du groupe')
             ->assertSee('15,0 / 20');
+    }
+
+    public function test_grades_of_a_previous_group_are_hidden_but_kept_for_the_admin(): void
+    {
+        $rendu = $this->createSubmission();
+        Correction::create(['Note' => 15, 'Commentaire' => 'Ancienne correction', 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->teacher->MatProf]);
+
+        $this->student->groupes()->sync([$this->otherGroup->IdGroupe => ['DateDebut' => now()->toDateString()]]);
+
+        $this->get($this->url('/Corrections'))->assertOk()->assertDontSee('Ancienne correction');
+        $this->get($this->url('/Results'))->assertOk()->assertDontSee('Devoir du groupe')->assertDontSee('15,0 / 20');
+        $this->delete($this->url("/Submissions/{$rendu->CodeRendu}"))->assertNotFound();
+
+        $this->assertModelExists($rendu);
+        $this->get(route('Administrateur.liste-corrections'))
+            ->assertOk()
+            ->assertSee('Devoir du groupe')
+            ->assertSee('ancien groupe')
+            ->assertSee('Ancienne correction');
     }
 
     public function test_student_can_update_profile_and_password(): void

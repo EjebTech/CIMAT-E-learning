@@ -139,12 +139,17 @@ class AdminController extends Controller
 
     public function ListCorrection()
     {
-        return view('Espace Administrateur.Exercice.Correction');
+        $submissions = Rendu::query()
+            ->with(['etudiant.groupes', 'evaluation.cours.module', 'evaluation.groupe', 'correction'])
+            ->latest()
+            ->get();
+
+        return view('Espace Administrateur.Exercice.Correction', compact('submissions'));
     }
 
     public function InsertCorrection()
     {
-        return view('Espace Administrateur.Exercice.Correction');
+        return $this->ListCorrection();
     }
 
     // Cours et formations
@@ -372,11 +377,6 @@ class AdminController extends Controller
         $group->delete();
 
         return to_route('Administrateur.groupes')->with('success', "Le groupe {$name} a été supprimé avec succès.");
-    }
-
-    public function AssignStudents()
-    {
-        return view('Espace Administrateur.Groupe.liste_apprenants');
     }
 
     // Utilisateurs : Administrateurs
