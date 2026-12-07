@@ -18,13 +18,6 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="admin_alert admin_alert_success" role="status">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
-    @endif
-
     <section class="admin_stats_grid" aria-label="Statistiques des formations">
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_blue"><i class="fa-solid fa-graduation-cap"></i></div>

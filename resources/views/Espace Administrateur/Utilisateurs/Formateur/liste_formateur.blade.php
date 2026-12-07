@@ -18,13 +18,6 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="admin_alert admin_alert_success" role="status">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
-    @endif
-
     <section class="admin_stats_grid" aria-label="Statistiques des professeurs">
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_orange"><i class="fa-solid fa-chalkboard-user"></i></div>
@@ -52,6 +45,8 @@
                     <tr>
                         <th>Professeur</th>
                         <th>Téléphone</th>
+                        <th>Spécialité</th>
+                        <th>Groupe(s)</th>
                         <th>Date d'ajout</th>
                         <th style="text-align: right;">Actions</th>
                     </tr>
@@ -71,6 +66,8 @@
                                 </div>
                             </td>
                             <td>{{ $professeur->TelProf ?? '—' }}</td>
+                            <td>{{ $professeur->specialite?->NomMod ?? '—' }}</td>
+                            <td>{{ $professeur->groupes->pluck('NomGroupe')->join(', ') ?: '—' }}</td>
                             <td>{{ $professeur->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">
@@ -83,6 +80,8 @@
                                         data-first-name="{{ $professeur->PrenomProf }}"
                                         data-email="{{ $professeur->EmailProf }}"
                                         data-phone="{{ $professeur->TelProf }}"
+                                        data-specialty="{{ $professeur->IdMod }}"
+                                        data-groups="{{ $professeur->groupes->pluck('IdGroupe')->join(',') }}"
                                         title="Modifier">
                                         <i class="fa-regular fa-pen-to-square"></i>
                                     </button>
@@ -99,7 +98,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" style="text-align:center;padding:2rem;color:#64748b;">
+                            <td colspan="6" style="text-align:center;padding:2rem;color:#64748b;">
                                 Aucun professeur n'a encore été enregistré.
                             </td>
                         </tr>
@@ -155,6 +154,28 @@
                             <input type="password" id="teacher_password" name="MdpProf" required autocomplete="new-password">
                             @error('MdpProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        <div class="admin_form_group col_full">
+                            <label for="create_specialty">Spécialité</label>
+                            <select id="create_specialty" name="IdMod" required>
+                                <option value="">-- Choisir un module --</option>
+                                @foreach ($modules as $module)
+                                    <option value="{{ $module->IdMod }}" @selected(old('IdMod') == $module->IdMod)>{{ $module->NomMod }}</option>
+                                @endforeach
+                            </select>
+                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group col_full">
+                            <label>Groupe(s) à gérer</label>
+                            <div class="create_groups" style="display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;">
+                                @foreach ($groupes as $groupe)
+                                    <label style="display:flex;align-items:center;gap:.4rem;font-weight:normal;">
+                                        <input type="checkbox" name="Groupes[]" value="{{ $groupe->IdGroupe }}"@checked(in_array($groupe->IdGroupe, (array) old('Groupes', [])))>
+                                        {{ $groupe->NomGroupe }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('Groupes')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
@@ -204,6 +225,28 @@
                             @error('TelProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
+                            <label for="edit_specialty">Spécialité</label>
+                            <select id="edit_specialty" name="IdMod" required>
+                                <option value="">-- Choisir un module --</option>
+                                @foreach ($modules as $module)
+                                    <option value="{{ $module->IdMod }}">{{ $module->NomMod }}</option>
+                                @endforeach
+                            </select>
+                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group col_full">
+                            <label>Groupe(s) à gérer</label>
+                            <div class="edit_groups" style="display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;">
+                                @foreach ($groupes as $groupe)
+                                    <label style="display:flex;align-items:center;gap:.4rem;font-weight:normal;">
+                                        <input type="checkbox" name="Groupes[]" value="{{ $groupe->IdGroupe }}">
+                                        {{ $groupe->NomGroupe }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('Groupes')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group col_full">
                             <label for="edit_teacher_password">Nouveau mot de passe (facultatif)</label>
                             <input type="password" id="edit_teacher_password" name="MdpProf" autocomplete="new-password">
                             @error('MdpProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
@@ -228,6 +271,11 @@
                 form.querySelector('#edit_teacher_last_name').value = button.dataset.lastName ?? '';
                 form.querySelector('#edit_teacher_email').value = button.dataset.email ?? '';
                 form.querySelector('#edit_teacher_phone').value = button.dataset.phone ?? '';
+                form.querySelector('#edit_teacher_specialty').value = button.dataset.specialty ?? '';
+                const selectedGroups = (button.dataset.groups ?? '').split(',');
+                form.querySelectorAll('.edit_groups input[type=checkbox]').forEach((box) => {
+                    box.checked = selectedGroups.includes(box.value);
+                });
                 form.querySelector('#edit_teacher_password').value = '';
             });
         });
@@ -240,6 +288,11 @@
                 editTeacherForm.querySelector('#edit_teacher_last_name').value = @json(old('NomProf', ''));
                 editTeacherForm.querySelector('#edit_teacher_email').value = @json(old('EmailProf', ''));
                 editTeacherForm.querySelector('#edit_teacher_phone').value = @json(old('TelProf', ''));
+                editTeacherForm.querySelector('#edit_teacher_specialty').value = @json(old('IdMod', ''));
+                const failedGroups = @json(array_map('strval', (array) old('Groupes', [])));
+                editTeacherForm.querySelectorAll('.edit_groups input[type=checkbox]').forEach((box) => {
+                    box.checked = failedGroups.includes(box.value);
+                });
                 document.getElementById('editTeacherModal')?.removeAttribute('hidden');
             @else
                 document.getElementById('createTeacherModal')?.removeAttribute('hidden');

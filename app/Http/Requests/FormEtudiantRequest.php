@@ -34,6 +34,7 @@ class FormEtudiantRequest extends FormRequest
                 Rule::unique('etudiants', 'EmailEtud')->ignore($student, 'MatEtud'),
             ],
             'TelEtud' => ['nullable', 'string'],
+            'IdGroupe' => ['required', 'integer', 'exists:groupes,IdGroupe'],
             'MdpEtud' => [$student ? 'nullable' : 'required', 'string'],
         ];
     }
@@ -52,6 +53,8 @@ class FormEtudiantRequest extends FormRequest
             'EmailEtud.string' => 'L’adresse e-mail doit être une chaîne de caractères.',
             'EmailEtud.email' => 'L’adresse e-mail doit être valide.',
             'EmailEtud.unique' => 'Cette adresse e-mail est déjà utilisée.',
+            'IdGroupe.required' => 'Le groupe de l’étudiant est obligatoire.',
+            'IdGroupe.exists' => 'Le groupe sélectionné n’existe pas.',
             'TelEtud.string' => 'Le téléphone doit être une chaîne de caractères.',
             'MdpEtud.required' => 'Le mot de passe est obligatoire à la création.',
             'MdpEtud.string' => 'Le mot de passe doit être une chaîne de caractères.',

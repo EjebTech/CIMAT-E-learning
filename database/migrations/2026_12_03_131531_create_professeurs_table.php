@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('EmailProf')->unique();
             $table->string('TelProf')->nullable();
             $table->string('MdpProf');
+            $table->foreignId('IdMod')->nullable()->constrained('modules', 'IdMod')->restrictOnDelete();
             $table->timestamps();
         });
     }

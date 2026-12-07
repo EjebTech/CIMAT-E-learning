@@ -18,13 +18,6 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="admin_alert admin_alert_success" role="status">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
-    @endif
-
     <section class="admin_stats_grid" aria-label="Statistiques des cours">
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_blue"><i class="fa-solid fa-book"></i></div>
@@ -97,8 +90,8 @@
                                 </div>
                             </td>
                             <td><span class="badge_status badge_info">{{ strtoupper($course->TypeCours) }}</span></td>
-                            <td>{{ $course->IdMod }} {{-- TODO relation : afficher le nom --}}</td>
-                            <td>{{ $course->MatProf }} {{-- TODO relation : afficher le nom --}}</td>
+                            <td>{{ $course->module?->NomMod ?? '—' }}</td>
+                            <td>{{ $course->professeur?->nom_complet ?? '—' }}</td>
                             <td>{{ $course->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">
@@ -213,7 +206,7 @@
                         </div>
                         <div class="admin_form_group">
                             <label for="create_course_file">Fichier (facultatif)</label>
-                            <input id="create_course_file" type="file" name="FichierCours" accept=".pdf,video/*">
+                            <input id="create_course_file" type="file" name="FichierCours" accept=".pdf,video/*" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou vidéo · Taille maximale : 5 Mo</small>
                             @error('FichierCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
@@ -289,7 +282,7 @@
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_course_file">Remplacer le fichier (facultatif)</label>
-                            <input id="edit_course_file" type="file" name="FichierCours" accept=".pdf,video/*">
+                            <input id="edit_course_file" type="file" name="FichierCours" accept=".pdf,video/*" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou vidéo · Taille maximale : 5 Mo</small>
                             @error('FichierCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">

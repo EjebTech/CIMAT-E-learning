@@ -15,4 +15,9 @@ class Formation extends Model
         'NomForm',
         'DescForm',
     ];
+
+    public function groupes()
+    {
+        return $this->hasMany(Groupe::class, 'IdForm', 'IdForm');
+    }
 }

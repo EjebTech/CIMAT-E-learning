@@ -30,8 +30,7 @@ class AdminGroupCrudTest extends TestCase
 
         $indexResponse = $this->get(route('Administrateur.groupes'));
         $indexResponse->assertOk()
-            ->assertSee('Formation : '.$formation->IdForm)
-            ->assertSee('Formation PNC');
+            ->assertSee('Formation : Formation PNC');
 
         $updateResponse = $this->put(route('Administrateur.modifier-groupe', $group), [
             'NomGroupe' => 'Promotion 2026 modifiée',

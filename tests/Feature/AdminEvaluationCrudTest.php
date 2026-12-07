@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Cours;
 use App\Models\Evaluation;
+use App\Models\Formation;
+use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
@@ -39,6 +41,7 @@ class AdminEvaluationCrudTest extends TestCase
             'Instructions' => 'Répondre aux questions.',
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
+            'IdGroupe' => $this->createGroup()->IdGroupe,
             'FichierEval' => UploadedFile::fake()->create('sujet.pdf', 100, 'application/pdf'),
         ]);
 
@@ -74,6 +77,7 @@ class AdminEvaluationCrudTest extends TestCase
             'NoteMaxEval' => 30,
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
+            'IdGroupe' => $this->createGroup()->IdGroupe,
             'FichierEval' => UploadedFile::fake()->create('nouveau-sujet.pdf', 100, 'application/pdf'),
         ]);
 
@@ -101,6 +105,7 @@ class AdminEvaluationCrudTest extends TestCase
             'NoteMaxEval' => -1,
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
+            'IdGroupe' => $this->createGroup()->IdGroupe,
         ]);
 
         $response->assertSessionHasErrors(['NoteMaxEval' => 'La note maximale ne peut pas être négative.']);
@@ -151,5 +156,12 @@ class AdminEvaluationCrudTest extends TestCase
         ]);
 
         return [$course, $professeur];
+    }
+
+    private function createGroup(): Groupe
+    {
+        $formation = Formation::create(['NomForm' => 'PNC']);
+
+        return Groupe::create(['NomGroupe' => 'Groupe '.Groupe::count(), 'IdForm' => $formation->IdForm]);
     }
 }

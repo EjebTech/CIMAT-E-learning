@@ -2151,7 +2151,8 @@ body {
 .published_count { color: var(--color-text-muted); font-size: 0.875rem; white-space: nowrap; }
 
 .published_evaluation_actions { display: flex; align-items: center; gap: 6px; }
-.published_evaluation_actions button {
+.published_evaluation_actions button,
+.published_evaluation_actions a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2168,7 +2169,8 @@ body {
     transition: background-color 160ms ease, border-color 160ms ease;
 }
 
-.published_evaluation_actions button:hover { border-color: #c7d9f8; background: #e9f1ff; }
+.published_evaluation_actions button:hover,
+.published_evaluation_actions a:hover { border-color: #c7d9f8; background: #e9f1ff; }
 .published_evaluation_actions .published_delete_button { color: #b42318; }
 .published_evaluation_actions .published_delete_button:hover { border-color: #f1b5b1; background: #fff1f0; }
 
@@ -3070,3 +3072,9 @@ body {
         width: 100%;
     }
 }
+
+.course_action_button,
+.submission_view_button,
+.published_evaluation_actions a { text-decoration: none; }
+.course_row_actions form,
+.published_evaluation_actions form { margin: 0; }

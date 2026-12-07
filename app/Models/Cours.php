@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Cours extends Model
 {
@@ -20,4 +21,14 @@ class Cours extends Model
         'IdMod',
         'MatProf',
     ];
+
+    public function module(): BelongsTo
+    {
+        return $this->belongsTo(Module::class, 'IdMod', 'IdMod');
+    }
+
+    public function professeur(): BelongsTo
+    {
+        return $this->belongsTo(Professeur::class, 'MatProf', 'MatProf');
+    }
 }

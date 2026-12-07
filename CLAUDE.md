@@ -145,4 +145,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Rerun a test after each change to it.
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
+
+## Règles de collaboration
+- Ne met pas de suggestions dans mon code
 </laravel-boost-guidelines>

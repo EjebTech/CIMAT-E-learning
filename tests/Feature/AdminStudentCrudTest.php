@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Cours;
 use App\Models\Etudiant;
 use App\Models\Evaluation;
+use App\Models\Formation;
+use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
@@ -23,6 +25,7 @@ class AdminStudentCrudTest extends TestCase
             'PrenomEtud' => 'Aïcha',
             'EmailEtud' => 'aicha@example.test',
             'TelEtud' => '+22500000000',
+            'IdGroupe' => $this->createGroup()->IdGroupe,
             'MdpEtud' => 'clear-password',
         ]);
 
@@ -47,6 +50,7 @@ class AdminStudentCrudTest extends TestCase
             'PrenomEtud' => 'Aïcha Marie',
             'EmailEtud' => 'aicha@example.test',
             'TelEtud' => null,
+            'IdGroupe' => $this->createGroup()->IdGroupe,
             'MdpEtud' => '',
         ]);
 
@@ -65,6 +69,7 @@ class AdminStudentCrudTest extends TestCase
             'NomEtud' => 'Koné',
             'PrenomEtud' => 'Aïcha',
             'EmailEtud' => 'one@example.test',
+            'IdGroupe' => $this->createGroup()->IdGroupe,
             'MdpEtud' => '',
         ]);
 
@@ -115,5 +120,12 @@ class AdminStudentCrudTest extends TestCase
             'EmailEtud' => $email,
             'MdpEtud' => Hash::make($password),
         ]);
+    }
+
+    private function createGroup(): Groupe
+    {
+        $formation = Formation::create(['NomForm' => 'PNC']);
+
+        return Groupe::create(['NomGroupe' => 'PNC 1', 'IdForm' => $formation->IdForm]);
     }
 }

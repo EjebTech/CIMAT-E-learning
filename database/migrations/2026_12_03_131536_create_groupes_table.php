@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id('IdGroupe');
             $table->string('NomGroupe');
             $table->text('DescGroupe')->nullable();
-            $table->unsignedBigInteger('IdForm');
+            $table->foreignId('IdForm')->constrained('formations', 'IdForm')->restrictOnDelete();
             $table->timestamps();
         });
     }

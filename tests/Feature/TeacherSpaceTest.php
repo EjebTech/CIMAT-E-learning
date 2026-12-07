@@ -1,0 +1,398 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Cours;
+use App\Models\Etudiant;
+use App\Models\Evaluation;
+use App\Models\Formation;
+use App\Models\Groupe;
+use App\Models\Module;
+use App\Models\Professeur;
+use App\Models\Rendu;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class TeacherSpaceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_course_created_by_admin_appears_in_the_space_of_the_chosen_teacher_only(): void
+    {
+        [$teacher, $otherTeacher, , $module] = $this->createContext();
+
+        $this->post(route('Administrateur.creer-cours'), [
+            'TitreCours' => 'Sécurité cabine',
+            'TypeCours' => 'pdf',
+            'IdMod' => $module->IdMod,
+            'MatProf' => $teacher->MatProf,
+        ])->assertRedirect(route('Administrateur.cours'));
+
+        $this->get("/Teacher/{$teacher->MatProf}/Cours-et-ressources")
+            ->assertOk()
+            ->assertSee('Sécurité cabine');
+
+        $this->get("/Teacher/{$otherTeacher->MatProf}/Cours-et-ressources")
+            ->assertOk()
+            ->assertDontSee('Sécurité cabine');
+    }
+
+    public function test_evaluation_created_by_admin_appears_in_the_space_of_the_chosen_teacher(): void
+    {
+        [$teacher, , $group, $module] = $this->createContext();
+        $course = $this->createCourse($teacher, $module);
+
+        $this->post(route('Administrateur.creer-evaluation'), [
+            'TitreEval' => 'Devoir sur les issues de secours',
+            'TypeEval' => 'devoir',
+            'IdCours' => $course->IdCours,
+            'MatProf' => $teacher->MatProf,
+            'IdGroupe' => $group->IdGroupe,
+        ])->assertRedirect(route('Administrateur.liste-evaluations'));
+
+        $this->get("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations")
+            ->assertOk()
+            ->assertSee('Devoir sur les issues de secours');
+    }
+
+    public function test_admin_tables_show_the_names_of_related_records(): void
+    {
+        [$teacher, , , $module] = $this->createContext();
+        $course = $this->createCourse($teacher, $module);
+        $this->createEvaluation($teacher, $course);
+
+        $this->get(route('Administrateur.cours'))->assertSee('Sécurité')->assertSee('Awa Diallo');
+        $this->get(route('Administrateur.liste-evaluations'))->assertSee('Cours de Diallo')->assertSee('Awa Diallo');
+    }
+
+    public function test_unknown_teacher_identifier_returns_not_found(): void
+    {
+        $this->get('/Teacher/999')->assertNotFound();
+    }
+
+    public function test_every_teacher_page_renders_for_a_teacher(): void
+    {
+        [$teacher, , , $module] = $this->createContext();
+        $course = $this->createCourse($teacher, $module);
+        $evaluation = $this->createEvaluation($teacher, $course);
+        $this->createSubmission($evaluation, $teacher->groupes()->first());
+
+        foreach (['', '/Devoirs-et-evaluations', '/Cours-et-ressources', '/Mes-groupes', '/Profil'] as $path) {
+            $this->get("/Teacher/{$teacher->MatProf}{$path}")->assertOk();
+        }
+
+        $this->get("/Teacher/{$teacher->MatProf}/Mes-groupes")->assertSee('Jean Dupont');
+        $this->get("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations")->assertSee('Jean Dupont');
+    }
+
+    public function test_teacher_can_create_and_delete_own_course(): void
+    {
+        Storage::fake('public');
+        [$teacher, , , $module] = $this->createContext();
+
+        $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
+            'TitreCours' => 'Premiers secours',
+            'TypeCours' => 'pdf',
+            'IdMod' => $module->IdMod,
+            'MatProf' => 9999,
+            'FichierCours' => UploadedFile::fake()->create('secours.pdf', 100, 'application/pdf'),
+        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Cours-et-ressources");
+
+        $course = Cours::where('TitreCours', 'Premiers secours')->firstOrFail();
+        $this->assertSame($teacher->MatProf, $course->MatProf);
+        Storage::disk('public')->assertExists($course->FichierCours);
+
+        $this->delete("/Teacher/{$teacher->MatProf}/Cours-et-ressources/{$course->IdCours}")->assertRedirect();
+        $this->assertModelMissing($course);
+    }
+
+    public function test_pdf_course_requires_a_file_and_the_pdf_form_has_no_link_field(): void
+    {
+        [$teacher, , , $module] = $this->createContext();
+
+        $page = $this->get("/Teacher/{$teacher->MatProf}/Cours-et-ressources")->getContent();
+        $pdfModal = substr($page, strpos($page, 'id="pdfCourseModal"'), strpos($page, 'id="videoCourseModal"') - strpos($page, 'id="pdfCourseModal"'));
+        $this->assertStringNotContainsString('name="UrlCours"', $pdfModal);
+        $this->assertStringContainsString('name="UrlCours"', substr($page, strpos($page, 'id="videoCourseModal"')));
+
+        $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
+            'TitreCours' => 'Sans fichier',
+            'TypeCours' => 'pdf',
+            'IdMod' => $module->IdMod,
+        ])->assertSessionHasErrors('FichierCours');
+    }
+
+    public function test_teacher_can_update_own_course_and_evaluation_but_not_those_of_others(): void
+    {
+        [$teacher, $otherTeacher, , $module] = $this->createContext();
+        $course = $this->createCourse($teacher, $module);
+        $evaluation = $this->createEvaluation($teacher, $course);
+        $foreignCourse = $this->createCourse($otherTeacher, $module);
+
+        $this->put("/Teacher/{$teacher->MatProf}/Cours-et-ressources/{$course->IdCours}", [
+            'TitreCours' => 'Titre modifié',
+            'TypeCours' => 'pdf',
+            'IdMod' => $module->IdMod,
+        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Cours-et-ressources");
+        $this->assertDatabaseHas('cours', ['IdCours' => $course->IdCours, 'TitreCours' => 'Titre modifié']);
+
+        $this->put("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations/{$evaluation->CodeEval}", [
+            'TitreEval' => 'Devoir modifié',
+            'TypeEval' => 'devoir',
+            'Instructions' => 'Nouvelles consignes',
+            'IdCours' => $course->IdCours,
+            'IdGroupe' => $teacher->groupes()->first()->IdGroupe,
+            'NoteMaxEval' => 10,
+        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
+        $this->assertDatabaseHas('evaluations', ['CodeEval' => $evaluation->CodeEval, 'TitreEval' => 'Devoir modifié', 'NoteMaxEval' => 10]);
+
+        $this->put("/Teacher/{$teacher->MatProf}/Cours-et-ressources/{$foreignCourse->IdCours}", [
+            'TitreCours' => 'Piraté',
+            'TypeCours' => 'pdf',
+        ])->assertNotFound();
+        $this->assertDatabaseMissing('cours', ['TitreCours' => 'Piraté']);
+    }
+
+    public function test_course_form_uses_the_specialty_module_of_the_teacher(): void
+    {
+        Storage::fake('public');
+        [$teacher, , , $module] = $this->createContext();
+        $teacher->update(['IdMod' => $module->IdMod]);
+
+        $this->get("/Teacher/{$teacher->MatProf}/Cours-et-ressources")->assertDontSee('-- Choisir un module --');
+
+        $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
+            'TitreCours' => 'Sans module',
+            'TypeCours' => 'pdf',
+            'FichierCours' => UploadedFile::fake()->create('cours.pdf', 100, 'application/pdf'),
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('cours', ['TitreCours' => 'Sans module', 'IdMod' => $module->IdMod]);
+    }
+
+    public function test_teacher_without_specialty_must_choose_a_module(): void
+    {
+        [$teacher] = $this->createContext();
+        $teacher->update(['IdMod' => null]);
+
+        $this->get("/Teacher/{$teacher->MatProf}/Cours-et-ressources")->assertSee('-- Choisir un module --');
+
+        $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
+            'TitreCours' => 'Sans module',
+            'TypeCours' => 'pdf',
+        ])->assertSessionHasErrors('IdMod');
+    }
+
+    public function test_teacher_cannot_delete_another_teachers_course_or_use_a_foreign_course(): void
+    {
+        [$teacher, $otherTeacher, , $module] = $this->createContext();
+        $foreignCourse = $this->createCourse($otherTeacher, $module);
+
+        $this->delete("/Teacher/{$teacher->MatProf}/Cours-et-ressources/{$foreignCourse->IdCours}")->assertNotFound();
+        $this->assertModelExists($foreignCourse);
+
+        $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", [
+            'TitreEval' => 'Intrus',
+            'TypeEval' => 'devoir',
+            'IdCours' => $foreignCourse->IdCours,
+            'IdGroupe' => $teacher->groupes()->first()->IdGroupe,
+        ])->assertSessionHasErrors('IdCours');
+    }
+
+    public function test_teacher_can_create_an_evaluation_for_own_course_and_update_profile(): void
+    {
+        [$teacher, , , $module] = $this->createContext();
+        $course = $this->createCourse($teacher, $module);
+
+        $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", [
+            'TitreEval' => 'Quiz secours',
+            'TypeEval' => 'exercice',
+            'Instructions' => 'Répondez.',
+            'IdCours' => $course->IdCours,
+            'IdGroupe' => $teacher->groupes()->first()->IdGroupe,
+            'NoteMaxEval' => 10,
+        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
+
+        $this->assertDatabaseHas('evaluations', ['TitreEval' => 'Quiz secours', 'MatProf' => $teacher->MatProf]);
+
+        $this->put("/Teacher/{$teacher->MatProf}/Profil", [
+            'PrenomProf' => 'Awa',
+            'NomProf' => 'Traoré',
+            'EmailProf' => 'awa@example.com',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('professeurs', ['MatProf' => $teacher->MatProf, 'NomProf' => 'Traoré']);
+    }
+
+    public function test_teacher_can_grade_a_submission_within_the_maximum_note(): void
+    {
+        [$teacher, , , $module] = $this->createContext();
+        $evaluation = $this->createEvaluation($teacher, $this->createCourse($teacher, $module));
+        $submission = $this->createSubmission($evaluation, $teacher->groupes()->first());
+
+        $this->post("/Teacher/{$teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction", [
+            'Note' => 15.5,
+            'Commentaire' => 'Bon travail',
+        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
+
+        $this->assertDatabaseHas('corrections', ['CodeRendu' => $submission->CodeRendu, 'Note' => 15.5, 'MatProf' => $teacher->MatProf]);
+
+        $this->post("/Teacher/{$teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction", ['Note' => 99])
+            ->assertSessionHasErrors('Note');
+    }
+
+    public function test_teacher_cannot_grade_a_submission_of_another_teacher(): void
+    {
+        [$teacher, $otherTeacher, , $module] = $this->createContext();
+        $evaluation = $this->createEvaluation($otherTeacher, $this->createCourse($otherTeacher, $module));
+        $submission = $this->createSubmission($evaluation, $otherTeacher->groupes()->first());
+
+        $this->post("/Teacher/{$teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction", ['Note' => 10])
+            ->assertNotFound();
+    }
+
+    public function test_evaluation_requires_a_group_and_the_teacher_can_only_use_own_groups(): void
+    {
+        [$teacher, $otherTeacher, , $module] = $this->createContext();
+        $course = $this->createCourse($teacher, $module);
+        $foreignGroup = $otherTeacher->groupes()->first();
+        $payload = ['TitreEval' => 'Test', 'TypeEval' => 'devoir', 'Instructions' => 'x', 'IdCours' => $course->IdCours];
+
+        $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", $payload)
+            ->assertSessionHasErrors('IdGroupe');
+
+        $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", $payload + ['IdGroupe' => $foreignGroup->IdGroupe])
+            ->assertSessionHasErrors('IdGroupe');
+
+        $this->post(route('Administrateur.creer-evaluation'), $payload + ['MatProf' => $teacher->MatProf])
+            ->assertSessionHasErrors('IdGroupe');
+    }
+
+    public function test_evaluation_group_is_shown_and_filters_the_teacher_pages(): void
+    {
+        [$teacher, , $group, $module] = $this->createContext();
+        $secondGroup = Groupe::create(['NomGroupe' => 'Promo B', 'IdForm' => $group->IdForm]);
+        $teacher->groupes()->attach($secondGroup->IdGroupe);
+        $course = $this->createCourse($teacher, $module);
+        $this->createEvaluation($teacher, $course);
+        Evaluation::create([
+            'TitreEval' => 'Devoir promo B',
+            'TypeEval' => 'devoir',
+            'IdCours' => $course->IdCours,
+            'MatProf' => $teacher->MatProf,
+            'IdGroupe' => $secondGroup->IdGroupe,
+        ]);
+
+        $this->get(route('Administrateur.liste-evaluations'))->assertSee('Promo B');
+
+        $this->get("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations?groupe={$secondGroup->IdGroupe}")
+            ->assertSee('Devoir promo B')
+            ->assertDontSee('Devoir test');
+    }
+
+    public function test_admin_registers_a_teacher_with_a_specialty_and_groups_and_a_student_with_a_group(): void
+    {
+        [, , $group, $module] = $this->createContext();
+
+        $this->post(route('Administrateur.creer-professeur'), [
+            'NomProf' => 'Koné',
+            'PrenomProf' => 'Ali',
+            'EmailProf' => 'ali@example.com',
+            'MdpProf' => 'secret1',
+            'IdMod' => $module->IdMod,
+            'Groupes' => [$group->IdGroupe],
+        ])->assertRedirect(route('Administrateur.liste-professeurs'));
+
+        $ali = Professeur::where('EmailProf', 'ali@example.com')->firstOrFail();
+        $this->assertSame($module->IdMod, $ali->IdMod);
+        $this->assertDatabaseHas('groupe_professeur', ['MatProf' => $ali->MatProf, 'IdGroupe' => $group->IdGroupe]);
+
+        $this->post(route('Administrateur.creer-professeur'), [
+            'NomProf' => 'X', 'PrenomProf' => 'Y', 'EmailProf' => 'y@example.com', 'MdpProf' => 'secret1',
+        ])->assertSessionHasErrors(['IdMod', 'Groupes']);
+
+        $this->post(route('Administrateur.creer-etudiant'), [
+            'NomEtud' => 'Sy',
+            'PrenomEtud' => 'Moussa',
+            'EmailEtud' => 'moussa@example.com',
+            'MdpEtud' => 'secret1',
+            'IdGroupe' => $group->IdGroupe,
+        ])->assertRedirect(route('Administrateur.liste-etudiants'));
+
+        $student = Etudiant::where('EmailEtud', 'moussa@example.com')->firstOrFail();
+        $this->assertDatabaseHas('etudiant_groupe', ['MatEtud' => $student->MatEtud, 'IdGroupe' => $group->IdGroupe]);
+
+        $this->post(route('Administrateur.creer-etudiant'), [
+            'NomEtud' => 'X', 'PrenomEtud' => 'Y', 'EmailEtud' => 'x@example.com', 'MdpEtud' => 'secret1',
+        ])->assertSessionHasErrors('IdGroupe');
+    }
+
+    /**
+     * @return array{Professeur, Professeur, Groupe, Module}
+     */
+    private function createContext(): array
+    {
+        $formation = Formation::create(['NomForm' => 'PNC']);
+        $group = Groupe::create(['NomGroupe' => 'PNC 1', 'IdForm' => $formation->IdForm]);
+        $otherGroup = Groupe::create(['NomGroupe' => 'Fret', 'IdForm' => $formation->IdForm]);
+        $module = Module::create(['NomMod' => 'Sécurité']);
+        $teacher = $this->createTeacher('Awa', 'Diallo', 'awa.diallo@example.com', $module);
+        $otherTeacher = $this->createTeacher('Paul', 'Kouassi', 'paul.kouassi@example.com', $module);
+        $teacher->groupes()->attach($group->IdGroupe);
+        $otherTeacher->groupes()->attach($otherGroup->IdGroupe);
+
+        return [$teacher, $otherTeacher, $group, $module];
+    }
+
+    private function createTeacher(string $firstName, string $lastName, string $email, Module $module): Professeur
+    {
+        return Professeur::create([
+            'NomProf' => $lastName,
+            'PrenomProf' => $firstName,
+            'EmailProf' => $email,
+            'MdpProf' => 'secret',
+            'IdMod' => $module->IdMod,
+        ]);
+    }
+
+    private function createCourse(Professeur $teacher, Module $module): Cours
+    {
+        return Cours::create([
+            'TitreCours' => 'Cours de '.$teacher->NomProf,
+            'TypeCours' => 'pdf',
+            'IdMod' => $module->IdMod,
+            'MatProf' => $teacher->MatProf,
+        ]);
+    }
+
+    private function createEvaluation(Professeur $teacher, Cours $course): Evaluation
+    {
+        return Evaluation::create([
+            'TitreEval' => 'Devoir test',
+            'TypeEval' => 'devoir',
+            'NoteMaxEval' => 20,
+            'IdCours' => $course->IdCours,
+            'MatProf' => $teacher->MatProf,
+            'IdGroupe' => $teacher->groupes()->first()?->IdGroupe,
+        ]);
+    }
+
+    private function createSubmission(Evaluation $evaluation, Groupe $group): Rendu
+    {
+        $student = Etudiant::create([
+            'NomEtud' => 'Dupont',
+            'PrenomEtud' => 'Jean',
+            'EmailEtud' => 'jean.dupont'.Etudiant::count().'@example.com',
+            'MdpEtud' => 'secret',
+        ]);
+        $student->groupes()->attach($group->IdGroupe, ['DateDebut' => now()->toDateString()]);
+
+        return Rendu::create([
+            'FichierRendu' => 'rendus/devoir.pdf',
+            'MatEtud' => $student->MatEtud,
+            'CodeEval' => $evaluation->CodeEval,
+        ]);
+    }
+}

@@ -21,13 +21,6 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="admin_alert admin_alert_success" role="status">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
-    @endif
-
     <section class="admin_stats_grid" aria-label="Statistiques des évaluations">
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_blue"><i class="fa-solid fa-clipboard-question"></i></div>
@@ -58,6 +51,7 @@
                         <th>Note maximale</th>
                         <th>Cours</th>
                         <th>Professeur</th>
+                        <th>Groupe</th>
                         <th style="text-align: right;">Actions</th>
                     </tr>
                 </thead>
@@ -79,8 +73,9 @@
                             </td>
                             <td><span class="badge_status badge_info">{{ $evaluation->TypeEval }}</span></td>
                             <td>{{ number_format((float) $evaluation->NoteMaxEval, 2, ',', ' ') }}</td>
-                            <td>{{ $evaluation->IdCours }} {{-- TODO relation : afficher le nom --}}</td>
-                            <td>{{ $evaluation->MatProf }} {{-- TODO relation : afficher le nom --}}</td>
+                            <td>{{ $evaluation->cours?->TitreCours ?? '—' }}</td>
+                            <td>{{ $evaluation->professeur?->nom_complet ?? '—' }}</td>
+                            <td>{{ $evaluation->groupe?->NomGroupe ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">
                                     @if ($evaluation->FichierEval)
@@ -101,6 +96,7 @@
                                         data-instructions="{{ $evaluation->Instructions }}"
                                         data-course="{{ $evaluation->IdCours }}"
                                         data-professor="{{ $evaluation->MatProf }}"
+                                        data-group="{{ $evaluation->IdGroupe }}"
                                         title="Modifier">
                                         <i class="fa-regular fa-pen-to-square"></i>
                                     </button>
@@ -117,7 +113,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" style="text-align:center;padding:2.5rem;color:#64748b;">
+                            <td colspan="7" style="text-align:center;padding:2.5rem;color:#64748b;">
                                 <i class="fa-solid fa-clipboard-question" style="font-size:2rem;opacity:.3;"></i>
                                 <p style="margin-top:.8rem;">Aucune évaluation n'a encore été créée.</p>
                             </td>
@@ -188,6 +184,16 @@
                             </select>
                             @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        <div class="admin_form_group">
+                            <label for="create_evaluation_group">Groupe concerné</label>
+                            <select id="create_evaluation_group" name="IdGroupe" required>
+                                <option value="">-- Choisir un groupe --</option>
+                                @foreach ($groupes as $groupe)
+                                    <option value="{{ $groupe->IdGroupe }}" @selected(old('IdGroupe') == $groupe->IdGroupe)>{{ $groupe->NomGroupe }}</option>
+                                @endforeach
+                            </select>
+                            @error('IdGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
                         <div class="admin_form_group col_full">
                             <label for="create_evaluation_instructions">Instructions</label>
                             <textarea id="create_evaluation_instructions" name="Instructions" rows="3">{{ old('Instructions') }}</textarea>
@@ -196,7 +202,7 @@
                         <div class="admin_form_group col_full">
                             <label for="create_evaluation_file">Fichier (facultatif)</label>
                             <input type="file" id="create_evaluation_file" name="FichierEval"
-                                accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip">
+                                accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small>
                             @error('FichierEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
@@ -263,6 +269,16 @@
                             </select>
                             @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        <div class="admin_form_group">
+                            <label for="edit_evaluation_group">Groupe concerné</label>
+                            <select id="edit_evaluation_group" name="IdGroupe" required>
+                                <option value="">-- Choisir un groupe --</option>
+                                @foreach ($groupes as $groupe)
+                                    <option value="{{ $groupe->IdGroupe }}">{{ $groupe->NomGroupe }}</option>
+                                @endforeach
+                            </select>
+                            @error('IdGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_evaluation_instructions">Instructions</label>
                             <textarea id="edit_evaluation_instructions" name="Instructions" rows="3"></textarea>
@@ -271,7 +287,7 @@
                         <div class="admin_form_group col_full">
                             <label for="edit_evaluation_file">Remplacer le fichier (facultatif)</label>
                             <input type="file" id="edit_evaluation_file" name="FichierEval"
-                                accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip">
+                                accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small>
                             @error('FichierEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
@@ -296,6 +312,7 @@
                 form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
                 form.querySelector('#edit_evaluation_course').value = button.dataset.course ?? '';
                 form.querySelector('#edit_evaluation_professor').value = button.dataset.professor ?? '';
+                form.querySelector('#edit_evaluation_group').value = button.dataset.group ?? '';
             });
         });
         @if ($errors->any())
@@ -309,6 +326,7 @@
                 editEvaluationForm.querySelector('#edit_evaluation_instructions').value = @json(old('Instructions', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_course').value = @json(old('IdCours', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_professor').value = @json(old('MatProf', ''));
+                editEvaluationForm.querySelector('#edit_evaluation_group').value = @json(old('IdGroupe', ''));
                 document.getElementById('editEvaluationModal')?.removeAttribute('hidden');
             @else
                 document.getElementById('createEvaluationModal')?.removeAttribute('hidden');

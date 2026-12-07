@@ -227,7 +227,7 @@
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="course_file">Fichier (facultatif)</label>
-                            <input type="file" name="FichierCours" id="course_file" accept=".pdf,video/*">
+                            <input type="file" name="FichierCours" id="course_file" accept=".pdf,video/*" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou vidéo · Taille maximale : 5 Mo</small>
                             @error('FichierCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">

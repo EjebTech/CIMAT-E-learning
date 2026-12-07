@@ -18,13 +18,6 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="admin_alert admin_alert_success" role="status">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
-    @endif
-
     <section class="admin_stats_grid" aria-label="Statistiques des étudiants">
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_blue"><i class="fa-solid fa-user-graduate"></i></div>
@@ -52,6 +45,7 @@
                     <tr>
                         <th>Étudiant</th>
                         <th>Téléphone</th>
+                        <th>Groupe</th>
                         <th>Date d'inscription</th>
                         <th style="text-align: right;">Actions</th>
                     </tr>
@@ -71,6 +65,7 @@
                                 </div>
                             </td>
                             <td>{{ $etudiant->TelEtud ?? '—' }}</td>
+                            <td>{{ $etudiant->groupes->pluck('NomGroupe')->join(', ') ?: '—' }}</td>
                             <td>{{ $etudiant->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">
@@ -83,6 +78,7 @@
                                         data-first-name="{{ $etudiant->PrenomEtud }}"
                                         data-email="{{ $etudiant->EmailEtud }}"
                                         data-phone="{{ $etudiant->TelEtud }}"
+                                        data-group="{{ $etudiant->groupes->first()?->IdGroupe }}"
                                         title="Modifier">
                                         <i class="fa-regular fa-pen-to-square"></i>
                                     </button>
@@ -99,7 +95,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" style="padding:2rem;text-align:center;color:#64748b;">
+                            <td colspan="5" style="padding:2rem;text-align:center;color:#64748b;">
                                 Aucun étudiant n'a encore été enregistré.
                             </td>
                         </tr>
@@ -149,6 +145,16 @@
                             <label for="student_phone">Téléphone (facultatif)</label>
                             <input type="tel" id="student_phone" name="TelEtud" value="{{ old('TelEtud') }}">
                             @error('TelEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group col_full">
+                            <label for="student_group">Groupe</label>
+                            <select id="student_group" name="IdGroupe" required>
+                                <option value="">-- Choisir un groupe --</option>
+                                @foreach ($groupes as $groupe)
+                                    <option value="{{ $groupe->IdGroupe }}" @selected(old('IdGroupe') == $groupe->IdGroupe)>{{ $groupe->NomGroupe }}</option>
+                                @endforeach
+                            </select>
+                            @error('IdGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="student_password">Mot de passe</label>
@@ -204,6 +210,16 @@
                             @error('TelEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
+                            <label for="edit_student_group">Groupe</label>
+                            <select id="edit_student_group" name="IdGroupe" required>
+                                <option value="">-- Choisir un groupe --</option>
+                                @foreach ($groupes as $groupe)
+                                    <option value="{{ $groupe->IdGroupe }}">{{ $groupe->NomGroupe }}</option>
+                                @endforeach
+                            </select>
+                            @error('IdGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group col_full">
                             <label for="edit_student_password">Nouveau mot de passe (facultatif)</label>
                             <input type="password" id="edit_student_password" name="MdpEtud" autocomplete="new-password">
                             @error('MdpEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
@@ -228,6 +244,7 @@
                 form.querySelector('#edit_student_last_name').value = button.dataset.lastName ?? '';
                 form.querySelector('#edit_student_email').value = button.dataset.email ?? '';
                 form.querySelector('#edit_student_phone').value = button.dataset.phone ?? '';
+                form.querySelector('#edit_student_group').value = button.dataset.group ?? '';
                 form.querySelector('#edit_student_password').value = '';
             });
         });
@@ -240,6 +257,7 @@
                 editStudentForm.querySelector('#edit_student_last_name').value = @json(old('NomEtud', ''));
                 editStudentForm.querySelector('#edit_student_email').value = @json(old('EmailEtud', ''));
                 editStudentForm.querySelector('#edit_student_phone').value = @json(old('TelEtud', ''));
+                editStudentForm.querySelector('#edit_student_group').value = @json(old('IdGroupe', ''));
                 document.getElementById('editStudentModal')?.removeAttribute('hidden');
             @else
                 document.getElementById('createStudentModal')?.removeAttribute('hidden');

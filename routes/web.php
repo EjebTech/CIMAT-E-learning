@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
+use App\Http\Middleware\SetTeacherContext;
 use Illuminate\Support\Facades\Route;
 
 // Authentification
@@ -149,46 +150,44 @@ Route::prefix('Student')->name('Etudiant.')->group(function () {
 
 //                                             **************Formateur***********************//
 
-// Evaluation
-Route::prefix('Teacher')->name('Professeur.')->group(function () {
-    Route::get('/', [TeacherController::class, 'DashboardTeacher'])->name('tableau-de-bord');
+// Sans authentification pour l'instant : le professeur est identifié par son matricule dans l'URL (ex. /Teacher/1).
+Route::prefix('Teacher/{professeur}')
+    ->whereNumber('professeur')
+    ->middleware(SetTeacherContext::class)
+    ->name('Professeur.')
+    ->group(function () {
+        Route::get('/', [TeacherController::class, 'DashboardTeacher'])->name('tableau-de-bord');
 
-    Route::get('/Insert', [TeacherController::class, 'store']);
-    Route::get('/Delete', [TeacherController::class, 'delete']);
+        // Evaluation
+        Route::get('/Devoirs-et-evaluations', [TeacherController::class, 'ListExercise'])->name('evaluations');
 
-    // Evaluation
-    Route::get('/Devoirs-et-evaluations', [TeacherController::class, 'ListExercise'])->name('evaluations');
+        Route::post('/Devoirs-et-evaluations', [TeacherController::class, 'storeEvaluation'])->name('evaluations.creer');
 
-    Route::get('/Devoirs-et-evaluations/Ajouter', [TeacherController::class, 'InsertExercise'])->name('evaluations.creer');
+        Route::put('/Devoirs-et-evaluations/{evaluation}', [TeacherController::class, 'updateEvaluation'])->name('evaluations.modifier');
 
-    Route::get('/Corrections', [TeacherController::class, 'ListCorrection'])->name('corrections');
+        Route::delete('/Devoirs-et-evaluations/{evaluation}', [TeacherController::class, 'destroyEvaluation'])->name('evaluations.supprimer');
 
-    Route::get('/Insert-correction', [TeacherController::class, 'InsertCorrection'])->name('creer-correction');
+        Route::post('/Rendus/{rendu}/Correction', [TeacherController::class, 'storeCorrection'])->name('corrections.enregistrer');
 
-    // Formation et cours
-    Route::get('/Cours-et-ressources', [TeacherController::class, 'Courses'])->name('cours-et-ressources');
+        // Formation et cours
+        Route::get('/Cours-et-ressources', [TeacherController::class, 'Courses'])->name('cours-et-ressources');
 
-    Route::get('/Cours-et-ressources/Ajouter', [TeacherController::class, 'InsertCourses'])->name('cours-et-ressources.creer');
+        Route::post('/Cours-et-ressources', [TeacherController::class, 'storeCourse'])->name('cours-et-ressources.creer');
 
-    Route::get('/Formations', [TeacherController::class, 'Programs'])->name('formations');
+        Route::put('/Cours-et-ressources/{course}', [TeacherController::class, 'updateCourse'])->name('cours-et-ressources.modifier');
 
-    Route::get('/Cours-et-ressources/Fichiers', [TeacherController::class, 'CoursesFIle'])->name('cours-et-ressources.fichiers');
+        Route::delete('/Cours-et-ressources/{course}', [TeacherController::class, 'destroyCourse'])->name('cours-et-ressources.supprimer');
 
-    Route::get('/Cours-et-ressources/Fichiers/Ajouter', [TeacherController::class, 'InsertCoursesFile'])->name('cours-et-ressources.fichiers.creer');
+        // Groupe
+        Route::get('/Mes-groupes', [TeacherController::class, 'Groups'])->name('groupes');
 
-    Route::get('/Cours-et-ressources/Videos', [TeacherController::class, 'Video'])->name('cours-et-ressources.videos');
+        // Visioconférence
+        Route::get('/Visioconferences', [TeacherController::class, 'Videoconference'])->name('visioconference');
 
-    Route::get('/Cours-et-ressources/Videos/Ajouter', [TeacherController::class, 'InsertVideo'])->name('cours-et-ressources.videos.creer');
+        Route::get('/Visioconferences/Ajouter', [TeacherController::class, 'InsertVideoconference'])->name('visioconference.creer');
 
-    // Groupe
-    Route::get('/Mes-groupes', [TeacherController::class, 'Groups'])->name('groupes');
+        // profil
+        Route::get('/Profil', [TeacherController::class, 'Profil'])->name('profil');
 
-    // Visioconférence
-    Route::get('/Visioconferences', [TeacherController::class, 'Videoconference'])->name('visioconference');
-
-    Route::get('/Visioconferences/Ajouter', [TeacherController::class, 'InsertVideoconference'])->name('visioconference.creer');
-
-    // profil
-
-    Route::get('/Profil', [TeacherController::class, 'Profil'])->name('profil');
-});
+        Route::put('/Profil', [TeacherController::class, 'updateProfil'])->name('profil.modifier');
+    });

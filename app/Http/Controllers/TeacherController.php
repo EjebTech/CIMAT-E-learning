@@ -2,84 +2,286 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\FormCorrectionRequest;
+use App\Http\Requests\FormCoursRequest;
+use App\Http\Requests\FormEvaluationRequest;
+use App\Http\Requests\FormProfilProfesseurRequest;
+use App\Models\Correction;
+use App\Models\Cours;
+use App\Models\Evaluation;
+use App\Models\Module;
 use App\Models\Professeur;
+use App\Models\Rendu;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class TeacherController extends Controller
 {
     // Dashboard
-    public function DashboardTeacher()
+    public function DashboardTeacher(Professeur $professeur): View
     {
-        return view('Espace Formateur.Dashboard.Dashboard');
+        $groupes = $professeur->groupes()->withCount('etudiants')->orderBy('NomGroupe')->get();
 
+        $submissions = $this->submissionsOf($professeur)
+            ->with(['etudiant.groupes', 'evaluation', 'correction'])
+            ->latest()
+            ->get();
+
+        $totalPending = $submissions->filter(fn (Rendu $submission) => $submission->correction === null)->count();
+        $recentSubmissions = $submissions->take(4);
+
+        $statsByGroup = $groupes->mapWithKeys(function ($groupe) use ($submissions) {
+            $groupSubmissions = $submissions->filter(
+                fn (Rendu $submission) => $submission->evaluation->IdGroupe === $groupe->IdGroupe
+            );
+
+            return [$groupe->IdGroupe => [
+                'pending' => $groupSubmissions->filter(fn (Rendu $submission) => $submission->correction === null)->count(),
+                'average' => $groupSubmissions->pluck('correction.Note')->filter(fn ($note) => $note !== null)->avg(),
+            ]];
+        });
+
+        $effectif = DB::table('etudiant_groupe')
+            ->whereIn('IdGroupe', $groupes->pluck('IdGroupe'))
+            ->distinct()
+            ->count('MatEtud');
+
+        $recentCourses = $professeur->cours()->latest()->limit(2)->get();
+        $totalCourses = $professeur->cours()->count();
+        $totalEvaluations = $professeur->evaluations()->count();
+
+        return view('Espace Formateur.Dashboard.Dashboard', compact(
+            'groupes',
+            'effectif',
+            'totalPending',
+            'recentSubmissions',
+            'statsByGroup',
+            'recentCourses',
+            'totalCourses',
+            'totalEvaluations'
+        ));
     }
 
-    // Evaluation
-
-    public function InsertExercise()
+    // Evaluations
+    public function ListExercise(Request $request, Professeur $professeur): View
     {
-        return view('Espace Formateur.Evaluation.form_ajout_exercice');
+        $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
+        $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
+
+        $evaluations = $professeur->evaluations()
+            ->with(['cours', 'groupe'])
+            ->withCount('rendus')
+            ->when($activeGroupId, fn (Builder $query) => $query->where('IdGroupe', $activeGroupId))
+            ->latest()
+            ->get();
+
+        $submissions = $this->submissionsOf($professeur)
+            ->with(['etudiant.groupes', 'evaluation', 'correction'])
+            ->when($activeGroupId, fn (Builder $query) => $query->whereHas(
+                'evaluation',
+                fn (Builder $evaluationQuery) => $evaluationQuery->where('IdGroupe', $activeGroupId)
+            ))
+            ->latest()
+            ->get();
+
+        $courses = $professeur->cours()->orderBy('TitreCours')->get();
+
+        return view('Espace Formateur.Evaluation.Exercice', compact(
+            'groupes',
+            'activeGroupId',
+            'evaluations',
+            'submissions',
+            'courses'
+        ));
     }
 
-    public function InsertCorrection()
+    public function storeEvaluation(FormEvaluationRequest $request, Professeur $professeur): RedirectResponse
     {
-        return view('Espace Formateur.Evaluation.form_ajout_correction');
+        $data = $request->validated();
+
+        if (($data['NoteMaxEval'] ?? null) === null) {
+            unset($data['NoteMaxEval']);
+        }
+
+        if ($request->hasFile('FichierEval')) {
+            $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
+        }
+
+        $evaluation = Evaluation::create($data);
+
+        return to_route('Professeur.evaluations', $professeur)
+            ->with('success', "« {$evaluation->TitreEval} » a été créé.");
     }
 
-    public function ListExercise()
+    public function updateEvaluation(FormEvaluationRequest $request, Professeur $professeur, Evaluation $evaluation): RedirectResponse
     {
-        return view('Espace Formateur.Evaluation.Exercice');
+        abort_unless($evaluation->MatProf === $professeur->MatProf, 404);
+
+        $data = $request->validated();
+        $previousFile = $evaluation->FichierEval;
+
+        if (($data['NoteMaxEval'] ?? null) === null) {
+            unset($data['NoteMaxEval']);
+        }
+
+        if ($request->hasFile('FichierEval')) {
+            $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
+        }
+
+        $evaluation->update($data);
+
+        if ($request->hasFile('FichierEval') && $previousFile && Storage::disk('public')->exists($previousFile)) {
+            Storage::disk('public')->delete($previousFile);
+        }
+
+        return to_route('Professeur.evaluations', $professeur)
+            ->with('success', "« {$evaluation->TitreEval} » a été modifié.");
     }
 
-    public function ListCorrection()
+    public function destroyEvaluation(Professeur $professeur, Evaluation $evaluation): RedirectResponse
     {
-        return view('Espace Formateur.Evaluation.Correction');
+        abort_unless($evaluation->MatProf === $professeur->MatProf, 404);
+
+        if ($evaluation->rendus()->exists()) {
+            return to_route('Professeur.evaluations', $professeur)
+                ->with('error', 'Impossible de supprimer ce devoir : des rendus y sont associés.');
+        }
+
+        if ($evaluation->FichierEval && Storage::disk('public')->exists($evaluation->FichierEval)) {
+            Storage::disk('public')->delete($evaluation->FichierEval);
+        }
+
+        $title = $evaluation->TitreEval;
+        $evaluation->delete();
+
+        return to_route('Professeur.evaluations', $professeur)->with('success', "« {$title} » a été supprimé.");
+    }
+
+    public function storeCorrection(FormCorrectionRequest $request, Professeur $professeur, Rendu $rendu): RedirectResponse
+    {
+        abort_unless($rendu->evaluation?->MatProf === $professeur->MatProf, 404);
+
+        Correction::updateOrCreate(
+            ['CodeRendu' => $rendu->CodeRendu],
+            [...$request->validated(), 'MatProf' => $professeur->MatProf]
+        );
+
+        return to_route('Professeur.evaluations', $professeur)->with('success', 'La correction a été enregistrée.');
     }
 
     // Cours et formations
-    public function Courses()
+    public function Courses(Professeur $professeur): View
     {
-        return view('Espace Formateur.Formations et Cours.cours');
+        $courses = $professeur->cours()->with('module')->latest()->get();
+        $modules = Module::query()->orderBy('NomMod')->get();
+
+        return view('Espace Formateur.Formations et Cours.cours', compact('courses', 'modules'));
     }
 
-    public function InsertCourses()
+    public function storeCourse(FormCoursRequest $request, Professeur $professeur): RedirectResponse
     {
-        return view('Espace Formateur.Formations et Cours.form_ajout_cours');
+        $data = $request->validated();
+
+        if ($request->hasFile('FichierCours')) {
+            $directory = $data['TypeCours'] === 'pdf' ? 'courses/pdf' : 'courses/video';
+            $data['FichierCours'] = $this->storePublicUpload($request->file('FichierCours'), $directory);
+        }
+
+        $course = Cours::create($data);
+
+        return to_route('Professeur.cours-et-ressources', $professeur)
+            ->with('success', "Le cours « {$course->TitreCours} » a été ajouté.");
     }
 
-    public function Programs()
+    public function updateCourse(FormCoursRequest $request, Professeur $professeur, Cours $course): RedirectResponse
     {
-        return view('Espace Formateur.Formations et Cours.formations');
+        abort_unless($course->MatProf === $professeur->MatProf, 404);
+
+        $data = $request->validated();
+        $previousFile = $course->FichierCours;
+        $hasNewFile = $request->hasFile('FichierCours');
+
+        if ($hasNewFile) {
+            $directory = $data['TypeCours'] === 'pdf' ? 'courses/pdf' : 'courses/video';
+            $data['FichierCours'] = $this->storePublicUpload($request->file('FichierCours'), $directory);
+        } elseif ($data['TypeCours'] === 'video' && $request->filled('UrlCours')) {
+            $data['FichierCours'] = null;
+        }
+
+        $course->update($data);
+
+        if ($previousFile && ($hasNewFile || $course->FichierCours === null) && Storage::disk('public')->exists($previousFile)) {
+            Storage::disk('public')->delete($previousFile);
+        }
+
+        return to_route('Professeur.cours-et-ressources', $professeur)
+            ->with('success', "Le cours « {$course->TitreCours} » a été modifié.");
     }
 
-    public function CoursesFile()
+    public function destroyCourse(Professeur $professeur, Cours $course): RedirectResponse
     {
-        return view('Espace Formateur.Formations et Cours.fichier_de_cours');
-    }
+        abort_unless($course->MatProf === $professeur->MatProf, 404);
 
-    public function InsertCoursesFile()
-    {
-        return view('Espace Formateur.Formations et Cours.form_ajout_fichier_cours');
-    }
+        if (Evaluation::query()->where('IdCours', $course->IdCours)->exists()) {
+            return to_route('Professeur.cours-et-ressources', $professeur)
+                ->with('error', 'Impossible de supprimer ce cours : des devoirs y sont associés.');
+        }
 
-    public function Video()
-    {
-        return view('Espace Formateur.Formations et Cours.Video_de_cours');
-    }
+        if ($course->FichierCours && Storage::disk('public')->exists($course->FichierCours)) {
+            Storage::disk('public')->delete($course->FichierCours);
+        }
 
-    public function InsertVideo()
-    {
-        return view('Espace Formateur.Formations et Cours.form_ajout_video_cours');
+        $title = $course->TitreCours;
+        $course->delete();
+
+        return to_route('Professeur.cours-et-ressources', $professeur)->with('success', "Le cours « {$title} » a été supprimé.");
     }
 
     // Groupes
-
-    public function Groups()
+    public function Groups(Request $request, Professeur $professeur): View
     {
-        return view('Espace Formateur.Groupes.groupes');
+        $groupes = $professeur->groupes()->with('formation')->orderBy('NomGroupe')->get();
+        $activeGroup = $groupes->firstWhere('IdGroupe', (int) $request->query('groupe')) ?? $groupes->first();
+
+        $students = collect();
+        $groupAverage = null;
+        $evaluations = collect();
+
+        if ($activeGroup) {
+            $evaluations = $professeur->evaluations()->where('IdGroupe', $activeGroup->IdGroupe)->latest()->get();
+            $evaluationIds = $evaluations->pluck('CodeEval');
+
+            $students = $activeGroup->etudiants()->orderBy('NomEtud')->get()->map(function ($student) use ($evaluationIds) {
+                $submissions = Rendu::query()
+                    ->where('MatEtud', $student->MatEtud)
+                    ->whereIn('CodeEval', $evaluationIds)
+                    ->with('correction')
+                    ->get();
+
+                $student->devoirs_rendus = $submissions->count();
+                $student->moyenne = $submissions->pluck('correction.Note')->filter(fn ($note) => $note !== null)->avg();
+
+                return $student;
+            });
+
+            $groupAverage = $students->pluck('moyenne')->filter(fn ($note) => $note !== null)->avg();
+        }
+
+        return view('Espace Formateur.Groupes.groupes', [
+            'groupes' => $groupes,
+            'activeGroup' => $activeGroup,
+            'students' => $students,
+            'groupAverage' => $groupAverage,
+            'evaluations' => $evaluations,
+        ]);
     }
 
     // Visioconférence
-
     public function Videoconference()
     {
         return view('Espace Formateur.Visioconférence.visio');
@@ -90,23 +292,48 @@ class TeacherController extends Controller
         return view('Espace Formateur.Visioconférence.form_ajout_visio');
     }
 
-    // profil
-    public function Profil()
+    // Profil
+    public function Profil(Professeur $professeur): View
     {
-        return view('Espace Formateur.profil.mon_profil');
+        return view('Espace Formateur.profil.mon_profil', [
+            'groupes' => $professeur->groupes()->orderBy('NomGroupe')->get(),
+        ]);
     }
 
-    public function store()
+    public function updateProfil(FormProfilProfesseurRequest $request, Professeur $professeur): RedirectResponse
     {
-        Professeur::storeTeachers();
+        $data = $request->validated();
 
-        return 'Professeurs crées avec succès';
+        if (empty($data['MdpProf'])) {
+            unset($data['MdpProf']);
+        } else {
+            $data['MdpProf'] = Hash::make($data['MdpProf']);
+        }
+
+        $professeur->update($data);
+
+        return to_route('Professeur.profil', $professeur)->with('success', 'Votre profil a été mis à jour.');
     }
 
-    public function delete()
+    /**
+     * Rendus des devoirs créés par le professeur.
+     *
+     * @return Builder<Rendu>
+     */
+    private function submissionsOf(Professeur $professeur): Builder
     {
-        Professeur::deleteTeacher();
+        return Rendu::query()->whereHas('evaluation', fn (Builder $query) => $query->where('MatProf', $professeur->MatProf));
+    }
 
-        return 'Professeur supprimé avec succès';
+    /**
+     * Groupe sélectionné dans la bannière, limité aux groupes du professeur.
+     *
+     * @param  array<int, int>  $allowedGroupIds
+     */
+    private function activeGroupId(Request $request, array $allowedGroupIds): ?int
+    {
+        $groupId = (int) $request->query('groupe');
+
+        return in_array($groupId, $allowedGroupIds, true) ? $groupId : null;
     }
 }

@@ -21,31 +21,17 @@
                     </a>
                 </div>
 
-                <a class="admin_profile_pill" href="{{ route('Administrateur.liste-administrateurs') }}" title="Gérer le profil admin">
-                    <span class="admin_profile_avatar">EB</span>
-                    <div class="admin_profile_meta">
-                        <strong>Edmond Barou</strong>
-                        <small>Direction CIMAT</small>
-                    </div>
-                </a>
+                @include('Espace Formateur.partials.profile-pill')
             </div>
         </header>
-        <div class="global-group-banner">
-            <label for="teacher-group">
-                <i class="fa-solid fa-layer-group"></i>
-                Cliquez pour sélectionner les groupes que vous gérez :
-            </label>
-            <select id="teacher-group" name="teacher-group" aria-label="Choisir le groupe actif">
-                <option value="developpement-web">PNC-1ère année</option>
-                <option value="bureautique">Fret Aérien</option>
-            </select>
-        </div>
+        @include('Espace Formateur.partials.group-banner')
+
+        @include('Espace Formateur.partials.flash')
 
         <section class="evaluations_heading">
             <div>
-                
                 <h1>Devoirs &amp; évaluations</h1>
-                <p>Créez des exercices PNC, suivez les rendus et donnez vos retours aux apprenants.</p>
+                <p>Créez des exercices et des devoirs, suivez les rendus et donnez vos retours aux apprenants.</p>
             </div>
             <div class="evaluation_create_actions">
                 <button class="secondary_button" type="button" data-modal-open="exerciseModal"><i class="fa-regular fa-square-check" aria-hidden="true"></i> Créer un exercice</button>
@@ -54,12 +40,11 @@
         </section>
 
         <section class="evaluation_summary" aria-label="Résumé des évaluations">
-            <article><span class="evaluation_summary_icon summary-orange"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span><div><strong>3</strong><span>Rendus à corriger</span></div></article>
-            <article><span class="evaluation_summary_icon summary-blue"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span><div><strong>8</strong><span>Devoirs actifs</span></div></article>
-            <article><span class="evaluation_summary_icon summary-green"><i class="fa-solid fa-users" aria-hidden="true"></i></span><div><strong>32</strong><span>Apprenants PNC</span></div></article>
+            <article><span class="evaluation_summary_icon summary-orange"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span><div><strong>{{ $submissions->filter(fn ($submission) => $submission->correction === null)->count() }}</strong><span>Rendus à corriger</span></div></article>
+            <article><span class="evaluation_summary_icon summary-blue"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span><div><strong>{{ $evaluations->count() }}</strong><span>Exercices et devoirs</span></div></article>
+            <article><span class="evaluation_summary_icon summary-green"><i class="fa-solid fa-users" aria-hidden="true"></i></span><div><strong>{{ $groupes->count() }}</strong><span>Groupes</span></div></article>
         </section>
 
-        <!-- SECTION 1 : TRAVAUX RENDUS -->
         <section class="submissions_panel" aria-labelledby="submissions-title">
             <header class="evaluation_section_header">
                 <div>
@@ -84,96 +69,42 @@
             </div>
 
             <div class="submission_list">
-                <article class="submission_row" data-submission-row data-type="exercice" data-status="pending" data-search="lucas moreau procédures de sécurité cabine">
-                    <span class="submission_avatar avatar-blue" aria-hidden="true">LM</span>
-                    <div class="submission_student"><h3>Lucas Moreau</h3><span>PNC-042 · Groupe PNC</span></div>
-                    <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">Exercice</span><strong>Procédures de sécurité cabine</strong><span>Rendu le 18 mars 2026</span></div>
-                    <span class="submission_status status-pending">À corriger</span>
-                    <button class="submission_view_button" type="button" data-submission-view="PNC-042-security"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-                    <details class="grading_disclosure">
-                        <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Corriger &amp; commenter</summary>
-                        <form class="grading_form">
-                            <label>Note sur 20<input type="number" name="grade" min="0" max="20" step="0.5" placeholder="Ex. 16"></label>
-                            <label>Commentaire<textarea name="comment" rows="3" placeholder="Votre retour à l’apprenant..."></textarea></label>
-                            <button class="grading_submit" type="submit">Enregistrer la correction</button>
-                        </form>
-                    </details>
-                </article>
-
-                <article class="submission_row" data-submission-row data-type="devoir" data-status="corrected" data-search="camille dupuis service à bord et relation passager">
-                    <span class="submission_avatar avatar-green" aria-hidden="true">CD</span>
-                    <div class="submission_student"><h3>Camille Dupuis</h3><span>PNC-011 · Groupe PNC</span></div>
-                    <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">Devoir</span><strong>Service à bord et relation passager</strong><span>Rendu le 17 mars 2026</span></div>
-                    <span class="submission_status status-corrected">Corrigé · 16/20</span>
-                    <button class="submission_view_button" type="button" data-submission-view="PNC-011-service"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-                    <details class="grading_disclosure">
-                        <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Voir la correction</summary>
-                        <form class="grading_form">
-                            <label>Note sur 20<input type="number" name="grade" min="0" max="20" step="0.5" value="16"></label>
-                            <label>Commentaire<textarea name="comment" rows="3">Bonne qualité d’accueil et posture professionnelle.</textarea></label>
-                            <button class="grading_submit" type="submit">Modifier la correction</button>
-                        </form>
-                    </details>
-                </article>
-
-                <article class="submission_row" data-submission-row data-type="exercice" data-status="pending" data-search="sarah benali quiz : premiers secours en cabine">
-                    <span class="submission_avatar avatar-blue" aria-hidden="true">SB</span>
-                    <div class="submission_student"><h3>Sarah Benali</h3><span>PNC-015 · Groupe PNC</span></div>
-                    <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">Exercice</span><strong>Quiz : premiers secours en cabine</strong><span>Rendu le 16 mars 2026</span></div>
-                    <span class="submission_status status-pending">À corriger</span>
-                    <button class="submission_view_button" type="button" data-submission-view="PNC-015-first-aid"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-                    <details class="grading_disclosure">
-                        <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Corriger &amp; commenter</summary>
-                        <form class="grading_form">
-                            <label>Note sur 20<input type="number" name="grade" min="0" max="20" step="0.5" placeholder="Ex. 16"></label>
-                            <label>Commentaire<textarea name="comment" rows="3" placeholder="Votre retour à l’apprenant..."></textarea></label>
-                            <button class="grading_submit" type="submit">Enregistrer la correction</button>
-                        </form>
-                    </details>
-                </article>
-
-                <article class="submission_row" data-submission-row data-type="devoir" data-status="corrected" data-search="thomas garnier accueil et embarquement des passagers">
-                    <span class="submission_avatar avatar-blue" aria-hidden="true">TG</span>
-                    <div class="submission_student"><h3>Thomas Garnier</h3><span>PNC-019 · Groupe PNC</span></div>
-                    <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">Devoir</span><strong>Accueil et embarquement des passagers</strong><span>Rendu le 15 mars 2026</span></div>
-                    <span class="submission_status status-corrected">Corrigé · 18/20</span>
-                    <button class="submission_view_button" type="button" data-submission-view="PNC-019-boarding"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-                    <details class="grading_disclosure">
-                        <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Voir la correction</summary>
-                        <form class="grading_form">
-                            <label>Note sur 20<input type="number" name="grade" min="0" max="20" step="0.5" value="18"></label>
-                            <label>Commentaire<textarea name="comment" rows="3">Très bon déroulement de l’embarquement et communication claire.</textarea></label>
-                            <button class="grading_submit" type="submit">Modifier la correction</button>
-                        </form>
-                    </details>
-                </article>
-
-                <article class="submission_row" data-submission-row data-type="devoir" data-status="pending" data-search="emma laurent gestion des situations difficiles">
-                    <span class="submission_avatar avatar-blue" aria-hidden="true">EL</span>
-                    <div class="submission_student"><h3>Emma Laurent</h3><span>PNC-024 · Groupe PNC</span></div>
-                    <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">Devoir</span><strong>Gestion des situations difficiles</strong><span>Rendu le 14 mars 2026</span></div>
-                    <span class="submission_status status-pending">À corriger</span>
-                    <button class="submission_view_button" type="button" data-submission-view="PNC-024-difficult-situation"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-                    <details class="grading_disclosure">
-                        <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Corriger &amp; commenter</summary>
-                        <form class="grading_form">
-                            <label>Note sur 20<input type="number" name="grade" min="0" max="20" step="0.5" placeholder="Ex. 16"></label>
-                            <label>Commentaire<textarea name="comment" rows="3" placeholder="Votre retour à l’apprenant..."></textarea></label>
-                            <button class="grading_submit" type="submit">Enregistrer la correction</button>
-                        </form>
-                    </details>
-                </article>
+                @forelse ($submissions as $submission)
+                    @php
+                        $student = $submission->etudiant;
+                        $evaluation = $submission->evaluation;
+                        $correction = $submission->correction;
+                        $studentName = trim(($student?->PrenomEtud ?? '').' '.($student?->NomEtud ?? ''));
+                        $noteMax = rtrim(rtrim(number_format((float) $evaluation->NoteMaxEval, 2, '.', ''), '0'), '.');
+                    @endphp
+                    <article class="submission_row" data-submission-row data-type="{{ mb_strtolower($evaluation->TypeEval) }}" data-status="{{ $correction ? 'corrected' : 'pending' }}" data-search="{{ mb_strtolower($studentName.' '.$evaluation->TitreEval) }}">
+                        <span class="submission_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student?->PrenomEtud ?? '?', 0, 1).mb_substr($student?->NomEtud ?? '', 0, 1)) }}</span>
+                        <div class="submission_student"><h3>{{ $studentName }}</h3><span>Matricule {{ $submission->MatEtud }}{{ $student?->groupes->isNotEmpty() ? ' · '.$student->groupes->pluck('NomGroupe')->join(', ') : '' }}</span></div>
+                        <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">{{ ucfirst($evaluation->TypeEval) }}</span><strong>{{ $evaluation->TitreEval }}</strong><span>Rendu le {{ $submission->created_at?->translatedFormat('j M Y') }}</span></div>
+                        <span class="submission_status {{ $correction ? 'status-corrected' : 'status-pending' }}">{{ $correction ? 'Corrigé · '.rtrim(rtrim(number_format((float) $correction->Note, 2, '.', ''), '0'), '.').'/'.$noteMax : 'À corriger' }}</span>
+                        <a class="submission_view_button" href="{{ Storage::disk('public')->url($submission->FichierRendu) }}" target="_blank" rel="noopener noreferrer" aria-label="Consulter le rendu"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
+                        <details class="grading_disclosure">
+                            <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ $correction ? 'Voir la correction' : 'Corriger & commenter' }}</summary>
+                            <form class="grading_form" method="POST" action="{{ route('Professeur.corrections.enregistrer', ['rendu' => $submission->CodeRendu]) }}">
+                                @csrf
+                                <label>Note sur {{ $noteMax }}<input type="number" name="Note" min="0" max="{{ $evaluation->NoteMaxEval }}" step="0.25" value="{{ $correction?->Note }}" required></label>
+                                <label>Commentaire<textarea name="Commentaire" rows="3" placeholder="Votre retour à l’apprenant...">{{ $correction?->Commentaire }}</textarea></label>
+                                <button class="grading_submit" type="submit">{{ $correction ? 'Modifier la correction' : 'Enregistrer la correction' }}</button>
+                            </form>
+                        </details>
+                    </article>
+                @empty
+                    <p style="padding:1.5rem;text-align:center;color:#64748b;">Aucun travail rendu pour le moment.</p>
+                @endforelse
             </div>
         </section>
 
-        <!-- SECTION 2 : EXERCICES ET DEVOIRS (AVEC FILTRES ET RECHERCHE) -->
         <section class="published_evaluations" aria-labelledby="published-evaluations-title">
             <header class="evaluation_section_header">
                 <div>
                     <h2 id="published-evaluations-title">Exercices et devoirs</h2>
-                    <p>Contenus proposés au groupe PNC.</p>
+                    <p>Contenus proposés à vos apprenants.</p>
                 </div>
-                <!-- Barre de recherche pour la section du bas -->
                 <div class="evaluation_section_tools">
                     <div class="evaluation_search">
                         <label for="published-search">Rechercher un exercice ou un devoir</label>
@@ -189,35 +120,39 @@
             </div>
 
             <div class="published_evaluation_list">
-                <article class="published_evaluation" data-pub-row data-type="exercice" data-search="consignes de sécurité et équipements cabine">
-                    <span class="published_icon icon-exercise"><i class="fa-regular fa-square-check" aria-hidden="true"></i></span>
-                    <div><span class="evaluation_type">Exercice</span><h3>Consignes de sécurité et équipements cabine</h3><p>Quiz · Groupe PNC · 20 questions</p></div>
-                    <span class="published_count">32 rendus</span>
-                    <div class="published_evaluation_actions">
-                        <button type="button" aria-label="Modifier"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Modifier</span></button>
-                        <button type="button" class="published_delete_button" aria-label="Supprimer"><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>Supprimer</span></button>
-                    </div>
-                </article>
-
-                <article class="published_evaluation" data-pub-row data-type="devoir" data-search="étude de cas : incident en cabine">
-                    <span class="published_icon icon-homework"><i class="fa-solid fa-file-pen" aria-hidden="true"></i></span>
-                    <div><span class="evaluation_type">Devoir</span><h3>Étude de cas : incident en cabine</h3><p>À rendre le 25 mars 2026 · Groupe PNC</p></div>
-                    <span class="published_count">24 rendus</span>
-                    <div class="published_evaluation_actions">
-                        <button type="button" aria-label="Modifier"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Modifier</span></button>
-                        <button type="button" class="published_delete_button" aria-label="Supprimer"><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>Supprimer</span></button>
-                    </div>
-                </article>
-
-                <article class="published_evaluation" data-pub-row data-type="exercice" data-search="mise en situation : annonce de sécurité">
-                    <span class="published_icon icon-exercise"><i class="fa-regular fa-square-check" aria-hidden="true"></i></span>
-                    <div><span class="evaluation_type">Exercice</span><h3>Mise en situation : annonce de sécurité</h3><p>Oral · Groupe PNC · 10 minutes</p></div>
-                    <span class="published_count">18 rendus</span>
-                    <div class="published_evaluation_actions">
-                        <button type="button" aria-label="Modifier"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Modifier</span></button>
-                        <button type="button" class="published_delete_button" aria-label="Supprimer"><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>Supprimer</span></button>
-                    </div>
-                </article>
+                @forelse ($evaluations as $evaluation)
+                    @php($isExercise = mb_strtolower($evaluation->TypeEval) === 'exercice')
+                    <article class="published_evaluation" data-pub-row data-type="{{ mb_strtolower($evaluation->TypeEval) }}" data-search="{{ mb_strtolower($evaluation->TitreEval) }}">
+                        <span class="published_icon {{ $isExercise ? 'icon-exercise' : 'icon-homework' }}"><i class="{{ $isExercise ? 'fa-regular fa-square-check' : 'fa-solid fa-file-pen' }}" aria-hidden="true"></i></span>
+                        <div>
+                            <span class="evaluation_type">{{ ucfirst($evaluation->TypeEval) }}</span>
+                            <h3>{{ $evaluation->TitreEval }}</h3>
+                            <p>{{ $evaluation->cours?->TitreCours }}{{ $evaluation->groupe ? ' · '.$evaluation->groupe->NomGroupe : '' }} · Sur {{ rtrim(rtrim(number_format((float) $evaluation->NoteMaxEval, 2, '.', ''), '0'), '.') }}</p>
+                        </div>
+                        <span class="published_count">{{ $evaluation->rendus_count }} rendu(s)</span>
+                        <div class="published_evaluation_actions">
+                            @if ($evaluation->FichierEval)
+                                <a href="{{ Storage::disk('public')->url($evaluation->FichierEval) }}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><span>Document</span></a>
+                            @endif
+                            <button type="button" class="btn_edit_evaluation" data-modal-open="editEvaluationModal"
+                                data-id="{{ $evaluation->CodeEval }}"
+                                data-type="{{ $evaluation->TypeEval }}"
+                                data-title="{{ $evaluation->TitreEval }}"
+                                data-instructions="{{ $evaluation->Instructions }}"
+                                data-course="{{ $evaluation->IdCours }}"
+                                data-group="{{ $evaluation->IdGroupe }}"
+                                data-max="{{ $evaluation->NoteMaxEval }}"
+                                aria-label="Modifier"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Modifier</span></button>
+                            <form action="{{ route('Professeur.evaluations.supprimer', ['evaluation' => $evaluation->CodeEval]) }}" method="POST" onsubmit="return confirm('Supprimer définitivement ?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="published_delete_button" aria-label="Supprimer"><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>Supprimer</span></button>
+                            </form>
+                        </div>
+                    </article>
+                @empty
+                    <p style="padding:1.5rem;text-align:center;color:#64748b;">Aucun exercice ni devoir pour le moment.</p>
+                @endforelse
             </div>
         </section>
 
@@ -235,12 +170,29 @@
     <div class="course_modal" id="exerciseModal" role="dialog" aria-modal="true" aria-labelledby="exerciseModalTitle" hidden>
         <section class="course_modal_panel">
             <header class="course_modal_header"><h2 id="exerciseModalTitle"><i class="fa-regular fa-square-check" aria-hidden="true"></i> Créer un exercice</h2><button class="course_modal_close" type="button" data-modal-close="exerciseModal" aria-label="Fermer">&times;</button></header>
-            <form class="course_form">
-                <label>Titre de l’exercice<input type="text" name="title" required></label>
-                <label>Consignes<textarea name="description" rows="4" required></textarea></label>
-                <label>Groupe<select name="group"><option>PNC · Première année</option><option>Tous les groupes PNC</option></select></label>
-                <label>Date limite<input type="date" name="due_date"></label>
-                <label>Document de référence<input type="file" name="attachment" accept="application/pdf,.pdf"></label>
+            <form class="course_form" method="POST" action="{{ route('Professeur.evaluations.creer') }}" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="TypeEval" value="exercice">
+                <label>Titre de l’exercice<input type="text" name="TitreEval" required></label>
+                <label>Consignes<textarea name="Instructions" rows="4" required></textarea></label>
+                <label>Cours associé
+                    <select name="IdCours" required>
+                        <option value="">-- Choisir un de mes cours --</option>
+                        @foreach ($courses as $course)
+                            <option value="{{ $course->IdCours }}">{{ $course->TitreCours }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Groupe concerné
+                    <select name="IdGroupe" required>
+                        <option value="">-- Choisir un de mes groupes --</option>
+                        @foreach ($groupes as $groupe)
+                            <option value="{{ $groupe->IdGroupe }}" @selected($activeGroupId === $groupe->IdGroupe)>{{ $groupe->NomGroupe }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Note maximale<input type="number" name="NoteMaxEval" min="0" step="0.5" value="20"></label>
+                <label>Document de référence<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="exerciseModal">Annuler</button><button class="course_form_submit" type="submit">Créer l’exercice</button></footer>
             </form>
         </section>
@@ -249,13 +201,61 @@
     <div class="course_modal" id="homeworkModal" role="dialog" aria-modal="true" aria-labelledby="homeworkModalTitle" hidden>
         <section class="course_modal_panel">
             <header class="course_modal_header"><h2 id="homeworkModalTitle"><i class="fa-solid fa-file-pen" aria-hidden="true"></i> Créer un devoir</h2><button class="course_modal_close" type="button" data-modal-close="homeworkModal" aria-label="Fermer">&times;</button></header>
-            <form class="course_form" enctype="multipart/form-data">
-                <label>Titre du devoir<input type="text" name="title" required></label>
-                <label>Consignes<textarea name="description" rows="4" required></textarea></label>
-                <label>Groupe<select name="group"><option>PNC · Première année</option><option>Tous les groupes PNC</option></select></label>
-                <label>Date limite<input type="date" name="due_date" required></label>
-                <label>Document de référence<input type="file" name="attachment" accept="application/pdf,.pdf"></label>
+            <form class="course_form" method="POST" action="{{ route('Professeur.evaluations.creer') }}" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="TypeEval" value="devoir">
+                <label>Titre du devoir<input type="text" name="TitreEval" required></label>
+                <label>Consignes<textarea name="Instructions" rows="4" required></textarea></label>
+                <label>Cours associé
+                    <select name="IdCours" required>
+                        <option value="">-- Choisir un de mes cours --</option>
+                        @foreach ($courses as $course)
+                            <option value="{{ $course->IdCours }}">{{ $course->TitreCours }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Groupe concerné
+                    <select name="IdGroupe" required>
+                        <option value="">-- Choisir un de mes groupes --</option>
+                        @foreach ($groupes as $groupe)
+                            <option value="{{ $groupe->IdGroupe }}" @selected($activeGroupId === $groupe->IdGroupe)>{{ $groupe->NomGroupe }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Note maximale<input type="number" name="NoteMaxEval" min="0" step="0.5" value="20"></label>
+                <label>Document de référence<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="homeworkModal">Annuler</button><button class="course_form_submit" type="submit">Créer le devoir</button></footer>
+            </form>
+        </section>
+    </div>
+
+    <div class="course_modal" id="editEvaluationModal" role="dialog" aria-modal="true" aria-labelledby="editEvaluationModalTitle" hidden>
+        <section class="course_modal_panel">
+            <header class="course_modal_header"><h2 id="editEvaluationModalTitle"><i class="fa-solid fa-pen" aria-hidden="true"></i> Modifier</h2><button class="course_modal_close" type="button" data-modal-close="editEvaluationModal" aria-label="Fermer">&times;</button></header>
+            <form class="course_form" method="POST" id="editEvaluationForm" action="" enctype="multipart/form-data">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="TypeEval" id="edit_evaluation_type">
+                <label>Titre<input type="text" name="TitreEval" id="edit_evaluation_title" required></label>
+                <label>Consignes<textarea name="Instructions" id="edit_evaluation_instructions" rows="4" required></textarea></label>
+                <label>Cours associé
+                    <select name="IdCours" id="edit_evaluation_course" required>
+                        @foreach ($courses as $course)
+                            <option value="{{ $course->IdCours }}">{{ $course->TitreCours }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Groupe concerné
+                    <select name="IdGroupe" id="edit_evaluation_group" required>
+                        <option value="">-- Choisir un de mes groupes --</option>
+                        @foreach ($groupes as $groupe)
+                            <option value="{{ $groupe->IdGroupe }}">{{ $groupe->NomGroupe }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Note maximale<input type="number" name="NoteMaxEval" id="edit_evaluation_max" min="0" step="0.5"></label>
+                <label>Remplacer le document (facultatif)<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
+                <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="editEvaluationModal">Annuler</button><button class="course_form_submit" type="submit">Enregistrer</button></footer>
             </form>
         </section>
     </div>
@@ -308,6 +308,19 @@
                 }
             });
 
+
+            document.querySelectorAll('.btn_edit_evaluation').forEach(button => {
+                button.addEventListener('click', () => {
+                    const form = document.getElementById('editEvaluationForm');
+                    form.action = `{{ url('Teacher/'.$professeur->MatProf.'/Devoirs-et-evaluations') }}/${button.dataset.id}`;
+                    form.querySelector('#edit_evaluation_type').value = button.dataset.type ?? '';
+                    form.querySelector('#edit_evaluation_title').value = button.dataset.title ?? '';
+                    form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
+                    form.querySelector('#edit_evaluation_course').value = button.dataset.course ?? '';
+                    form.querySelector('#edit_evaluation_group').value = button.dataset.group ?? '';
+                    form.querySelector('#edit_evaluation_max').value = button.dataset.max ?? 20;
+                });
+            });
 
             // --- 2. FILTRAGE ET RECHERCHE DE LA LISTE DU HAUT (Travaux rendus) ---
             const filterButtonsTop = document.querySelectorAll('[data-eval-filter]');

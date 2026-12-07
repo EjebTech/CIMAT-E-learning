@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Professeur;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -16,6 +17,22 @@ class FormCoursRequest extends FormRequest
     }
 
     /**
+     * Dans l'espace professeur, le professeur est celui de l'URL.
+     */
+    protected function prepareForValidation(): void
+    {
+        $professeur = $this->route('professeur');
+
+        if ($professeur instanceof Professeur) {
+            $this->merge(['MatProf' => $professeur->MatProf]);
+
+            if ($professeur->IdMod !== null) {
+                $this->merge(['IdMod' => $professeur->IdMod]);
+            }
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -25,13 +42,17 @@ class FormCoursRequest extends FormRequest
         $fileTypes = $this->input('TypeCours') === 'pdf'
             ? 'pdf'
             : 'mp4,webm,ogg,avi,mov';
-        $fileMaximumSize = $this->input('TypeCours') === 'pdf' ? 20480 : 512000;
+        $fileMaximumSize = 5120;
+
+        $isTeacherCreatingPdf = $this->route('professeur') instanceof Professeur
+            && $this->route('course') === null
+            && $this->input('TypeCours') === 'pdf';
 
         return [
             'TitreCours' => ['required', 'string', 'max:255'],
             'DescCours' => ['nullable', 'string'],
             'TypeCours' => ['required', 'in:pdf,video'],
-            'FichierCours' => ['nullable', 'file', "mimes:{$fileTypes}", "max:{$fileMaximumSize}"],
+            'FichierCours' => [$isTeacherCreatingPdf ? 'required' : 'nullable', 'file', "mimes:{$fileTypes}", "max:{$fileMaximumSize}"],
             'UrlCours' => ['nullable', 'url', 'max:500'],
             'IdMod' => ['required', 'integer', 'exists:modules,IdMod'],
             'MatProf' => ['required', 'integer', 'exists:professeurs,MatProf'],
@@ -50,11 +71,13 @@ class FormCoursRequest extends FormRequest
             'TypeCours.required' => 'Le type du cours est obligatoire.',
             'TypeCours.in' => 'Le type du cours doit être PDF ou vidéo.',
             'DescCours.string' => 'La description du cours doit être une chaîne de caractères.',
+            'FichierCours.required' => 'Veuillez sélectionner le fichier PDF du cours.',
+            'FichierCours.uploaded' => 'Le fichier n’a pas pu être envoyé : il dépasse la taille maximale acceptée par le serveur ('.ini_get('upload_max_filesize').').',
             'FichierCours.file' => 'Le fichier du cours doit être un fichier valide.',
             'FichierCours.mimes' => 'Le fichier doit correspondre au type du cours.',
             'FichierCours.max' => $this->input('TypeCours') === 'pdf'
-                ? 'Le fichier PDF ne peut pas dépasser 20 Mo.'
-                : 'Le fichier vidéo ne peut pas dépasser 500 Mo.',
+                ? 'Le fichier PDF ne peut pas dépasser 5 Mo.'
+                : 'Le fichier vidéo ne peut pas dépasser 5 Mo.',
             'UrlCours.url' => 'L’URL du cours doit être une adresse valide.',
             'UrlCours.max' => 'L’URL du cours ne peut pas dépasser 500 caractères.',
             'IdMod.required' => 'Veuillez sélectionner un module.',

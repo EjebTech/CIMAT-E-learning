@@ -21,12 +21,10 @@ use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use RuntimeException;
 
 class AdminController extends Controller
 {
@@ -64,14 +62,15 @@ class AdminController extends Controller
     // Évaluations
     public function ListEvaluation(): View
     {
-        $evaluations = Evaluation::query()->orderByDesc('CodeEval')->paginate(10);
+        $evaluations = Evaluation::query()->with(['cours', 'professeur', 'groupe'])->orderByDesc('CodeEval')->paginate(10);
         $cours = Cours::all();
         $professeurs = Professeur::all();
+        $groupes = Groupe::query()->orderBy('NomGroupe')->get();
         $total_evaluations = Evaluation::count();
 
         return view(
             'Espace Administrateur.Evaluation.Evaluation',
-            compact('evaluations', 'cours', 'professeurs', 'total_evaluations')
+            compact('evaluations', 'cours', 'professeurs', 'groupes', 'total_evaluations')
         );
     }
 
@@ -87,7 +86,8 @@ class AdminController extends Controller
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
         }
 
-        Evaluation::create($data);
+        $evaluation = Evaluation::create($data);
+        $evaluation->professeur->rattacherAuGroupe($evaluation->IdGroupe);
 
         return to_route('Administrateur.liste-evaluations')->with('success', "L’évaluation \"{$request->TitreEval}\" a été créée.");
     }
@@ -106,6 +106,7 @@ class AdminController extends Controller
         }
 
         $exercise->update($data);
+        $exercise->professeur->rattacherAuGroupe($exercise->IdGroupe);
 
         if ($request->hasFile('FichierEval') && $previousFile && Storage::disk('public')->exists($previousFile)) {
             Storage::disk('public')->delete($previousFile);
@@ -165,7 +166,7 @@ class AdminController extends Controller
     // CRUD des cours
     public function indexCourse(): View
     {
-        $courses = Cours::query()->orderByDesc('IdCours')->paginate(15);
+        $courses = Cours::query()->with(['module', 'professeur'])->orderByDesc('IdCours')->paginate(15);
         $modules = Module::all();
         $professeurs = Professeur::all();
         $total_courses = Cours::count();
@@ -430,12 +431,14 @@ class AdminController extends Controller
     // CRUD des professeurs
     public function indexTeacher(): View
     {
-        $professeurs = Professeur::query()->orderByDesc('MatProf')->paginate(6);
+        $professeurs = Professeur::query()->with(['specialite', 'groupes'])->orderByDesc('MatProf')->paginate(6);
         $total_professeurs = Professeur::count();
+        $modules = Module::query()->orderBy('NomMod')->get();
+        $groupes = Groupe::query()->orderBy('NomGroupe')->get();
 
         return view(
             'Espace Administrateur.Utilisateurs.Formateur.liste_formateur',
-            compact('professeurs', 'total_professeurs')
+            compact('professeurs', 'total_professeurs', 'modules', 'groupes')
         );
     }
 
@@ -443,7 +446,10 @@ class AdminController extends Controller
     {
         $data = $request->validated();
         $data['MdpProf'] = Hash::make($data['MdpProf']);
+        $groupIds = $data['Groupes'];
+        unset($data['Groupes']);
         $professeur = Professeur::create($data);
+        $professeur->groupes()->sync($groupIds);
 
         return to_route('Administrateur.liste-professeurs')->with(
             'success',
@@ -461,7 +467,10 @@ class AdminController extends Controller
             $data['MdpProf'] = Hash::make($data['MdpProf']);
         }
 
+        $groupIds = $data['Groupes'];
+        unset($data['Groupes']);
         $teacher->update($data);
+        $teacher->groupes()->sync($groupIds);
 
         return to_route('Administrateur.liste-professeurs')->with(
             'success',
@@ -475,13 +484,13 @@ class AdminController extends Controller
             Cours::query()->where('MatProf', $teacher->MatProf)->exists()
             || Evaluation::query()->where('MatProf', $teacher->MatProf)->exists()
             || Correction::query()->where('MatProf', $teacher->MatProf)->exists()
-            || DB::table('groupe_professeur')->where('MatProf', $teacher->MatProf)->exists()
         ) {
             return to_route('Administrateur.liste-professeurs')
-                ->with('error', 'Impossible de supprimer ce professeur : des cours, évaluations, corrections ou groupes lui sont associés.');
+                ->with('error', 'Impossible de supprimer ce professeur : des cours, évaluations ou corrections lui sont associés.');
         }
 
         $name = "{$teacher->PrenomProf} {$teacher->NomProf}";
+        $teacher->groupes()->detach();
         $teacher->delete();
 
         return to_route('Administrateur.liste-professeurs')->with('success', "Le professeur {$name} a été supprimé avec succès.");
@@ -512,12 +521,13 @@ class AdminController extends Controller
     // Liste des étudiants
     public function index(): View
     {
-        $etudiants = Etudiant::query()->orderByDesc('MatEtud')->paginate(6);
+        $etudiants = Etudiant::query()->with('groupes')->orderByDesc('MatEtud')->paginate(6);
         $total_etudiants = Etudiant::count();
+        $groupes = Groupe::query()->orderBy('NomGroupe')->get();
 
         return view(
             'Espace Administrateur.Utilisateurs.Participant.liste_participant',
-            compact('etudiants', 'total_etudiants')
+            compact('etudiants', 'total_etudiants', 'groupes')
         );
     }
 
@@ -525,7 +535,10 @@ class AdminController extends Controller
     {
         $data = $request->validated();
         $data['MdpEtud'] = Hash::make($data['MdpEtud']);
+        $idGroupe = (int) $data['IdGroupe'];
+        unset($data['IdGroupe']);
         $etudiant = Etudiant::create($data);
+        $etudiant->groupes()->attach($idGroupe, ['DateDebut' => now()->toDateString()]);
 
         return to_route('Administrateur.liste-etudiants')->with(
             'success',
@@ -543,7 +556,13 @@ class AdminController extends Controller
             $data['MdpEtud'] = Hash::make($data['MdpEtud']);
         }
 
+        $idGroupe = (int) $data['IdGroupe'];
+        unset($data['IdGroupe']);
         $student->update($data);
+
+        if (! $student->groupes()->where('groupes.IdGroupe', $idGroupe)->exists()) {
+            $student->groupes()->sync([$idGroupe => ['DateDebut' => now()->toDateString()]]);
+        }
 
         return to_route('Administrateur.liste-etudiants')->with(
             'success',
@@ -555,26 +574,15 @@ class AdminController extends Controller
     {
         if (
             Rendu::query()->where('MatEtud', $student->MatEtud)->exists()
-            || DB::table('etudiant_groupe')->where('MatEtud', $student->MatEtud)->exists()
         ) {
             return to_route('Administrateur.liste-etudiants')
-                ->with('error', 'Impossible de supprimer cet étudiant : des rendus ou des groupes lui sont associés.');
+                ->with('error', 'Impossible de supprimer cet étudiant : des rendus lui sont associés.');
         }
 
         $name = "{$student->PrenomEtud} {$student->NomEtud}";
+        $student->groupes()->detach();
         $student->delete();
 
         return to_route('Administrateur.liste-etudiants')->with('success', "L’étudiant {$name} a été supprimé avec succès.");
-    }
-
-    private function storePublicUpload(UploadedFile $file, string $directory): string
-    {
-        $path = $file->store($directory, 'public');
-
-        if ($path === false) {
-            throw new RuntimeException("Le fichier n’a pas pu être enregistré dans {$directory}.");
-        }
-
-        return $path;
     }
 }

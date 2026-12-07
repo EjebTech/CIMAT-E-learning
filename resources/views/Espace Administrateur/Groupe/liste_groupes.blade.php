@@ -21,13 +21,6 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="admin_alert admin_alert_success" role="status">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
-    @endif
-
     <section class="admin_stats_grid" aria-label="Statistiques des groupes">
         <div class="admin_stat_card">
             <div class="admin_stat_icon stat_blue"><i class="fa-solid fa-people-group"></i></div>
@@ -53,8 +46,7 @@
                             {{ $group->DescGroupe ?? 'Aucune description renseignée.' }}
                         </p>
                         <p style="color: #64748b; font-size: 0.84rem; margin-top: 6px;">
-                            Formation : {{ $group->IdForm }}
-                            {{-- TODO relation : afficher le nom --}}
+                            Formation : {{ $group->formation->NomForm ?? 'Aucune formation associée.' }}
                         </p>
                     </div>
                 </div>

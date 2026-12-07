@@ -84,5 +84,10 @@ class AdminModuleCrudTest extends TestCase
         $response->assertRedirect(route('Administrateur.modules'))
             ->assertSessionHas('error');
         $this->assertModelExists($module);
+
+        $page = $this->followingRedirects()->delete(route('Administrateur.supprimer-module', $module));
+
+        $page->assertSee('Impossible de supprimer ce module : des cours ou des formations y sont associés.');
+        $this->assertSame(1, substr_count($page->getContent(), 'class="session_alert"'));
     }
 }

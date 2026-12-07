@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Etudiant extends Model
 {
@@ -22,4 +23,10 @@ class Etudiant extends Model
     protected $hidden = [
         'MdpEtud',
     ];
+
+    public function groupes(): BelongsToMany
+    {
+        return $this->belongsToMany(Groupe::class, 'etudiant_groupe', 'MatEtud', 'IdGroupe')
+            ->withPivot(['DateDebut', 'DateFin']);
+    }
 }

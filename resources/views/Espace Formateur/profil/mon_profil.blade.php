@@ -23,18 +23,13 @@
                     </a>
                 </div>
 
-                <a class="admin_profile_pill" href="{{ route('Administrateur.liste-administrateurs') }}" title="Gérer le profil admin">
-                    <span class="admin_profile_avatar"></span>
-                    <div class="admin_profile_meta">
-                        <strong>Edmond Barou</strong>
-                        <small>Direction CIMAT</small>
-                    </div>
-                </a>
+                @include('Espace Formateur.partials.profile-pill')
             </div>
         </header>
 
         <!-- Contenu principal du profil -->
         <main class="student_profile_content">
+            @include('Espace Formateur.partials.flash')
             <header class="student_profile_header">
                 <div>
                     <h1>Mon profil</h1>
@@ -42,8 +37,9 @@
                 </div>
             </header>
 
-            <form class="student_profile_form" method="POST" action="#" enctype="multipart/form-data">
+            <form class="student_profile_form" method="POST" action="{{ route('Professeur.profil.modifier') }}">
                 @csrf
+                @method('PUT')
 
                 <!-- Carte de l'avatar et identité -->
                 <section class="student_profile_card student_profile_identity">
@@ -51,8 +47,8 @@
                         <img id="profilePhotoPreview" src="/Elements/images/OIP-2658464322.jpg" alt="Photo de profil formateur">
                     </div>
                     <div class="student_profile_identity_text">
-                        <h2>Prof. Edmond Barou</h2>
-                        <p>Formateur</p>
+                        <h2>Prof. {{ $professeur->nom_complet }}</h2>
+                        <p>{{ $professeur->specialite?->NomMod ?? 'Formateur' }} · {{ $groupes->pluck('NomGroupe')->join(', ') ?: 'Aucun groupe' }}</p>
                         <label for="photo" class="student_profile_photo_button">
                             <i class="fa-solid fa-camera" aria-hidden="true"></i> Modifier la photo
                         </label>
@@ -70,23 +66,23 @@
                     <div class="student_profile_fields">
                         <div class="student_profile_field">
                             <label for="first_name">Prénom</label>
-                            <input id="first_name" name="first_name" type="text" value="Edmond">
+                            <input id="first_name" name="PrenomProf" type="text" value="{{ old('PrenomProf', $professeur->PrenomProf) }}" required>
                         </div>
                         <div class="student_profile_field">
                             <label for="last_name">Nom</label>
-                            <input id="last_name" name="last_name" type="text" value="Barou">
+                            <input id="last_name" name="NomProf" type="text" value="{{ old('NomProf', $professeur->NomProf) }}" required>
                         </div>
                         <div class="student_profile_field">
                             <label for="email">Adresse e-mail professionnelle</label>
-                            <input id="email" name="email" type="email" value="edmond.barou@cimat-teacher.ci">
+                            <input id="email" name="EmailProf" type="email" value="{{ old('EmailProf', $professeur->EmailProf) }}" required>
                         </div>
                         <div class="student_profile_field">
                             <label for="phone">Téléphone</label>
-                            <input id="phone" name="phone" type="tel" value="+225 07 89 00 00 00" placeholder="+225 XX XX XX XX XX">
+                            <input id="phone" name="TelProf" type="tel" value="{{ old('TelProf', $professeur->TelProf) }}" placeholder="+225 XX XX XX XX XX">
                         </div>
                         <div class="student_profile_field">
-                            <label for="phone">Mot de passe</label>
-                            <input id="phone" name="phone" type="password" value="+225 07 89 00 00 00" placeholder="XX XX XX XX">
+                            <label for="password">Nouveau mot de passe</label>
+                            <input id="password" name="MdpProf" type="password" autocomplete="new-password" placeholder="Laisser vide pour ne pas changer">
                         </div>
                     </div>
 

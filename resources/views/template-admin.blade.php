@@ -189,27 +189,7 @@
                     </a>
                 </div>
             </header>
-            @if (session('success'))
-                <!-- On met le message directement dans la div pour qu'il soit présent dès le départ -->
-                <div class="alert_success" id="flashMessage" style="background: #d1fae5; color: #065f46; padding: 1rem; border-radius: 8px; margin: 1rem 1.5rem; font-weight: 500; transition: opacity 0.5s ease;">
-                    <i class="fa-solid fa-circle-check"></i> {{ session('success') }}
-                </div>
-
-                <script>
-                    document.addEventListener("DOMContentLoaded", function() {
-                        const alertDiv = document.getElementById('flashMessage');
-                        if (alertDiv) {
-                            // On attend 3 secondes (3000 millisecondes) avant de faire disparaître la div
-                            setTimeout(() => {
-                                alertDiv.style.opacity = '0'; // Effet visuel de fondu
-                                setTimeout(() => {
-                                    alertDiv.remove(); // Supprime complètement la div du HTML après le fondu
-                                }, 500); // Laisse le temps au fondu de se terminer (0.5s)
-                            }, 3000);
-                        }
-                    });
-                </script>
-            @endif
+            @include('partials.session-alerts')
             <div class="admin_content">
                 @yield('content')
             </div>
@@ -227,6 +207,7 @@
 
     <!-- Scripts : Navigation/Toggle de la sidebar & Modales Admin -->
     <script src="{{ asset('Elements/js/navigation.js') }}"></script>
+    <script src="{{ asset('Elements/js/file-size.js') }}"></script>
     <script src="{{ asset('Elements/js/admin-modal.js') }}"></script>
     <script src="{{ asset('Elements/js/admin-filter.js') }}"></script>
 </body>

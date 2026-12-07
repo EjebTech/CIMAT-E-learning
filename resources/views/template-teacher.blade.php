@@ -63,6 +63,7 @@
     </div>
 
     <script src="{{ asset('Elements/js/navigation.js') }}"></script>
+    <script src="{{ asset('Elements/js/file-size.js') }}"></script>
     <script src="{{ asset('Elements/js/courses.js') }}"></script>
     <script src="{{ asset('Elements/js/video-modal.js') }}"></script>
     <script src="{{ asset('Elements/js/homework.js') }}"></script>

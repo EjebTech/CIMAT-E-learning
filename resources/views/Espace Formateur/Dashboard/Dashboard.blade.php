@@ -21,32 +21,16 @@
                     </a>
                 </div>
 
-                <a class="admin_profile_pill" href="{{ route('Administrateur.liste-administrateurs') }}" title="Gérer le profil admin">
-                    <span class="admin_profile_avatar">EB</span>
-                    <div class="admin_profile_meta">
-                        <strong>Edmond Barou</strong>
-                        <small>Direction CIMAT</small>
-                    </div>
-                </a>
+                @include('Espace Formateur.partials.profile-pill')
             </div>
         </header>
-        <div class="global-group-banner">
-            <label for="teacher-group">
-                <i class="fa-solid fa-layer-group"></i>
-                Cliquez pour sélectionner les groupes que vous gérez :
-            </label>
-            <select id="teacher-group" name="teacher-group" aria-label="Choisir le groupe actif">
-                <option value="developpement-web">PNC-1ère année</option>
-                <option value="bureautique">Fret Aérien</option>
-            </select>
-        </div>
         <div class="banner_welcome">
             <div class="banner_left">
                 <div class="session_ac">
                     <span>SESSION ACADEMIQUE  2026-2027</span>
                 </div>
-                <h1>Bonjour, Prof. Edmond Barou</h1>
-                <p>Votre journée comprend 2 séances et 14 devoirs en attente d'évaluation.</p>
+                <h1>Bonjour, Prof. {{ $professeur->nom_complet }}</h1>
+                <p>Vous avez {{ $totalPending }} {{ Str::plural('copie', $totalPending) }} en attente d'évaluation.</p>
             </div>
             <div class="banner_right">
                 <div class="icon_visio">
@@ -63,92 +47,43 @@
 
         <div class="statistics">
             <div class="stat1">
-                <div class="top_stat">
-                    <h3>Effectifs du groupe</h3>
-                    <i class="fa-solid fa-users"></i>
-                </div>
-                <div class="main_stat">
-                    <div class="chiffre">17</div>
-                    <div class="description">élèves inscrits</div>
-                </div>
+                <div class="top_stat"><h3>Effectifs de mes groupes</h3><i class="fa-solid fa-users"></i></div>
+                <div class="main_stat"><div class="chiffre">{{ $effectif }}</div><div class="description">élèves inscrits</div></div>
                 <div class="bottom_stat"></div>
             </div>
             <div class="stat2">
-                <div class="top_stat">
-                    <h3>Devoirs en attente</h3>
-                    <i class="fa-solid fa-file-circle-exclamation"></i>
-                </div>
-                <div class="main_stat">
-                    <div class="chiffre">14</div>
-                    <div class="description">Action requise</div>
-                </div>
-                <div class="bottom_stat">
-                    <p><span>8 copies reçues</span> il y a moins de 24h</p>
-                </div>
+                <div class="top_stat"><h3>Copies en attente</h3><i class="fa-solid fa-file-circle-exclamation"></i></div>
+                <div class="main_stat"><div class="chiffre">{{ $totalPending }}</div><div class="description">Action requise</div></div>
+                <div class="bottom_stat"></div>
             </div>
             <div class="stat3">
-                <div class="top_stat">
-                    <h3>Prochaine séance</h3>
-                    <i class="fa-solid fa-clock"></i>
-                </div>
-                <div class="main_stat">
-                    <div class="chiffre">10H15</div>
-                    <div class="description">Service à Bord & Protocoles VIP</div>
-                </div>
+                <div class="top_stat"><h3>Mes contenus</h3><i class="fa-solid fa-book-open"></i></div>
+                <div class="main_stat"><div class="chiffre">{{ $totalCourses }}</div><div class="description">cours · {{ $totalEvaluations }} devoirs/exercices</div></div>
                 <div class="bottom_stat"></div>
             </div>
         </div>
-
         <div class="list_groups">
             <div class="top">
                 <h2>Groupes sous responsabilité</h2>
                 <p>Performances collectives et gestion des devoirs</p>
             </div>
             <div class="groups">
-                <div class="group">
-                    <div class="group_name">
-                        <h3>FRET AÉRIEN</h3>
-                    </div>
-                    <div class="stat_group">
-                        <div class="number">
-                            <p>Élèves</p>
-                            <p>20</p>
+                @forelse ($groupes as $groupe)
+                    @php($stats = $statsByGroup[$groupe->IdGroupe])
+                    <div class="group">
+                        <div class="group_name"><h3>{{ mb_strtoupper($groupe->NomGroupe) }}</h3></div>
+                        <div class="stat_group">
+                            <div class="number"><p>Élèves</p><p>{{ $groupe->etudiants_count }}</p></div>
+                            <div class="average"><p>Moyenne</p><p>{{ $stats['average'] !== null ? number_format((float) $stats['average'], 1, ',', '').'/20' : '—' }}</p></div>
+                            <div class="devoir"><p>En attente</p><p>{{ $stats['pending'] }} copie(s)</p></div>
                         </div>
-                        <div class="average">
-                            <p>Moyenne</p>
-                            <p>14.8/20</p>
-                        </div>
-                        <div class="devoir">
-                            <p>En attente</p>
-                            <p>4 devoirs</p>
+                        <div>
+                            <a href="{{ route('Professeur.groupes', ['groupe' => $groupe->IdGroupe]) }}"><button type="button">Voir la classe</button></a>
                         </div>
                     </div>
-                    <div>
-                        <button>Voir la classe</button>
-                    </div>
-                </div>
-                <div class="group">
-                    <div class="group_name">
-                        <h3>PNC</h3>
-                    </div>
-                    <div class="stat_group">
-                        <div class="number">
-                            <p>Élèves</p>
-                            <p>20</p>
-                        </div>
-                        <div class="average">
-                            <p>Moyenne</p>
-                            <p>14.8/20</p>
-                        </div>
-                        <div class="devoir">
-                            <p>En attente</p>
-                            <p>4 devoirs</p>
-                        </div>
-                    </div>
-                    <div>
-                        <button>Voir la classe</button>
-                    </div>
-                </div>
+                @empty
+                    <p style="padding:1rem;color:#64748b;">Aucun groupe ne vous est encore affecté.</p>
+                @endforelse
             </div>
         </div>
 
@@ -156,7 +91,7 @@
             <section class="dashboard_panel corrections_panel" aria-labelledby="corrections-title">
                 <div class="dashboard_panel-header">
                     <div>
-                        <h2 id="corrections-title">Copies &amp; Projets Récents <span class="panel_badge panel_badge-alert">14 à évaluer</span></h2>
+                        <h2 id="corrections-title">Copies &amp; Projets Récents <span class="panel_badge panel_badge-alert">{{ $totalPending }} à évaluer</span></h2>
                         <p>Dernières soumissions étudiantes nécessitant vos retours pédagogiques</p>
                     </div>
                     <div class="panel_controls">
@@ -170,56 +105,29 @@
                 </div>
 
                 <div class="review_list">
-                    <article class="review_row">
-                        <span class="student_avatar avatar-blue" aria-hidden="true">CL</span>
-                        <div class="review_student">
-                            <div class="student_identity"><strong>Camille Laurent</strong></div>
-                            <a href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Exercice pratique : accueil et embarquement des passagers</a>
-                        </div>
-                        <div class="review_action">
-                            <span class="panel_badge panel_badge-alert">À corriger</span>
-                            <small>Remis il y a 2h</small>
-                        </div>
-                        <a class="primary_button" href="{{ route('Professeur.evaluations') }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Noter &amp; Commenter</a>
-                    </article>
-                    <article class="review_row">
-                        <span class="student_avatar avatar-green" aria-hidden="true">MD</span>
-                        <div class="review_student">
-                            <div class="student_identity"><strong>Maxime Dubois</strong></div>
-                            <a href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Étude de cas : gestion d'un passager indiscipliné</a>
-                        </div>
-                        <div class="review_action">
-                            <span class="panel_badge panel_badge-alert">À corriger</span>
-                            <small>Remis il y a 4h</small>
-                        </div>
-                        <a class="primary_button" href="{{ route('Professeur.evaluations') }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Noter &amp; Commenter</a>
-                    </article>
-                    <article class="review_row">
-                        <span class="student_avatar avatar-sky" aria-hidden="true">SB</span>
-                        <div class="review_student">
-                            <div class="student_identity"><strong>Sarah Benali</strong></div>
-                            <a href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Quiz : consignes de sécurité et équipements de cabine</a>
-                        </div>
-                        <div class="review_action">
-                            <span class="panel_badge panel_badge-alert">À corriger</span>
-                            <small>Hier, 19:42</small>
-                        </div>
-                        <a class="primary_button" href="{{ route('Professeur.evaluations') }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Noter &amp; Commenter</a>
-                    </article>
-                    <article class="review_row">
-                        <span class="student_avatar avatar-gray" aria-hidden="true">TG</span>
-                        <div class="review_student">
-                            <div class="student_identity"><strong>Thomas Garnier</strong></div>
-                            <a href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> Mise en situation : annonce cabine et service à bord</a>
-                        </div>
-                        <div class="review_action">
-                            <span class="panel_badge panel_badge-success">17.5 / 20</span>
-                            <small>Noté ce matin</small>
-                        </div>
-                        <a class="secondary_button" href="{{ route('Professeur.evaluations') }}"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
-                    </article>
+                    @forelse ($recentSubmissions as $submission)
+                        @php($student = $submission->etudiant)
+                        <article class="review_row">
+                            <span class="student_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student?->PrenomEtud ?? '?', 0, 1).mb_substr($student?->NomEtud ?? '', 0, 1)) }}</span>
+                            <div class="review_student">
+                                <div class="student_identity"><strong>{{ $student?->PrenomEtud }} {{ $student?->NomEtud }}</strong></div>
+                                <a href="{{ route('Professeur.evaluations') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> {{ $submission->evaluation->TitreEval }}</a>
+                            </div>
+                            <div class="review_action">
+                                @if ($submission->correction)
+                                    <span class="panel_badge panel_badge-success">{{ rtrim(rtrim(number_format((float) $submission->correction->Note, 2, '.', ''), '0'), '.') }} / {{ rtrim(rtrim(number_format((float) $submission->evaluation->NoteMaxEval, 2, '.', ''), '0'), '.') }}</span>
+                                @else
+                                    <span class="panel_badge panel_badge-alert">À corriger</span>
+                                @endif
+                                <small>Remis {{ $submission->created_at?->diffForHumans() }}</small>
+                            </div>
+                            <a class="{{ $submission->correction ? 'secondary_button' : 'primary_button' }}" href="{{ route('Professeur.evaluations') }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ $submission->correction ? 'Voir' : 'Noter & Commenter' }}</a>
+                        </article>
+                    @empty
+                        <p style="padding:1rem;color:#64748b;">Aucun rendu pour le moment.</p>
+                    @endforelse
                 </div>
-                <a class="panel_footer-link" href="{{ route('Professeur.evaluations') }}">Ouvrir l'atelier de correction global (11 restants) <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+                <a class="panel_footer-link" href="{{ route('Professeur.evaluations') }}">Ouvrir l'atelier de correction global ({{ $totalPending }} restants) <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
             </section>
 
             <section class="dashboard_panel schedule_panel" aria-labelledby="schedule-title">
@@ -256,24 +164,20 @@
                     <a class="secondary_button" href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Ajouter support</a>
                 </div>
                 <div class="resource_list">
-                    <article class="resource_item">
-                        <span class="resource_icon resource_icon-pdf"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i></span>
-                        <div class="resource_content">
-                            <div class="resource_meta"><span class="panel_badge">PDF · 4.2 Mo</span><span><i class="fa-solid fa-download" aria-hidden="true"></i> 28 télécharg.</span></div>
-                            <h3>Guide des procédures de sécurité cabine</h3>
-                            <p>Distribué au groupe PNC · Procédures d'urgence</p>
-                            <div class="resource_actions"><a href="{{ route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-eye" aria-hidden="true"></i> Consulter</a></div>
-                        </div>
-                    </article>
-                    <article class="resource_item">
-                        <span class="resource_icon resource_icon-video"><i class="fa-regular fa-circle-play" aria-hidden="true"></i></span>
-                        <div class="resource_content">
-                            <div class="resource_meta"><span class="panel_badge">Replay · 45 min</span><span><i class="fa-regular fa-eye" aria-hidden="true"></i> 19 vues</span></div>
-                            <h3>Replay : annonce de sécurité et démonstration</h3>
-                            <p>Formation PNC · Séquence de consignes passagers</p>
-                            <div class="resource_actions"><a href="{{ route('Professeur.visioconference') }}"><i class="fa-solid fa-play" aria-hidden="true"></i> Visionner</a></div>
-                        </div>
-                    </article>
+                    @forelse ($recentCourses as $course)
+                        @php($resourceUrl = $course->FichierCours ? Storage::disk('public')->url($course->FichierCours) : $course->UrlCours)
+                        <article class="resource_item">
+                            <span class="resource_icon {{ $course->TypeCours === 'pdf' ? 'resource_icon-pdf' : 'resource_icon-video' }}"><i class="{{ $course->TypeCours === 'pdf' ? 'fa-regular fa-file-pdf' : 'fa-regular fa-circle-play' }}" aria-hidden="true"></i></span>
+                            <div class="resource_content">
+                                <div class="resource_meta"><span class="panel_badge">{{ $course->TypeCours === 'pdf' ? 'PDF' : 'Vidéo' }}</span></div>
+                                <h3>{{ $course->TitreCours }}</h3>
+                                <p>{{ Str::limit($course->DescCours ?? '', 80) }}</p>
+                                <div class="resource_actions"><a href="{{ $resourceUrl ?? route('Professeur.cours-et-ressources') }}"><i class="fa-regular fa-eye" aria-hidden="true"></i> Consulter</a></div>
+                            </div>
+                        </article>
+                    @empty
+                        <p style="padding:1rem;color:#64748b;">Aucun support pour le moment.</p>
+                    @endforelse
                 </div>
             </section>
         </div>
