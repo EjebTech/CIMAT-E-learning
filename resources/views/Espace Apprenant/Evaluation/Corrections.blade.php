@@ -1,81 +1,45 @@
 @extends('template-student')
-@section('content-student')
-    <main>
-        <div class="top">
-            <div class="titre_et_desc">
-                <h2>Liste des corrections d'exercices</h2>
-                <p>Accédez aux corrigés associés aux exercices de vos formations.</p>
-            </div>
-            <div class="recherche_filtre">
-                <div class="barre_recherche">
-                    <i class="fa-solid fa-search"></i><input type="text" name="search" placeholder="Rechercher une correction...">
-                </div>
-                <div class="Filtre">
-                    <label for="">Filtre :</label>
-                    <select name="filtre">
-                        <option value="" selected>Toutes les formations</option>
-                        <option value="">ANGLAIS DE SPÉCIALITÉ VOYAGE ET TOURISME</option>
-                        <option value="">FRET AÉRIEN</option>
-                    </select>
-                </div>
-            </div>
+@section('content')
+<div class="contenu_dashboard">
+    <header class="top dashboard">
+        <div class="title-section">
+            <h3>Corrections</h3>
         </div>
-        <div class="liste liste_evaluation">
-            <table>
-                <thead>
-                    <tr>
-                        <th>N°</th>
-                        <th>FORMATION</th>
-                        <th>COURS</th>
-                        <th>TITRE DE LA CORRECTION</th>
-                        <th>EXERCICE ASSOCIÉ</th>
-                        <th>ACTION</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>1</td>
-                        <td>ANGLAIS DE SPÉCIALITÉ VOYAGE ET TOURISME</td>
-                        <td>PHRASÉOLOGIE STANDARDISÉE DE L'AVIATION</td>
-                        <td>Correction type & Transcription des annonces micro</td>
-                        <td>Mise en situation : Annonces micro en aérogare</td>
-                        <td class="contenu_cours"><a href="#"><i class="fa-solid fa-eye"></i> Voir la correction</a></td>
-                    </tr>
-                    <tr>
-                        <td>2</td>
-                        <td>FRET AÉRIEN</td>
-                        <td>TRAITEMENT ET DOCUMENTATION DES MARCHANDISES</td>
-                        <td>Corrigé détaillé et modèle d'encodage LTA IATA</td>
-                        <td>Établissement d'une Lettre de Transport Aérien (LTA)</td>
-                        <td class="contenu_cours"><a href="#"><i class="fa-solid fa-eye"></i> Voir la correction</a></td>
-                    </tr>
-                    <tr>
-                        <td>3</td>
-                        <td>FRET AÉRIEN</td>
-                        <td>CALCUL TARIFAIRE DU FRET</td>
-                        <td>Barème de correction & Formules de calcul du poids volumétrique</td>
-                        <td>Détermination du poids taxable et calcul de devis</td>
-                        <td class="contenu_cours"><a href="#"><i class="fa-solid fa-eye"></i> Voir la correction</a></td>
-                    </tr>
-                    <tr>
-                        <td>4</td>
-                        <td>ANGLAIS DE SPÉCIALITÉ VOYAGE ET TOURISME</td>
-                        <td>ANGLAIS DE L'ACCUEIL ET DU SERVICE CLIENT</td>
-                        <td>Guide de réponse type et lexique de résolution de litiges</td>
-                        <td>Gestion de réclamations passagers au comptoir</td>
-                        <td class="contenu_cours"><a href="#"><i class="fa-solid fa-eye"></i> Voir la correction</a></td>
-                    </tr>
-                </tbody>
-            </table>
+        <div class="nav">
+            @include('partials.student-pill')
+        </div>
+    </header>
 
-            <!-- Pagination alignée en bas à droite -->
-            <div class="pagination">
-                <div class="pages_links">
-                    <a href="#" class="btn_page"><i class="fa-solid fa-angle-left"></i> Précédent</a>
-                    <a href="#" class="btn_page active">1</a>
-                    <a href="#" class="btn_page">Suivant <i class="fa-solid fa-angle-right"></i></a>
-                </div>
+    <div class="homework_container">
+        <div class="section_header">
+            <div class="section_header_text">
+                <h1>Mes corrections</h1>
+                <p>Notes et commentaires de vos formateurs sur les travaux que vous avez rendus.</p>
             </div>
         </div>
-    </main>
+
+        <div class="homework_list">
+            @forelse ($corrected as $rendu)
+                <div class="homework_item" data-category="{{ $rendu->evaluation->cours?->module?->NomMod }}">
+                    <div class="hw_info_section">
+                        <div class="hw_badges">
+                            <span class="category_tag">{{ $rendu->evaluation->cours?->module?->NomMod }}</span>
+                            <span class="deadline_badge normal"><i class="fa-solid fa-circle-check"></i> Note : {{ rtrim(rtrim(number_format((float) $rendu->correction->Note, 2, ',', ''), '0'), ',') }} / {{ rtrim(rtrim(number_format((float) $rendu->evaluation->NoteMaxEval, 2, ',', ''), '0'), ',') }}</span>
+                        </div>
+                        <h4 class="hw_title">{{ $rendu->evaluation->TitreEval }}</h4>
+                        <p>{{ $rendu->correction->Commentaire ?: 'Aucun commentaire.' }}</p>
+                        <small>Corrigé par {{ $rendu->evaluation->professeur?->nom_complet }}</small>
+                    </div>
+                    <div class="hw_actions">
+                        <a class="btn_action btn_pdf" href="{{ Storage::disk('public')->url($rendu->FichierRendu) }}" target="_blank" rel="noopener">
+                            <i class="fa-solid fa-eye"></i> Mon rendu
+                        </a>
+                    </div>
+                </div>
+            @empty
+                <p style="padding: 24px; color: var(--color-text-muted);">Aucun de vos travaux n'a encore été corrigé.</p>
+            @endforelse
+        </div>
+    </div>
+</div>
 @endsection

@@ -15,15 +15,7 @@
                         <span class="badge">3</span>
                     </a>
                 </div>
-                <div class="profile_student">
-                    <div class="image">
-                        <img src="/Elements/images/OIP-2658464322.jpg" alt="Photo de profil">
-                    </div>
-                    <div class="name">
-                        <p>Edmond Barou</p>
-                        <p>PNC - 2e Année</p>
-                    </div>
-                </div>
+                @include('partials.student-pill')
             </div>
         </header>
 
@@ -36,21 +28,17 @@
             </div>
         </header>
 
-        <form class="student_profile_form" method="POST" action="{{ route('Etudiant.profil.modifier') }}" enctype="multipart/form-data">
+        <form class="student_profile_form" method="POST" action="{{ route('Etudiant.profil.modifier') }}">
             @csrf
             @method('PUT')
 
             <section class="student_profile_card student_profile_identity">
-                <div class="student_profile_avatar">
-                    <img id="profilePhotoPreview" src="/Elements/images/OIP-2658464322.jpg" alt="Photo de profil">
+                <div class="student_profile_avatar" style="display:flex;align-items:center;justify-content:center;background:var(--color-primary);color:#fff;font-size:2rem;font-weight:700;">
+                    {{ mb_strtoupper(mb_substr($etudiant->PrenomEtud, 0, 1).mb_substr($etudiant->NomEtud, 0, 1)) }}
                 </div>
                 <div class="student_profile_identity_text">
-                    <h2>Edmond Barou</h2>
-                    <p>Apprenant</p>
-                    <label for="photo" class="student_profile_photo_button">
-                        <i class="fa-solid fa-camera"></i> Modifier la photo
-                    </label>
-                    <input class="student_profile_file_input" type="file" id="photo" name="photo" accept="image/*">
+                    <h2>{{ $etudiant->PrenomEtud }} {{ $etudiant->NomEtud }}</h2>
+                    <p>Apprenant — {{ $etudiant->groupes->pluck('NomGroupe')->join(', ') ?: 'Aucun groupe' }}</p>
                 </div>
             </section>
 
@@ -60,26 +48,34 @@
                     <p>Vos informations utilisées sur la plateforme.</p>
                 </div>
 
+                @if ($errors->any())
+                    <ul style="color:#b42318;margin:0 0 12px 18px;">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+
                 <div class="student_profile_fields">
                     <div class="student_profile_field">
-                        <label for="first_name">Prénom</label>
-                        <input id="first_name" name="first_name" type="text" value="Edmond">
+                        <label for="PrenomEtud">Prénom</label>
+                        <input id="PrenomEtud" name="PrenomEtud" type="text" value="{{ old('PrenomEtud', $etudiant->PrenomEtud) }}" required>
                     </div>
                     <div class="student_profile_field">
-                        <label for="last_name">Nom</label>
-                        <input id="last_name" name="last_name" type="text" value="Barou">
+                        <label for="NomEtud">Nom</label>
+                        <input id="NomEtud" name="NomEtud" type="text" value="{{ old('NomEtud', $etudiant->NomEtud) }}" required>
                     </div>
                     <div class="student_profile_field">
-                        <label for="email">Adresse e-mail</label>
-                        <input id="email" name="email" type="email" value="edmond.barou@example.com">
+                        <label for="EmailEtud">Adresse e-mail</label>
+                        <input id="EmailEtud" name="EmailEtud" type="email" value="{{ old('EmailEtud', $etudiant->EmailEtud) }}" required>
                     </div>
-                     <div class="student_profile_field">
-                        <label for="phone">Téléphone</label>
-                        <input id="phone" name="phone" type="tel" value="" placeholder="+225 000000000">
+                    <div class="student_profile_field">
+                        <label for="TelEtud">Téléphone</label>
+                        <input id="TelEtud" name="TelEtud" type="tel" value="{{ old('TelEtud', $etudiant->TelEtud) }}" placeholder="+225 000000000">
                     </div>
-                     <div class="student_profile_field">
-                        <label for="phone">Mot de passe</label>
-                        <input id="phone" name="phone" type="password" value="" placeholder="XX XX XX XX.">
+                    <div class="student_profile_field">
+                        <label for="MdpEtud">Nouveau mot de passe</label>
+                        <input id="MdpEtud" name="MdpEtud" type="password" minlength="6" autocomplete="new-password" placeholder="Laisser vide pour ne pas changer">
                     </div>
                 </div>
 

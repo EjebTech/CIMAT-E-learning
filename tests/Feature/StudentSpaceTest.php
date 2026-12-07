@@ -1,0 +1,285 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Correction;
+use App\Models\Cours;
+use App\Models\Etudiant;
+use App\Models\Evaluation;
+use App\Models\Formation;
+use App\Models\Groupe;
+use App\Models\Module;
+use App\Models\Professeur;
+use App\Models\Rendu;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class StudentSpaceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Groupe $group;
+
+    private Groupe $otherGroup;
+
+    private Professeur $teacher;
+
+    private Etudiant $student;
+
+    private Evaluation $evaluation;
+
+    private Evaluation $otherGroupEvaluation;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+
+        $formation = Formation::create(['NomForm' => 'PNC']);
+        $this->group = Groupe::create(['NomGroupe' => 'PNC 1', 'IdForm' => $formation->IdForm]);
+        $this->otherGroup = Groupe::create(['NomGroupe' => 'Fret', 'IdForm' => $formation->IdForm]);
+        $module = Module::create(['NomMod' => 'Anglais']);
+
+        $this->teacher = Professeur::create([
+            'NomProf' => 'Diallo',
+            'PrenomProf' => 'Awa',
+            'EmailProf' => 'awa@example.com',
+            'MdpProf' => 'secret',
+            'IdMod' => $module->IdMod,
+        ]);
+        $this->teacher->groupes()->attach($this->group->IdGroupe);
+
+        $course = Cours::create([
+            'TitreCours' => 'Cours visible',
+            'TypeCours' => 'pdf',
+            'IdMod' => $module->IdMod,
+            'MatProf' => $this->teacher->MatProf,
+        ]);
+
+        $this->evaluation = $this->createEvaluation($course, 'Devoir du groupe', $this->group);
+        $this->otherGroupEvaluation = $this->createEvaluation($course, 'Devoir autre groupe', $this->otherGroup);
+        $this->student = $this->createStudent('jean@example.com', $this->group);
+    }
+
+    public function test_dashboard_shows_the_student_name_and_pending_homework(): void
+    {
+        $this->get($this->url())
+            ->assertOk()
+            ->assertSee('Jean Dupont')
+            ->assertSee('Devoir du groupe');
+    }
+
+    public function test_courses_page_lists_courses_of_teachers_managing_the_student_group(): void
+    {
+        $this->get($this->url('/Programs&Courses'))
+            ->assertOk()
+            ->assertSee('Cours visible');
+
+        $outsider = $this->createStudent('autre@example.com', $this->otherGroup);
+
+        $this->get($this->url('/Programs&Courses', $outsider))
+            ->assertOk()
+            ->assertDontSee('Cours visible');
+    }
+
+    public function test_homework_page_only_lists_evaluations_of_the_student_group(): void
+    {
+        $this->get($this->url('/Homework&Corrections'))
+            ->assertOk()
+            ->assertSee('Devoir du groupe')
+            ->assertDontSee('Devoir autre groupe');
+    }
+
+    public function test_student_can_submit_a_file_for_an_evaluation_of_their_group(): void
+    {
+        $this->post($this->submissionUrl($this->evaluation), [
+            'FichierRendu' => UploadedFile::fake()->create('travail.pdf', 100, 'application/pdf'),
+        ])->assertRedirect($this->url('/Homework&Corrections'))
+            ->assertSessionHas('success');
+
+        $rendu = Rendu::firstOrFail();
+        $this->assertSame($this->student->MatEtud, $rendu->MatEtud);
+        Storage::disk('public')->assertExists($rendu->FichierRendu);
+    }
+
+    public function test_student_cannot_submit_for_an_evaluation_of_another_group(): void
+    {
+        $this->post($this->submissionUrl($this->otherGroupEvaluation), [
+            'FichierRendu' => UploadedFile::fake()->create('travail.pdf', 100, 'application/pdf'),
+        ])->assertNotFound();
+
+        $this->assertSame(0, Rendu::count());
+    }
+
+    public function test_submission_larger_than_five_megabytes_is_rejected(): void
+    {
+        $this->post($this->submissionUrl($this->evaluation), [
+            'FichierRendu' => UploadedFile::fake()->create('gros.pdf', 6000, 'application/pdf'),
+        ])->assertSessionHasErrors('FichierRendu');
+
+        $this->assertSame(0, Rendu::count());
+    }
+
+    public function test_submission_requires_a_file(): void
+    {
+        $this->post($this->submissionUrl($this->evaluation), [])->assertSessionHasErrors('FichierRendu');
+    }
+
+    public function test_second_submission_for_the_same_evaluation_is_refused(): void
+    {
+        $this->createSubmission();
+
+        $this->post($this->submissionUrl($this->evaluation), [
+            'FichierRendu' => UploadedFile::fake()->create('encore.pdf', 100, 'application/pdf'),
+        ])->assertSessionHas('error');
+
+        $this->assertSame(1, Rendu::count());
+    }
+
+    public function test_student_can_replace_an_uncorrected_submission(): void
+    {
+        $rendu = $this->createSubmission();
+
+        $this->put($this->url("/Submissions/{$rendu->CodeRendu}"), [
+            'FichierRendu' => UploadedFile::fake()->create('nouveau.pdf', 100, 'application/pdf'),
+        ])->assertSessionHas('success');
+
+        $rendu->refresh();
+        $this->assertNotSame('rendus/ancien.pdf', $rendu->FichierRendu);
+        Storage::disk('public')->assertExists($rendu->FichierRendu);
+        Storage::disk('public')->assertMissing('rendus/ancien.pdf');
+    }
+
+    public function test_student_cannot_modify_or_delete_a_corrected_submission(): void
+    {
+        $rendu = $this->createSubmission();
+        Correction::create(['Note' => 15, 'Commentaire' => 'Bien', 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->teacher->MatProf]);
+
+        $this->put($this->url("/Submissions/{$rendu->CodeRendu}"), [
+            'FichierRendu' => UploadedFile::fake()->create('nouveau.pdf', 100, 'application/pdf'),
+        ])->assertSessionHas('error');
+
+        $this->delete($this->url("/Submissions/{$rendu->CodeRendu}"))->assertSessionHas('error');
+
+        $this->assertSame('rendus/ancien.pdf', $rendu->fresh()->FichierRendu);
+    }
+
+    public function test_student_can_delete_an_uncorrected_submission(): void
+    {
+        $rendu = $this->createSubmission();
+
+        $this->delete($this->url("/Submissions/{$rendu->CodeRendu}"))->assertSessionHas('success');
+
+        $this->assertModelMissing($rendu);
+        Storage::disk('public')->assertMissing('rendus/ancien.pdf');
+    }
+
+    public function test_student_cannot_touch_the_submission_of_another_student(): void
+    {
+        $rendu = $this->createSubmission();
+        $other = $this->createStudent('autre@example.com', $this->group);
+
+        $this->delete($this->url("/Submissions/{$rendu->CodeRendu}", $other))->assertNotFound();
+        $this->assertModelExists($rendu);
+    }
+
+    public function test_corrections_and_results_pages_show_grades_and_average(): void
+    {
+        $rendu = $this->createSubmission();
+        Correction::create(['Note' => 15, 'Commentaire' => 'Très bien rédigé', 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->teacher->MatProf]);
+
+        $this->get($this->url('/Corrections'))
+            ->assertOk()
+            ->assertSee('Très bien rédigé');
+
+        $this->get($this->url('/Results'))
+            ->assertOk()
+            ->assertSee('Devoir du groupe')
+            ->assertSee('15,0 / 20');
+    }
+
+    public function test_student_can_update_profile_and_password(): void
+    {
+        $this->put($this->url('/Profile'), [
+            'PrenomEtud' => 'Jeanne',
+            'NomEtud' => 'Martin',
+            'EmailEtud' => 'jeanne@example.com',
+            'TelEtud' => '0102030405',
+            'MdpEtud' => 'nouveaumdp',
+        ])->assertSessionHas('success');
+
+        $this->student->refresh();
+        $this->assertSame('Jeanne', $this->student->PrenomEtud);
+        $this->assertTrue(Hash::check('nouveaumdp', $this->student->MdpEtud));
+    }
+
+    public function test_profile_update_keeps_password_when_left_empty_and_rejects_taken_email(): void
+    {
+        $this->createStudent('pris@example.com', $this->group);
+        $before = $this->student->MdpEtud;
+
+        $this->put($this->url('/Profile'), [
+            'PrenomEtud' => 'Jean',
+            'NomEtud' => 'Dupont',
+            'EmailEtud' => 'pris@example.com',
+        ])->assertSessionHasErrors('EmailEtud');
+
+        $this->put($this->url('/Profile'), [
+            'PrenomEtud' => 'Jean',
+            'NomEtud' => 'Dupont',
+            'EmailEtud' => 'jean@example.com',
+        ])->assertSessionHas('success');
+
+        $this->assertSame($before, $this->student->fresh()->MdpEtud);
+    }
+
+    private function url(string $path = '', ?Etudiant $student = null): string
+    {
+        return '/Student/'.($student ?? $this->student)->MatEtud.$path;
+    }
+
+    private function submissionUrl(Evaluation $evaluation): string
+    {
+        return $this->url("/Homework/{$evaluation->CodeEval}/Submission");
+    }
+
+    private function createEvaluation(Cours $course, string $title, Groupe $group): Evaluation
+    {
+        return Evaluation::create([
+            'TitreEval' => $title,
+            'TypeEval' => 'devoir',
+            'NoteMaxEval' => 20,
+            'IdCours' => $course->IdCours,
+            'MatProf' => $this->teacher->MatProf,
+            'IdGroupe' => $group->IdGroupe,
+        ]);
+    }
+
+    private function createStudent(string $email, Groupe $group): Etudiant
+    {
+        $student = Etudiant::create([
+            'NomEtud' => 'Dupont',
+            'PrenomEtud' => 'Jean',
+            'EmailEtud' => $email,
+            'MdpEtud' => 'secret',
+        ]);
+        $student->groupes()->attach($group->IdGroupe, ['DateDebut' => now()->toDateString()]);
+
+        return $student;
+    }
+
+    private function createSubmission(): Rendu
+    {
+        Storage::disk('public')->put('rendus/ancien.pdf', 'contenu');
+
+        return Rendu::create([
+            'FichierRendu' => 'rendus/ancien.pdf',
+            'MatEtud' => $this->student->MatEtud,
+            'CodeEval' => $this->evaluation->CodeEval,
+        ]);
+    }
+}

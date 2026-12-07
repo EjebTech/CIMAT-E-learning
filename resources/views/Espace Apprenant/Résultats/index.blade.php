@@ -19,36 +19,19 @@
                     <span class="badge">3</span>
                 </a>
             </div>
-            <div class="profile_student">
-                <div class="image">
-                    <img src="/Elements/images/OIP-2658464322.jpg" alt="Photo de profil">
-                </div>
-                <div class="name">
-                    <p>Edmond Barou</p>
-                    <p>PNC - 2e Année</p>
-                </div>
-            </div>
+            @include('partials.student-pill')
         </div>
     </header>
 
     <main class="results_content">
         <section class="section_header results_banner">
             <div class="section_header_text">
-                <h1>Résultats Académiques PNC</h1>
+                <h1>Résultats Académiques</h1>
                 <p>Consultez vos notes, suivez votre progression et analysez vos performances par matière tout au long de la session.</p>
             </div>
             <div class="badge_pnc">
-                <i class="fa-solid fa-plane-departure"></i> Académie PNC
+                <i class="fa-solid fa-plane-departure"></i> {{ $etudiant->groupes->pluck('NomGroupe')->join(', ') }}
             </div>
-        </section>
-
-        <section class="results_heading">
-
-            <button class="results_period" type="button">
-                <i class="fa-solid fa-calendar-days"></i>
-                Session en cours
-                <i class="fa-solid fa-chevron-down"></i>
-            </button>
         </section>
 
         <section class="results_stats" aria-label="Synthèse des résultats">
@@ -56,32 +39,32 @@
                 <div class="icon"><i class="fa-solid fa-star"></i></div>
                 <div class="info_stat">
                     <p>Moyenne générale</p>
-                    <p class="stat_num">16,2 / 20</p>
-                    <p class="stat_period"><i class="fa-solid fa-arrow-trend-up"></i> +1,4 pts cette session</p>
+                    <p class="stat_num">{{ $average !== null ? number_format($average, 1, ',', '').' / 20' : '—' }}</p>
+                    <p class="stat_period neutral">Travaux corrigés</p>
                 </div>
             </article>
             <article class="stat result_stat_card">
                 <div class="icon"><i class="fa-solid fa-award"></i></div>
                 <div class="info_stat">
                     <p>Meilleure note</p>
-                    <p class="stat_num">18,5 / 20</p>
-                    <p class="stat_period neutral">Sûreté aérienne</p>
+                    <p class="stat_num">{{ $best ? number_format((float) $best->correction->Note, 1, ',', '').' / '.rtrim(rtrim(number_format((float) $best->evaluation->NoteMaxEval, 2, ',', ''), '0'), ',') : '—' }}</p>
+                    <p class="stat_period neutral">{{ $best?->evaluation->TitreEval }}</p>
                 </div>
             </article>
             <article class="stat result_stat_card">
                 <div class="icon"><i class="fa-solid fa-list-check"></i></div>
                 <div class="info_stat">
                     <p>Évaluations</p>
-                    <p class="stat_num">8</p>
-                    <p class="stat_period neutral">6 devoirs • 2 exercices</p>
+                    <p class="stat_num">{{ $corrected->count() }}</p>
+                    <p class="stat_period neutral">{{ $totalHomeworks }} devoirs • {{ $totalExercises }} exercices</p>
                 </div>
             </article>
             <article class="stat result_stat_card">
                 <div class="icon"><i class="fa-solid fa-ranking-star"></i></div>
                 <div class="info_stat">
                     <p>Classement</p>
-                    <p class="stat_num">4<sup>e</sup></p>
-                    <p class="stat_period neutral">Sur 28 apprenants</p>
+                    <p class="stat_num">{{ $rank ?? '—' }}@if ($rank)<sup>{{ $rank === 1 ? 'er' : 'e' }}</sup>@endif</p>
+                    <p class="stat_period neutral">Sur {{ $classSize }} apprenants</p>
                 </div>
             </article>
         </section>
@@ -91,118 +74,66 @@
                 <div class="results_panel_header">
                     <div>
                         <h2>Notes obtenues</h2>
-                        <p>Dernières évaluations corrigées</p>
+                        <p>Évaluations corrigées</p>
                     </div>
-                    <button class="results_filter" type="button"><i class="fa-solid fa-sliders"></i> Filtrer</button>
                 </div>
 
                 <div class="grade_list">
-                    <div class="grade_item">
-                        <div class="grade_status excellent"><i class="fa-solid fa-check"></i></div>
-                        <div class="grade_info">
-                            <div><h3>Rapport d'analyse d'évacuation A320</h3><span class="grade_type devoir">Devoir</span></div>
-                            <p>Sécurité & urgence • Remis le 28 octobre</p>
+                    @forelse ($corrected as $rendu)
+                        @php
+                            $max = (float) $rendu->evaluation->NoteMaxEval;
+                            $ratio = $max > 0 ? (float) $rendu->correction->Note / $max : 0;
+                            $level = $ratio >= 0.8 ? 'excellent' : ($ratio >= 0.6 ? 'good' : 'average');
+                            $isExercise = mb_strtolower($rendu->evaluation->TypeEval) === 'exercice';
+                        @endphp
+                        <div class="grade_item">
+                            <div class="grade_status {{ $level }}"><i class="fa-solid {{ $level === 'average' ? 'fa-minus' : 'fa-check' }}"></i></div>
+                            <div class="grade_info">
+                                <div><h3>{{ $rendu->evaluation->TitreEval }}</h3><span class="grade_type {{ $isExercise ? 'exercice' : 'devoir' }}">{{ $isExercise ? 'Exercice' : 'Devoir' }}</span></div>
+                                <p>{{ $rendu->evaluation->cours?->module?->NomMod }} • Remis le {{ $rendu->created_at?->format('d/m/Y') }}</p>
+                            </div>
+                            <div class="grade_score {{ $level }}"><strong>{{ number_format((float) $rendu->correction->Note, 1, ',', '') }}</strong><span>/{{ rtrim(rtrim(number_format($max, 2, ',', ''), '0'), ',') }}</span></div>
                         </div>
-                        <div class="grade_score excellent"><strong>18,5</strong><span>/20</span></div>
-                    </div>
-                    <div class="grade_item">
-                        <div class="grade_status good"><i class="fa-solid fa-check"></i></div>
-                        <div class="grade_info">
-                            <div><h3>Cas clinique : utilisation du DAE</h3><span class="grade_type exercice">Exercice</span></div>
-                            <p>Secourisme aéronautique • Remis le 24 octobre</p>
-                        </div>
-                        <div class="grade_score good"><strong>16,0</strong><span>/20</span></div>
-                    </div>
-                    <div class="grade_item">
-                        <div class="grade_status excellent"><i class="fa-solid fa-check"></i></div>
-                        <div class="grade_info">
-                            <div><h3>Annonces de sécurité en anglais</h3><span class="grade_type devoir">Devoir</span></div>
-                            <p>Anglais technique • Remis le 20 octobre</p>
-                        </div>
-                        <div class="grade_score excellent"><strong>17,5</strong><span>/20</span></div>
-                    </div>
-                    <div class="grade_item">
-                        <div class="grade_status average"><i class="fa-solid fa-minus"></i></div>
-                        <div class="grade_info">
-                            <div><h3>QCM facteurs humains en équipage</h3><span class="grade_type exercice">Exercice</span></div>
-                            <p>CRM & facteurs humains • Remis le 16 octobre</p>
-                        </div>
-                        <div class="grade_score average"><strong>13,5</strong><span>/20</span></div>
-                    </div>
-                    <div class="grade_item">
-                        <div class="grade_status good"><i class="fa-solid fa-check"></i></div>
-                        <div class="grade_info">
-                            <div><h3>Étude de cas protocole VIP</h3><span class="grade_type devoir">Devoir</span></div>
-                            <p>Service à bord • Remis le 11 octobre</p>
-                        </div>
-                        <div class="grade_score good"><strong>15,5</strong><span>/20</span></div>
-                    </div>
+                    @empty
+                        <p style="padding: 16px; color: var(--color-text-muted);">Aucun travail corrigé pour le moment.</p>
+                    @endforelse
                 </div>
             </article>
 
             <div class="results_side">
                 <article class="results_panel subject_panel">
                     <div class="results_panel_header">
-                        <div><h2>Moyennes par matière</h2><p>Sur la session actuelle</p></div>
+                        <div><h2>Moyennes par matière</h2><p>Sur 20</p></div>
                     </div>
                     <div class="subject_grades">
-                        <div class="subject_grade">
-                            <div><span>Sécurité & urgence</span><strong>17,8</strong></div>
-                            <div class="subject_bar"><span style="width: 89%"></span></div>
-                        </div>
-                        <div class="subject_grade">
-                            <div><span>Anglais technique</span><strong>16,9</strong></div>
-                            <div class="subject_bar"><span style="width: 84.5%"></span></div>
-                        </div>
-                        <div class="subject_grade">
-                            <div><span>Service à bord</span><strong>15,5</strong></div>
-                            <div class="subject_bar"><span style="width: 77.5%"></span></div>
-                        </div>
-                        <div class="subject_grade">
-                            <div><span>CRM & facteurs humains</span><strong>13,5</strong></div>
-                            <div class="subject_bar"><span style="width: 67.5%"></span></div>
-                        </div>
+                        @forelse ($averageByModule as $moduleName => $moduleAverage)
+                            <div class="subject_grade">
+                                <div><span>{{ $moduleName }}</span><strong>{{ number_format($moduleAverage, 1, ',', '') }}</strong></div>
+                                <div class="subject_bar"><span style="width: {{ round($moduleAverage / 20 * 100, 1) }}%"></span></div>
+                            </div>
+                        @empty
+                            <p style="color: var(--color-text-muted);">Aucune moyenne disponible.</p>
+                        @endforelse
                     </div>
                 </article>
 
                 <article class="results_panel progression_panel">
                     <div class="results_panel_header">
-                        <div><h2>Progression</h2><p>5 dernières évaluations</p></div>
+                        <div><h2>Progression</h2><p>Depuis votre première note</p></div>
                     </div>
                     <div class="progress_overview">
                         <div class="progress_score">
-                            <strong>16,2</strong>
+                            <strong>{{ $average !== null ? number_format($average, 1, ',', '') : '—' }}</strong>
                             <span>/20</span>
                         </div>
-                        <div class="progress_gain">
-                            <i class="fa-solid fa-arrow-trend-up"></i>
-                            <strong>+1,4 point</strong>
-                            <span>depuis le début de la session</span>
-                        </div>
-                    </div>
-                    <div class="progress_goal">
-                        <div class="progress_goal_header">
-                            <span>Objectif de session</span>
-                            <strong>81%</strong>
-                        </div>
-                        <div class="progress_goal_track"><span></span></div>
-                    </div>
-                    <div class="progress_milestones" aria-label="Jalons de progression">
-                        <div class="progress_milestone reached">
-                            <span><i class="fa-solid fa-check"></i></span>
-                            <strong>Début</strong>
-                            <small>14,8</small>
-                        </div>
-                        <div class="progress_milestone current">
-                            <span><i class="fa-solid fa-chart-line"></i></span>
-                            <strong>Actuel</strong>
-                            <small>16,2</small>
-                        </div>
-                        <div class="progress_milestone">
-                            <span><i class="fa-solid fa-bullseye"></i></span>
-                            <strong>Objectif</strong>
-                            <small>17,0</small>
-                        </div>
+                        @if ($average !== null && $firstScore !== null)
+                            @php($gain = $average - $firstScore)
+                            <div class="progress_gain">
+                                <i class="fa-solid {{ $gain >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down' }}"></i>
+                                <strong>{{ $gain >= 0 ? '+' : '' }}{{ number_format($gain, 1, ',', '') }} point</strong>
+                                <span>par rapport à votre première note ({{ number_format($firstScore, 1, ',', '') }})</span>
+                            </div>
+                        @endif
                     </div>
                 </article>
             </div>

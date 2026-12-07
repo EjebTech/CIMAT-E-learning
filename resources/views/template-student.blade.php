@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>Espace Étudiant - CIMAT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('Elements/style_etudiant.css') }}">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -34,6 +37,10 @@
                     <span><i class="fa-solid fa-book-open"></i></span>
                     <h3>Devoirs et exercices</h3>
                 </a>
+                <a href="{{route('Etudiant.corrections')}}" class="link {{request()->routeIs('Etudiant.corrections') ? 'active' : ''}}">
+                    <span><i class="fa-solid fa-square-check"></i></span>
+                    <h3>Corrections</h3>
+                </a>
                 <a href="{{route('Etudiant.profil')}}" class="link {{request()->routeIs('Etudiant.profil') ? 'active' : ''}}">
                     <span><i class="fa-regular fa-circle-user"></i></span>
                     <h3>Profil</h3>
@@ -61,7 +68,8 @@
             </div>
         </nav>
         
-        @yield('content')
+        @include("partials.session-alerts")
+        @yield("content")
 
     </div>
 
@@ -71,5 +79,6 @@
     <script src="{{ asset('Elements/js/homework.js') }}"></script>
     <script src="{{ asset('Elements/js/videoconference.js') }}"></script>
     <script src="{{ asset('Elements/js/profile-preview.js') }}"></script>
+    <script src="{{ asset('Elements/js/file-size.js') }}"></script>
 </body>
 </html>

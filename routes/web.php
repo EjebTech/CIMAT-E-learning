@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
+use App\Http\Middleware\SetStudentContext;
 use App\Http\Middleware\SetTeacherContext;
 use Illuminate\Support\Facades\Route;
 
@@ -113,40 +114,41 @@ Route::prefix('Admin')->name('Administrateur.')->group(function () {
 
 //      **************Apprenant***********************//
 
-// Cours
-Route::prefix('Student')->name('Etudiant.')->group(function () {
-    Route::get('/', [StudentController::class, 'Dashboard'])->name('tableau-de-bord');
+// Sans authentification pour l'instant : l'étudiant est identifié par son matricule dans l'URL (ex. /Student/1).
+Route::prefix('Student/{etudiant}')
+    ->whereNumber('etudiant')
+    ->middleware(SetStudentContext::class)
+    ->name('Etudiant.')
+    ->group(function () {
+        Route::get('/', [StudentController::class, 'Dashboard'])->name('tableau-de-bord');
 
-    Route::get('/Insert', [StudentController::class, 'store']);
+        Route::get('/Programs&Courses', [StudentController::class, 'Courses'])->name('formations-et-cours');
 
-    Route::get('/Delete', [StudentController::class, 'delete']);
+        // Evaluation
+        Route::get('/Homework&Corrections', [StudentController::class, 'Homeworks'])->name('evaluations-et-corrections');
 
-    Route::get('/Programs&Courses', [StudentController::class, 'Courses'])->name('formations-et-cours');
+        Route::post('/Homework/{evaluation}/Submission', [StudentController::class, 'storeSubmission'])->name('rendus.creer');
 
-    Route::get('/Courses-file', [StudentController::class, 'CoursesFile'])->name('fichiers-cours');
+        Route::put('/Submissions/{rendu}', [StudentController::class, 'updateSubmission'])->name('rendus.modifier');
 
-    // Evaluation
-    Route::get('/Homework&Corrections', [StudentController::class, 'Homeworks'])->name('evaluations-et-corrections');
+        Route::delete('/Submissions/{rendu}', [StudentController::class, 'destroySubmission'])->name('rendus.supprimer');
 
-    Route::get('/Corrections', [StudentController::class, 'Corrections'])->name('corrections');
+        Route::get('/Corrections', [StudentController::class, 'Corrections'])->name('corrections');
 
-    // Formateur
-    Route::get('/List-Teachers', [StudentController::class, 'Teachers'])->name('professeurs');
+        // Visioconférence
+        Route::get('/Videoconference', [StudentController::class, 'Videoconference'])->name('visioconference');
 
-    // Visioconférence
-    Route::get('/Videoconference', [StudentController::class, 'Videoconference'])->name('visioconference');
+        // Résultats
+        Route::get('/Results', [StudentController::class, 'Results'])->name('resultats');
 
-    // Résultats
-    Route::get('/Results', [StudentController::class, 'Results'])->name('resultats');
+        // Annonces et événements
+        Route::get('/Announcements', [StudentController::class, 'Announcements'])->name('annonces');
 
-    // Annonces et événements
-    Route::get('/Announcements', [StudentController::class, 'Announcements'])->name('annonces');
+        // Profil
+        Route::get('/Profile', [StudentController::class, 'Profile'])->name('profil');
 
-    // Profil
-    Route::get('/Profile', [StudentController::class, 'Profile'])->name('profil');
-
-    Route::put('/Profile', [StudentController::class, 'UpdateProfile'])->name('profil.modifier');
-});
+        Route::put('/Profile', [StudentController::class, 'UpdateProfile'])->name('profil.modifier');
+    });
 
 //                                             **************Formateur***********************//
 

@@ -25,6 +25,13 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
 /* ==========================================
    SECTION AUTHENTIFICATION
    ========================================== */
@@ -3293,4 +3300,72 @@ body {
 
 .visio_container .visio_card_actions .btn_action {
     flex: 1;
+}
+
+
+/* Formulaire de soumission d'un rendu */
+.submission_modal {
+    max-width: 520px;
+    background: var(--color-bg-surface);
+    color: var(--color-text-main);
+}
+
+.submission_modal .modal_header {
+    padding: 20px 28px;
+}
+
+.submission_body {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.submission_title {
+    font-weight: 600;
+    font-size: 1.05rem;
+    line-height: 1.4;
+    color: var(--color-text-main);
+}
+
+.submission_dropzone {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+    border: 2px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-main);
+}
+
+.submission_dropzone label {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.submission_dropzone input[type="file"] {
+    width: 100%;
+    padding: 10px;
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+}
+
+.submission_dropzone .file_hint {
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.submission_modal .modal_footer {
+    padding: 18px 28px;
+    gap: 12px;
+    justify-content: flex-end;
+    background: var(--color-bg-main);
+    border-top: 1px solid var(--color-border);
+}
+
+.submission_modal .modal_footer .btn_action {
+    padding: 10px 20px;
 }

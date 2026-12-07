@@ -18,10 +18,7 @@
                     <span class="badge">3</span>
                 </a>
             </div>
-            <div class="profile_student">
-                <div class="image"><img src="/Elements/images/OIP-2658464322.jpg" alt="Photo de profil"></div>
-                <div class="name"><p>Edmond Barou</p><p>PNC - 2e Année</p></div>
-            </div>
+            @include('partials.student-pill')
         </div>
     </header>
 
