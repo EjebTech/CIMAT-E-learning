@@ -33,7 +33,8 @@ class TeacherController extends Controller
             ->latest()
             ->get();
 
-        $totalPending = $submissions->filter(fn (Rendu $submission) => $submission->correction === null)->count();
+        $totalPending = $submissions->filter(fn (Rendu $submission) => $submission->correction === null
+            && $professeur->peutModifierEvaluation($submission->evaluation))->count();
         $recentSubmissions = $submissions->take(4);
 
         $statsByGroup = $groupes->mapWithKeys(function ($groupe) use ($submissions) {
@@ -123,6 +124,7 @@ class TeacherController extends Controller
     public function updateEvaluation(FormEvaluationRequest $request, Professeur $professeur, Evaluation $evaluation): RedirectResponse
     {
         abort_unless($evaluation->MatProf === $professeur->MatProf, 404);
+        abort_unless($professeur->peutModifierEvaluation($evaluation), 403);
 
         $data = $this->withCorrectionFile($request, $request->validated());
         $previousFile = $evaluation->FichierEval;
@@ -149,6 +151,7 @@ class TeacherController extends Controller
     public function destroyEvaluation(Professeur $professeur, Evaluation $evaluation): RedirectResponse
     {
         abort_unless($evaluation->MatProf === $professeur->MatProf, 404);
+        abort_unless($professeur->peutModifierEvaluation($evaluation), 403);
 
         if ($evaluation->rendus()->exists()) {
             return to_route('Professeur.evaluations', $professeur)
@@ -170,6 +173,7 @@ class TeacherController extends Controller
     public function storeCorrection(FormCorrectionRequest $request, Professeur $professeur, Rendu $rendu): RedirectResponse
     {
         abort_unless($rendu->evaluation?->MatProf === $professeur->MatProf, 404);
+        abort_unless($professeur->peutModifierEvaluation($rendu->evaluation), 403);
 
         Correction::updateOrCreate(
             ['CodeRendu' => $rendu->CodeRendu],
@@ -209,6 +213,7 @@ class TeacherController extends Controller
     public function updateCourse(FormCoursRequest $request, Professeur $professeur, Cours $course): RedirectResponse
     {
         abort_unless($course->MatProf === $professeur->MatProf, 404);
+        abort_unless($professeur->peutModifierCours($course), 403);
 
         $data = $request->validated();
         $groupIds = Arr::pull($data, 'Groupes');
@@ -236,6 +241,7 @@ class TeacherController extends Controller
     public function destroyCourse(Professeur $professeur, Cours $course): RedirectResponse
     {
         abort_unless($course->MatProf === $professeur->MatProf, 404);
+        abort_unless($professeur->peutSupprimerCours($course), 403);
 
         if ($course->FichierCours && Storage::disk('public')->exists($course->FichierCours)) {
             Storage::disk('public')->delete($course->FichierCours);

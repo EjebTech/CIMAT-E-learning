@@ -48,6 +48,13 @@
                         <p style="color: #64748b; font-size: 0.84rem; margin-top: 6px;">
                             Effectif : {{ $group->etudiants_actuels_count }} étudiant(s)
                         </p>
+                        @if ($group->formation?->modules->isNotEmpty())
+                            <ul style="color: #64748b; font-size: 0.84rem; margin: 6px 0 0; padding-left: 18px;">
+                                @foreach ($group->formation->modules->sortBy('NomMod') as $module)
+                                    <li>{{ $module->NomMod }} : {{ $group->professeurs->firstWhere('pivot.IdMod', $module->IdMod)?->nom_complet ?? 'Non affecté' }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
                     </div>
                 </div>
                 <div class="content_card_footer" style="margin-top: 14px; flex-wrap: wrap;">

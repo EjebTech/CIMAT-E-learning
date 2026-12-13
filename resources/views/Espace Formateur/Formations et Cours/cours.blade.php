@@ -87,20 +87,26 @@
                                 @if ($resourceUrl)
                                     <a class="course_action_button" href="{{ $resourceUrl }}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-eye" aria-hidden="true"></i><span>Consulter</span></a>
                                 @endif
-                                <button type="button" class="course_action_button btn_edit_course" data-modal-open="editCourseModal"
-                                    data-id="{{ $course->IdCours }}"
-                                    data-title="{{ $course->TitreCours }}"
-                                    data-description="{{ $course->DescCours }}"
-                                    data-type="{{ $course->TypeCours }}"
-                                    data-module="{{ $course->IdMod }}"
-                                    data-url="{{ $course->UrlCours }}"
-                                    data-groups="{{ $course->groupes->pluck('IdGroupe')->implode(',') }}"
-                                    aria-label="Modifier {{ $course->TitreCours }}"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></button>
-                                <form action="{{ route('Professeur.cours-et-ressources.supprimer', ['course' => $course->IdCours]) }}" method="POST" onsubmit="return confirm('Supprimer ce cours définitivement ?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="course_delete_button" aria-label="Supprimer {{ $course->TitreCours }}"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
-                                </form>
+                                @if ($professeur->peutModifierCours($course))
+                                    <button type="button" class="course_action_button btn_edit_course" data-modal-open="editCourseModal"
+                                        data-id="{{ $course->IdCours }}"
+                                        data-title="{{ $course->TitreCours }}"
+                                        data-description="{{ $course->DescCours }}"
+                                        data-type="{{ $course->TypeCours }}"
+                                        data-module="{{ $course->IdMod }}"
+                                        data-url="{{ $course->UrlCours }}"
+                                        data-groups="{{ $course->groupes->pluck('IdGroupe')->implode(',') }}"
+                                        aria-label="Modifier {{ $course->TitreCours }}"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></button>
+                                @else
+                                    <span class="course_type_badge">Lecture seule</span>
+                                @endif
+                                @if ($professeur->peutSupprimerCours($course))
+                                    <form action="{{ route('Professeur.cours-et-ressources.supprimer', ['course' => $course->IdCours]) }}" method="POST" onsubmit="return confirm('Supprimer ce cours définitivement ?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="course_delete_button" aria-label="Supprimer {{ $course->TitreCours }}"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                                    </form>
+                                @endif
                             </div>
                         </article>
                     @empty

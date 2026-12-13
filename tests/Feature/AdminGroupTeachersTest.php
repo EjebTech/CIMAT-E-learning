@@ -9,6 +9,7 @@ use App\Models\Formation;
 use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
+use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -135,6 +136,138 @@ class AdminGroupTeachersTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertSame([$this->teacher->MatProf], $this->group->professeurs()->pluck('professeurs.MatProf')->all());
+    }
+
+    public function test_removing_a_teacher_leaves_the_module_unassigned_and_keeps_their_content(): void
+    {
+        $course = $this->createCourse('Cours conservé', $this->teacher);
+        $evaluation = $this->createEvaluation('Devoir conservé');
+        $before = [$course->fresh()->getAttributes(), $evaluation->fresh()->getAttributes()];
+        $student = $this->createStudent();
+
+        $this->get(route('Administrateur.professeurs-du-groupe', $this->group))
+            ->assertSee('Cours de ce professeur liés à ce groupe : 1')
+            ->assertSee('Ils seront conserv', false);
+        $response = $this->removeTeacher($this->safety);
+
+        $response->assertRedirect(route('Administrateur.professeurs-du-groupe', $this->group))
+            ->assertSessionHas('success');
+        $this->assertDatabaseCount('groupe_professeur', 0);
+        $this->assertSame($before, [$course->fresh()->getAttributes(), $evaluation->fresh()->getAttributes()]);
+        $this->assertDatabaseHas('cours_groupe', ['IdCours' => $course->IdCours, 'IdGroupe' => $this->group->IdGroupe]);
+        $this->get(route('Administrateur.professeurs-du-groupe', $this->group))->assertSeeInOrder(['Sécurité', 'Non affecté']);
+        $this->get(route('Administrateur.groupes'))->assertSee('Sécurité : Non affecté');
+        $this->get("/Student/{$student->MatEtud}/Programs&Courses")->assertSee('Cours conservé');
+        $this->get("/Student/{$student->MatEtud}/Homework&Corrections")->assertSee('Devoir conservé');
+    }
+
+    public function test_removal_is_refused_when_the_module_has_no_teacher(): void
+    {
+        $response = $this->removeTeacher($this->service);
+
+        $response->assertSessionHas('error', 'Aucun professeur n’est affecté au module Service dans ce groupe.');
+        $this->assertDatabaseCount('groupe_professeur', 1);
+        $this->assertDatabaseCount('groupe_professeur_historique', 0);
+    }
+
+    public function test_removed_teacher_no_longer_sees_the_group_and_reads_former_content_only(): void
+    {
+        $course = $this->createCourse('Cours conservé', $this->teacher);
+        $evaluation = $this->createEvaluation('Devoir conservé');
+        $this->removeTeacher($this->safety);
+        $space = "/Teacher/{$this->teacher->MatProf}";
+
+        $this->assertCount(0, $this->get("{$space}/Mes-groupes")->viewData('groupes'));
+        $evaluationsPage = $this->get("{$space}/Devoirs-et-evaluations");
+        $this->assertCount(0, $evaluationsPage->viewData('groupes'));
+        $evaluationsPage->assertSee('Devoir conservé')->assertSee('Lecture seule');
+        $coursesPage = $this->get("{$space}/Cours-et-ressources");
+        $this->assertCount(0, $coursesPage->viewData('groupes'));
+        $coursesPage->assertSee('Cours conservé')->assertSee('Lecture seule');
+
+        $this->delete("{$space}/Devoirs-et-evaluations/{$evaluation->CodeEval}")->assertForbidden();
+        $this->delete("{$space}/Cours-et-ressources/{$course->IdCours}")->assertForbidden();
+        $this->assertModelExists($evaluation);
+        $this->assertModelExists($course);
+    }
+
+    public function test_evaluation_is_refused_while_the_module_has_no_teacher(): void
+    {
+        $this->removeTeacher($this->safety);
+
+        $response = $this->post(route('Administrateur.creer-evaluation'), [
+            'TitreEval' => 'Devoir sans professeur',
+            'TypeEval' => 'devoir',
+            'IdMod' => $this->safety->IdMod,
+            'MatProf' => $this->teacher->MatProf,
+            'IdGroupe' => $this->group->IdGroupe,
+        ]);
+
+        $response->assertSessionHasErrors('IdMod');
+        $this->assertDatabaseCount('evaluations', 0);
+    }
+
+    public function test_removed_teacher_without_any_content_can_be_deleted(): void
+    {
+        $this->removeTeacher($this->safety);
+
+        $response = $this->delete(route('Administrateur.supprimer-professeur', $this->teacher));
+
+        $response->assertSessionHas('success');
+        $this->assertModelMissing($this->teacher);
+    }
+
+    public function test_removed_teacher_cannot_grade_the_submissions_of_the_former_group(): void
+    {
+        $submission = Rendu::create([
+            'FichierRendu' => 'rendus/copie.pdf',
+            'MatEtud' => $this->createStudent()->MatEtud,
+            'CodeEval' => $this->createEvaluation('Devoir rendu')->CodeEval,
+        ]);
+        $this->removeTeacher($this->safety);
+
+        $response = $this->post(
+            route('Professeur.corrections.enregistrer', [$this->teacher, $submission->CodeRendu]),
+            ['Note' => 15]
+        );
+
+        $response->assertForbidden();
+        $this->assertDatabaseCount('corrections', 0);
+    }
+
+    public function test_course_shared_with_a_former_group_cannot_be_deleted_and_stays_with_it_when_edited(): void
+    {
+        $current = Groupe::create(['NomGroupe' => 'PNC B', 'IdForm' => $this->group->IdForm]);
+        $current->professeurs()->attach($this->teacher->MatProf, ['IdMod' => $this->safety->IdMod]);
+        $course = $this->createCourse('Cours partagé', $this->teacher);
+        $this->removeTeacher($this->safety);
+        $url = "/Teacher/{$this->teacher->MatProf}/Cours-et-ressources/{$course->IdCours}";
+
+        $this->delete($url)->assertForbidden();
+        $this->put($url, ['TitreCours' => 'Cours mis à jour', 'TypeCours' => 'pdf', 'Groupes' => [$current->IdGroupe]])
+            ->assertSessionHas('success');
+
+        $this->assertSame('Cours mis à jour', $course->fresh()->TitreCours);
+        $this->assertEqualsCanonicalizing(
+            [$this->group->IdGroupe, $current->IdGroupe],
+            $course->groupes()->pluck('groupes.IdGroupe')->all()
+        );
+    }
+
+    private function removeTeacher(Module $module): mixed
+    {
+        return $this->delete(route('Administrateur.retirer-professeur-module', [$this->group, $module]));
+    }
+
+    private function createEvaluation(string $title): Evaluation
+    {
+        return Evaluation::create([
+            'TitreEval' => $title,
+            'TypeEval' => 'devoir',
+            'IdMod' => $this->safety->IdMod,
+            'MatProf' => $this->teacher->MatProf,
+            'IdGroupe' => $this->group->IdGroupe,
+        ]);
     }
 
     private function changeTeacher(Module $module, Professeur $teacher): mixed

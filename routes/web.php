@@ -88,7 +88,9 @@ Route::prefix('Admin')->name('Administrateur.')->group(function () {
 
     Route::post('/Groups/{group}/Teachers/{module}', [AdminController::class, 'changeModuleTeacher'])->name('changer-professeur-module');
 
-    Route::delete('/Groups/{group}/Teachers/{teacher}', [AdminController::class, 'removeGroupTeacher'])->name('retirer-professeur-du-groupe');
+    Route::delete('/Groups/{group}/Teachers/{module}', [AdminController::class, 'removeModuleTeacher'])->name('retirer-professeur-module');
+
+    Route::delete('/Groups/{group}/Unassigned-teachers/{teacher}', [AdminController::class, 'removeGroupTeacher'])->name('retirer-professeur-du-groupe');
 
     // Utilisateurs
 

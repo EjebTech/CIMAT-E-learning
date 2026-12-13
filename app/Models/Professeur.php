@@ -50,6 +50,27 @@ class Professeur extends Model
         return $this->hasMany(Evaluation::class, 'MatProf', 'MatProf');
     }
 
+    /**
+     * Un contenu lié à un groupe quitté reste consultable, sans pouvoir être modifié.
+     */
+    public function peutModifierEvaluation(Evaluation $evaluation): bool
+    {
+        return $evaluation->IdGroupe === null || $this->groupes->contains('IdGroupe', $evaluation->IdGroupe);
+    }
+
+    public function peutModifierCours(Cours $course): bool
+    {
+        return $course->groupes->isEmpty() || $course->groupes->intersect($this->groupes)->isNotEmpty();
+    }
+
+    /**
+     * Supprimer un cours le retire à tous ses groupes : impossible s'il sert encore à un groupe quitté.
+     */
+    public function peutSupprimerCours(Cours $course): bool
+    {
+        return $course->groupes->diff($this->groupes)->isEmpty();
+    }
+
     public function getNomCompletAttribute(): string
     {
         return "{$this->PrenomProf} {$this->NomProf}";

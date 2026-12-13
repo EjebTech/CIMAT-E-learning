@@ -62,6 +62,14 @@
                                         </div>
                                         <button type="submit" class="btn_admin_secondary">Enregistrer</button>
                                     </form>
+                                    @if ($current = $teachersByModule->get($module->IdMod))
+                                        <form action="{{ route('Administrateur.retirer-professeur-module', [$group, $module]) }}" method="POST"
+                                            onsubmit="return confirm(@js("Retirer {$current->nom_complet} du module {$module->NomMod} ?\n\nCours de ce professeur liés à ce groupe : {$current->cours_du_groupe_count}\nÉvaluations : {$current->evaluations_du_groupe_count}\n\nIls seront conservés. Le professeur ne verra plus ce groupe."));">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn_admin_danger">Retirer</button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

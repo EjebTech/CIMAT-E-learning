@@ -25,6 +25,7 @@ use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -368,7 +369,7 @@ class AdminController extends Controller
     // Groupes
     public function Groups()
     {
-        $group_list = Groupe::query()->with('formation')->withCount('etudiantsActuels')->orderByDesc('IdGroupe')->paginate(6);
+        $group_list = Groupe::query()->with(['formation.modules', 'professeurs'])->withCount('etudiantsActuels')->orderByDesc('IdGroupe')->paginate(6);
         $total_group = Groupe::count();
         $formations = Formation::all();
 
@@ -613,7 +614,17 @@ class AdminController extends Controller
     {
         $group->load('formation.modules');
         $modules = $group->formation?->modules->sortBy(fn (Module $module): string => Str::ascii($module->NomMod)) ?? collect();
-        $assigned = $group->professeurs()->orderBy('NomProf')->get();
+        // Comptes affichés dans la confirmation de retrait.
+        $assigned = $group->professeurs()
+            ->withCount([
+                'cours as cours_du_groupe_count' => fn (Builder $query) => $query->whereHas(
+                    'groupes',
+                    fn (Builder $groupes) => $groupes->where('groupes.IdGroupe', $group->IdGroupe)
+                ),
+                'evaluations as evaluations_du_groupe_count' => fn (Builder $query) => $query->where('IdGroupe', $group->IdGroupe),
+            ])
+            ->orderBy('NomProf')
+            ->get();
         $teachersByModule = $assigned->whereIn('pivot.IdMod', $modules->modelKeys())->keyBy('pivot.IdMod');
         $otherTeachers = $assigned->diff($teachersByModule->values());
         $teachers = Professeur::query()->with('specialite')->orderBy('NomProf')->orderBy('PrenomProf')->get();
@@ -668,6 +679,36 @@ class AdminController extends Controller
         });
 
         return $redirect->with('success', "{$teacher->nom_complet} enseigne le module {$module->NomMod} dans ce groupe.");
+    }
+
+    /**
+     * Le module redevient « Non affecté ». Cours, évaluations, rendus et corrections restent en place.
+     */
+    public function removeModuleTeacher(Groupe $group, Module $module): RedirectResponse
+    {
+        $teacher = DB::transaction(function () use ($group, $module): ?Professeur {
+            $teacher = $group->professeurs()->wherePivot('IdMod', $module->IdMod)->lockForUpdate()->first();
+
+            if ($teacher === null) {
+                return null;
+            }
+
+            $this->recordFormerTeacher($group, $teacher->MatProf);
+            DB::table('groupe_professeur')
+                ->where('IdGroupe', $group->IdGroupe)
+                ->where('IdMod', $module->IdMod)
+                ->delete();
+
+            return $teacher;
+        });
+
+        $redirect = to_route('Administrateur.professeurs-du-groupe', $group);
+
+        if ($teacher === null) {
+            return $redirect->with('error', "Aucun professeur n’est affecté au module {$module->NomMod} dans ce groupe.");
+        }
+
+        return $redirect->with('success', "{$teacher->nom_complet} a été retiré du module {$module->NomMod}.");
     }
 
     /**
