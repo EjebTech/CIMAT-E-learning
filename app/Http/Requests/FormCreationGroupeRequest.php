@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Etudiant;
 use App\Models\Formation;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -48,11 +50,20 @@ class FormCreationGroupeRequest extends FormRequest
             'SessionInscription' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'Etudiants' => ['required', 'array', 'min:1'],
             'Etudiants.*' => [
+                'bail',
                 'integer',
                 'distinct',
                 Rule::exists('etudiants', 'MatEtud')
                     ->where('IdForm', $this->input('IdForm'))
                     ->where('SessionInscription', $this->input('SessionInscription')),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $student = Etudiant::find($value);
+                    $conflict = $student?->groupeEnConflit($this->input('SessionInscription'));
+
+                    if ($conflict !== null) {
+                        $fail($student->messageDeConflit($conflict));
+                    }
+                },
             ],
             'Professeurs' => ['nullable', 'array'],
             'Professeurs.*' => ['integer', 'distinct', 'exists:professeurs,MatProf'],

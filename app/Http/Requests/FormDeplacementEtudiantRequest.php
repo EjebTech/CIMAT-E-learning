@@ -35,13 +35,13 @@ class FormDeplacementEtudiantRequest extends FormRequest
                 'required',
                 'integer',
                 Rule::notIn([$group->IdGroupe]),
-                Rule::exists('groupes', 'IdGroupe')->where('IdForm', $group->IdForm),
+                'exists:groupes,IdGroupe',
             ],
         ];
     }
 
     /**
-     * Vérifie que l'étudiant quitte bien son groupe actuel et n'est pas déjà dans le groupe cible.
+     * Vérifie que l'étudiant quitte bien son groupe actuel et que le groupe cible ne chevauche pas un autre de ses groupes.
      *
      * @return array<int, callable>
      */
@@ -58,11 +58,13 @@ class FormDeplacementEtudiantRequest extends FormRequest
                     $validator->errors()->add('etudiant', 'Cet étudiant n’est pas membre actuel de ce groupe.');
                 }
 
-                if (
-                    ! $validator->errors()->has('IdGroupeCible')
-                    && $student->groupesActuels()->whereKey($this->integer('IdGroupeCible'))->exists()
-                ) {
-                    $validator->errors()->add('IdGroupeCible', 'Cet étudiant fait déjà partie du groupe cible.');
+                if (! $validator->errors()->has('IdGroupeCible')) {
+                    $target = Groupe::findOrFail($this->integer('IdGroupeCible'));
+                    $conflict = $student->groupeEnConflit($target->SessionInscription, $group->IdGroupe);
+
+                    if ($conflict !== null) {
+                        $validator->errors()->add('IdGroupeCible', $student->messageDeConflit($conflict));
+                    }
                 }
             },
         ];
@@ -77,7 +79,7 @@ class FormDeplacementEtudiantRequest extends FormRequest
             'IdGroupeCible.required' => 'Veuillez choisir le groupe de destination.',
             'IdGroupeCible.integer' => 'Le groupe de destination est invalide.',
             'IdGroupeCible.not_in' => 'Le groupe de destination doit être différent du groupe actuel.',
-            'IdGroupeCible.exists' => 'Le groupe de destination n’existe pas ou n’appartient pas à la même formation.',
+            'IdGroupeCible.exists' => 'Le groupe de destination n’existe pas.',
         ];
     }
 }

@@ -50,6 +50,7 @@ class AdminGroupStudentsTest extends TestCase
         $this->assertSame(['Membre'], $response->viewData('members')->pluck('NomEtud')->all());
         $this->assertSame(['Ancien'], $response->viewData('formerMembers')->pluck('NomEtud')->all());
         $this->assertSame(['Ancien', 'Retardataire'], $response->viewData('eligibleStudents')->pluck('NomEtud')->all());
+        $this->assertSame([], $response->viewData('otherStudents')->pluck('NomEtud')->all());
         $this->get(route('Administrateur.groupes'))->assertOk()->assertSee('Effectif : 1 étudiant(s)');
     }
 
@@ -86,7 +87,7 @@ class AdminGroupStudentsTest extends TestCase
         $this->assertDatabaseCount('etudiant_groupe', 0);
     }
 
-    public function test_student_already_in_a_group_cannot_be_added(): void
+    public function test_student_in_a_group_of_the_same_session_cannot_be_added(): void
     {
         $student = $this->createStudent('Membre', $this->target);
 
@@ -94,7 +95,7 @@ class AdminGroupStudentsTest extends TestCase
             'Etudiants' => [$student->MatEtud],
         ]);
 
-        $response->assertSessionHasErrors(['Etudiants.0' => 'Un étudiant sélectionné fait déjà partie d’un groupe.']);
+        $response->assertSessionHasErrors(['Etudiants.0' => 'Awa Membre est déjà dans le groupe « PNC B » sur la même période.']);
         $this->assertDatabaseCount('etudiant_groupe', 1);
     }
 
@@ -117,14 +118,13 @@ class AdminGroupStudentsTest extends TestCase
         $this->assertSame($correctionBefore, Correction::sole()->getAttributes());
     }
 
-    public function test_student_cannot_be_moved_to_the_same_group_or_another_formation(): void
+    public function test_student_cannot_be_moved_to_the_same_or_an_unknown_group(): void
     {
         $student = $this->createStudent('Membre', $this->group);
-        $foreignGroup = $this->createGroup('Fret', Formation::create(['NomForm' => 'Fret']));
 
-        foreach ([$this->group, $foreignGroup] as $destination) {
+        foreach ([$this->group->IdGroupe, 999] as $destination) {
             $response = $this->post(route('Administrateur.deplacer-etudiant', [$this->group, $student]), [
-                'IdGroupeCible' => $destination->IdGroupe,
+                'IdGroupeCible' => $destination,
             ]);
 
             $response->assertSessionHasErrors('IdGroupeCible');
@@ -175,9 +175,126 @@ class AdminGroupStudentsTest extends TestCase
         $this->assertDatabaseCount('etudiant_groupe', 1);
     }
 
-    private function createGroup(string $name, Formation $formation): Groupe
+    public function test_moving_to_another_formation_updates_the_student_and_keeps_grades(): void
     {
-        return Groupe::create(['NomGroupe' => $name, 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-01']);
+        $student = $this->createStudent('Membre', $this->group);
+        $rendu = $this->createCorrectedSubmission($student);
+        $submissionBefore = $rendu->fresh()->getAttributes();
+        $correctionBefore = Correction::sole()->getAttributes();
+        $freight = Formation::create(['NomForm' => 'Fret']);
+        $foreignGroup = $this->createGroup('Fret A', $freight, '2026-02');
+
+        $response = $this->post(route('Administrateur.deplacer-etudiant', [$this->group, $student]), [
+            'IdGroupeCible' => $foreignGroup->IdGroupe,
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertEnrollment($student, $freight, '2026-02');
+        $this->assertMembership($student, $this->group, '2026-01-05', '2026-03-10');
+        $this->assertMembership($student, $foreignGroup, '2026-03-10', null);
+        $this->assertSame($submissionBefore, Rendu::sole()->getAttributes());
+        $this->assertSame($correctionBefore, Correction::sole()->getAttributes());
+    }
+
+    public function test_student_of_another_formation_can_be_added_when_all_students_are_shown(): void
+    {
+        $outsider = $this->createStudent('Formation', formation: Formation::create(['NomForm' => 'Fret']), session: '2026-02');
+        $page = $this->get(route('Administrateur.etudiants-du-groupe', $this->group));
+        $page->assertSee('Aucun étudiant sans groupe pour cette formation et cette session.')->assertSee('Février 2026');
+        $this->assertSame(['Formation'], $page->viewData('otherStudents')->pluck('NomEtud')->all());
+
+        $response = $this->post(route('Administrateur.ajouter-etudiants', $this->group), [
+            'AutresFormations' => '1',
+            'Etudiants' => [$outsider->MatEtud],
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertEnrollment($outsider, $this->formation, '2026-01');
+        $this->assertMembership($outsider, $this->group, '2026-03-10', null);
+    }
+
+    public function test_session_conflict_also_applies_when_all_students_are_shown(): void
+    {
+        $freight = Formation::create(['NomForm' => 'Fret']);
+        $student = $this->createStudent('Membre', $this->createGroup('Fret A', $freight), formation: $freight);
+
+        $response = $this->post(route('Administrateur.ajouter-etudiants', $this->group), [
+            'AutresFormations' => '1',
+            'Etudiants' => [$student->MatEtud],
+        ]);
+
+        $response->assertSessionHasErrors(['Etudiants.0' => 'Awa Membre est déjà dans le groupe « Fret A » sur la même période.']);
+        $this->assertEnrollment($student, $freight, '2026-01');
+        $this->assertDatabaseCount('etudiant_groupe', 1);
+    }
+
+    public function test_student_of_a_group_from_another_session_can_be_added(): void
+    {
+        $student = $this->createStudent('Membre', $this->createGroup('PNC Septembre', $this->formation, '2026-09'));
+
+        $response = $this->post(route('Administrateur.ajouter-etudiants', $this->group), [
+            'Etudiants' => [$student->MatEtud],
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertMembership($student, $this->group, '2026-03-10', null);
+        $this->assertDatabaseCount('etudiant_groupe', 2);
+    }
+
+    public function test_student_can_join_a_group_of_the_same_session_after_leaving_the_former_one(): void
+    {
+        $student = $this->createStudent('Membre', $this->target);
+        $this->target->etudiants()->updateExistingPivot($student->MatEtud, ['DateFin' => '2026-02-01']);
+
+        $response = $this->post(route('Administrateur.ajouter-etudiants', $this->group), [
+            'Etudiants' => [$student->MatEtud],
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertMembership($student, $this->group, '2026-03-10', null);
+    }
+
+    public function test_a_group_without_session_conflicts_with_any_other_group(): void
+    {
+        $undated = Groupe::create(['NomGroupe' => 'Sans session', 'IdForm' => $this->formation->IdForm]);
+        $member = $this->createStudent('Membre', $undated);
+        $other = $this->createStudent('Autre', $this->createGroup('PNC Septembre', $this->formation, '2026-09'));
+
+        $this->post(route('Administrateur.ajouter-etudiants', $this->group), ['Etudiants' => [$member->MatEtud]])
+            ->assertSessionHasErrors(['Etudiants.0' => 'Awa Membre est déjà dans le groupe « Sans session » sur la même période.']);
+        $this->post(route('Administrateur.ajouter-etudiants', $undated), ['Etudiants' => [$other->MatEtud], 'AutresFormations' => '1'])
+            ->assertSessionHasErrors(['Etudiants.0' => 'Awa Autre est déjà dans le groupe « PNC Septembre » sur la même période.']);
+        $this->assertDatabaseCount('etudiant_groupe', 2);
+    }
+
+    public function test_move_is_checked_against_the_other_current_groups_only(): void
+    {
+        $student = $this->createStudent('Membre', $this->group);
+        $september = $this->createGroup('PNC Septembre', $this->formation, '2026-09');
+        $september->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-01-05']);
+        $otherSeptember = $this->createGroup('Fret Septembre', $this->formation, '2026-09');
+        $url = route('Administrateur.deplacer-etudiant', [$this->group, $student]);
+
+        $this->post($url, ['IdGroupeCible' => $otherSeptember->IdGroupe])
+            ->assertSessionHasErrors(['IdGroupeCible' => 'Awa Membre est déjà dans le groupe « PNC Septembre » sur la même période.']);
+        $this->assertMembership($student, $this->group, '2026-01-05', null);
+
+        $this->post($url, ['IdGroupeCible' => $this->target->IdGroupe])->assertSessionHas('success');
+        $this->assertMembership($student, $this->target, '2026-03-10', null);
+    }
+
+    private function createGroup(string $name, Formation $formation, string $session = '2026-01'): Groupe
+    {
+        return Groupe::create(['NomGroupe' => $name, 'IdForm' => $formation->IdForm, 'SessionInscription' => $session]);
+    }
+
+    private function assertEnrollment(Etudiant $student, Formation $formation, string $session): void
+    {
+        $this->assertDatabaseHas('etudiants', [
+            'MatEtud' => $student->MatEtud,
+            'IdForm' => $formation->IdForm,
+            'SessionInscription' => $session,
+        ]);
     }
 
     private function createStudent(string $name, ?Groupe $group = null, ?Formation $formation = null, string $session = '2026-01'): Etudiant

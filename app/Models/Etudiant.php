@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSessionLibelle;
 use App\Models\Concerns\Trackable;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Etudiant extends Model
 {
     use HasFactory;
+    use HasSessionLibelle;
     use Trackable;
 
     protected $primaryKey = 'MatEtud';
@@ -46,5 +50,51 @@ class Etudiant extends Model
     public function groupesActuels(): BelongsToMany
     {
         return $this->groupes()->wherePivotNull('DateFin');
+    }
+
+    /**
+     * Groupe actuel incompatible avec la session : même session, ou session absente d'un côté ou de l'autre.
+     */
+    public function groupeEnConflit(?string $session, ?int $groupeIgnore = null): ?Groupe
+    {
+        return $this->groupesActuels()->where(self::conflitDeSession($session, $groupeIgnore))->first();
+    }
+
+    public function aUnConflitDeSession(?string $session, ?int $groupeIgnore = null): bool
+    {
+        return $this->groupeEnConflit($session, $groupeIgnore) !== null;
+    }
+
+    public function messageDeConflit(Groupe $groupe): string
+    {
+        return "{$this->PrenomEtud} {$this->NomEtud} est déjà dans le groupe « {$groupe->NomGroupe} » sur la même période.";
+    }
+
+    /**
+     * Étudiants qui peuvent rejoindre un groupe de cette session.
+     *
+     * @param  Builder<Etudiant>  $query
+     */
+    public function scopeDisponiblesPourSession(Builder $query, ?string $session, ?int $groupeIgnore = null): void
+    {
+        $query->whereDoesntHave('groupesActuels', self::conflitDeSession($session, $groupeIgnore));
+    }
+
+    /**
+     * Condition sur les groupes actuels d'un étudiant qui empêchent de rejoindre un groupe de cette session.
+     */
+    private static function conflitDeSession(?string $session, ?int $groupeIgnore): Closure
+    {
+        return function (Builder|BelongsToMany $query) use ($session, $groupeIgnore): void {
+            if ($groupeIgnore !== null) {
+                $query->where('groupes.IdGroupe', '!=', $groupeIgnore);
+            }
+
+            if ($session !== null) {
+                $query->where(fn (Builder $sessions) => $sessions
+                    ->where('groupes.SessionInscription', $session)
+                    ->orWhereNull('groupes.SessionInscription'));
+            }
+        };
     }
 }

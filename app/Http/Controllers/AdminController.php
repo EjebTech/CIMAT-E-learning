@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AdminController extends Controller
@@ -382,8 +383,14 @@ class AdminController extends Controller
                 'NomForm' => $formation->NomForm,
                 'modules' => $formation->modules->sortBy('NomMod')->pluck('IdMod')->values(),
             ]);
-        $etudiants = Etudiant::query()->orderBy('NomEtud')->orderBy('PrenomEtud')
-            ->get(['MatEtud', 'NomEtud', 'PrenomEtud', 'IdForm', 'SessionInscription']);
+        // Le formulaire propose à un groupe les étudiants de sa session : on écarte ceux déjà pris sur celle-ci.
+        $etudiants = Etudiant::query()->whereNotNull('SessionInscription')->distinct()->pluck('SessionInscription')
+            ->flatMap(fn (string $session) => Etudiant::query()
+                ->where('SessionInscription', $session)
+                ->disponiblesPourSession($session)
+                ->get(['MatEtud', 'NomEtud', 'PrenomEtud', 'IdForm', 'SessionInscription']))
+            ->sortBy([['NomEtud', 'asc'], ['PrenomEtud', 'asc']])
+            ->values();
         $professeurs = Professeur::query()->orderBy('NomProf')->orderBy('PrenomProf')->get()
             ->map(fn (Professeur $professeur): array => [
                 'MatProf' => $professeur->MatProf,
@@ -410,6 +417,8 @@ class AdminController extends Controller
         unset($data['Etudiants'], $data['Professeurs']);
 
         $group = DB::transaction(function () use ($data, $studentIds, $teacherIds): Groupe {
+            $this->lockAvailableStudents($studentIds, $data['SessionInscription']);
+
             $group = Groupe::create($data);
             $group->etudiants()->attach($studentIds, ['DateDebut' => now()->toDateString()]);
 
@@ -457,24 +466,34 @@ class AdminController extends Controller
     public function groupStudents(Groupe $group): View
     {
         $group->load('formation');
-        $members = $group->etudiantsActuels()->orderBy('NomEtud')->orderBy('PrenomEtud')->get();
+        $members = $group->etudiantsActuels()->with('formation')->orderBy('NomEtud')->orderBy('PrenomEtud')->get();
         $formerMembers = $group->etudiants()->wherePivotNotNull('DateFin')->orderByPivot('DateFin', 'desc')->get();
         $eligibleStudents = Etudiant::query()
             ->where('IdForm', $group->IdForm)
             ->when($group->SessionInscription, fn ($query, string $session) => $query->where('SessionInscription', $session))
-            ->whereDoesntHave('groupesActuels')
+            ->disponiblesPourSession($group->SessionInscription)
+            ->orderBy('NomEtud')
+            ->orderBy('PrenomEtud')
+            ->get();
+        // Étudiants disponibles d'une autre formation ou d'une autre session.
+        $otherStudents = Etudiant::query()
+            ->with('formation')
+            ->disponiblesPourSession($group->SessionInscription)
+            ->whereKeyNot($eligibleStudents->modelKeys())
             ->orderBy('NomEtud')
             ->orderBy('PrenomEtud')
             ->get();
         $otherGroups = Groupe::query()
-            ->where('IdForm', $group->IdForm)
+            ->with('formation')
             ->whereKeyNot($group->IdGroupe)
             ->orderBy('NomGroupe')
-            ->get();
+            ->get()
+            ->groupBy(fn (Groupe $otherGroup) => $otherGroup->formation?->NomForm ?? 'Aucune formation')
+            ->sortKeys();
 
         return view(
             'Espace Administrateur.Groupe.etudiants_groupe',
-            compact('group', 'members', 'formerMembers', 'eligibleStudents', 'otherGroups')
+            compact('group', 'members', 'formerMembers', 'eligibleStudents', 'otherStudents', 'otherGroups')
         );
     }
 
@@ -483,8 +502,9 @@ class AdminController extends Controller
         $studentIds = $request->validated('Etudiants');
 
         DB::transaction(function () use ($group, $studentIds): void {
-            foreach ($studentIds as $studentId) {
-                $this->joinGroup($group, (int) $studentId);
+            foreach ($this->lockAvailableStudents($studentIds, $group->SessionInscription) as $student) {
+                $this->joinGroup($group, $student->MatEtud);
+                $this->alignEnrollment($student, $group);
             }
         });
 
@@ -499,8 +519,14 @@ class AdminController extends Controller
         $target = Groupe::findOrFail($request->validated('IdGroupeCible'));
 
         DB::transaction(function () use ($group, $target, $student): void {
+            $this->lockAvailableStudents([$student->MatEtud], $target->SessionInscription, $group->IdGroupe, 'IdGroupeCible');
+
             $this->leaveGroup($group, $student->MatEtud);
             $this->joinGroup($target, $student->MatEtud);
+
+            if ($student->IdForm !== $target->IdForm) {
+                $this->alignEnrollment($student, $target);
+            }
         });
 
         return to_route('Administrateur.etudiants-du-groupe', $group)
@@ -529,6 +555,30 @@ class AdminController extends Controller
     }
 
     /**
+     * Verrouille les étudiants puis revérifie, juste avant l'écriture, qu'aucun n'a été inscrit entre-temps
+     * dans un groupe de la même période (double envoi).
+     *
+     * @param  array<int, int|string>  $studentIds
+     * @return Collection<int, Etudiant>
+     *
+     * @throws ValidationException
+     */
+    private function lockAvailableStudents(array $studentIds, ?string $session, ?int $ignoredGroupId = null, string $errorKey = 'Etudiants'): Collection
+    {
+        $students = Etudiant::query()->whereKey($studentIds)->orderBy('MatEtud')->lockForUpdate()->get();
+
+        foreach ($students as $student) {
+            $conflict = $student->groupeEnConflit($session, $ignoredGroupId);
+
+            if ($conflict !== null) {
+                throw ValidationException::withMessages([$errorKey => $student->messageDeConflit($conflict)]);
+            }
+        }
+
+        return $students;
+    }
+
+    /**
      * Réactive l'ancienne appartenance si elle existe (clé primaire composite), sinon la crée.
      */
     private function joinGroup(Groupe $group, int $studentId): void
@@ -540,6 +590,17 @@ class AdminController extends Controller
         } else {
             $group->etudiants()->attach($studentId, $membership);
         }
+    }
+
+    /**
+     * Inscrit l'étudiant à la formation du groupe qu'il rejoint, et à sa session si le groupe en a une.
+     */
+    private function alignEnrollment(Etudiant $student, Groupe $group): void
+    {
+        $student->update([
+            'IdForm' => $group->IdForm,
+            'SessionInscription' => $group->SessionInscription ?? $student->SessionInscription,
+        ]);
     }
 
     private function leaveGroup(Groupe $group, int $studentId): void

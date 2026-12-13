@@ -2,17 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSessionLibelle;
 use App\Models\Concerns\Trackable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 class Groupe extends Model
 {
     use HasFactory;
+    use HasSessionLibelle;
     use Trackable;
 
     protected $primaryKey = 'IdGroupe';
@@ -57,17 +58,5 @@ class Groupe extends Model
     public function etudiantsActuels(): BelongsToMany
     {
         return $this->etudiants()->wherePivotNull('DateFin');
-    }
-
-    /**
-     * Session en toutes lettres, par exemple « Janvier 2026 ».
-     */
-    public function getSessionLibelleAttribute(): ?string
-    {
-        if ($this->SessionInscription === null) {
-            return null;
-        }
-
-        return ucfirst(Carbon::createFromFormat('!Y-m', $this->SessionInscription)->locale('fr')->translatedFormat('F Y'));
     }
 }

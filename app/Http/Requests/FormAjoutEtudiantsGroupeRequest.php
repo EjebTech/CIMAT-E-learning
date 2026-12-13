@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Etudiant;
 use App\Models\Groupe;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,20 +29,34 @@ class FormAjoutEtudiantsGroupeRequest extends FormRequest
         /** @var Groupe $group */
         $group = $this->route('group');
 
+        $allStudents = $this->boolean('AutresFormations');
+
         return [
+            'AutresFormations' => ['nullable', 'boolean'],
             'Etudiants' => ['required', 'array', 'min:1'],
             'Etudiants.*' => [
                 'bail',
                 'integer',
                 'distinct',
-                Rule::exists('etudiants', 'MatEtud')->where(function ($query) use ($group): void {
+                Rule::exists('etudiants', 'MatEtud')->where(function ($query) use ($group, $allStudents): void {
+                    if ($allStudents) {
+                        return;
+                    }
+
                     $query->where('IdForm', $group->IdForm);
 
                     if ($group->SessionInscription !== null) {
                         $query->where('SessionInscription', $group->SessionInscription);
                     }
                 }),
-                Rule::unique('etudiant_groupe', 'MatEtud')->whereNull('DateFin'),
+                function (string $attribute, mixed $value, Closure $fail) use ($group): void {
+                    $student = Etudiant::find($value);
+                    $conflict = $student?->groupeEnConflit($group->SessionInscription);
+
+                    if ($conflict !== null) {
+                        $fail($student->messageDeConflit($conflict));
+                    }
+                },
             ],
         ];
     }
@@ -51,13 +67,15 @@ class FormAjoutEtudiantsGroupeRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'AutresFormations.boolean' => 'La demande d’affichage des autres étudiants est invalide.',
             'Etudiants.required' => 'Veuillez sélectionner au moins un étudiant.',
             'Etudiants.array' => 'La sélection des étudiants est invalide.',
             'Etudiants.min' => 'Veuillez sélectionner au moins un étudiant.',
             'Etudiants.*.integer' => 'Un étudiant sélectionné est invalide.',
             'Etudiants.*.distinct' => 'Un étudiant est sélectionné plusieurs fois.',
-            'Etudiants.*.exists' => 'Un étudiant sélectionné n’est pas inscrit à la formation et à la session de ce groupe.',
-            'Etudiants.*.unique' => 'Un étudiant sélectionné fait déjà partie d’un groupe.',
+            'Etudiants.*.exists' => $this->boolean('AutresFormations')
+                ? 'Un étudiant sélectionné n’existe pas.'
+                : 'Un étudiant sélectionné n’est pas inscrit à la formation et à la session de ce groupe.',
         ];
     }
 }

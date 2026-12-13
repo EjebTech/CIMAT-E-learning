@@ -69,6 +69,49 @@ class AdminGroupCrudTest extends TestCase
             ->assertSee('Formation : Formation PNC · Janvier 2026');
     }
 
+    public function test_group_is_not_created_with_a_student_already_in_a_group_of_the_same_session(): void
+    {
+        [$formation, $safety, $service] = $this->createFormation();
+        $student = $this->createStudent('one@example.test', $formation);
+        $current = Groupe::create(['NomGroupe' => 'Billetterie – Janvier 2026', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-01']);
+        $current->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-01-05']);
+
+        $page = $this->get(route('Administrateur.formulaire-creation-groupe'));
+        $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+            'Etudiants' => [$student->MatEtud],
+            'Professeurs' => [
+                $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
+                $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
+            ],
+        ]));
+
+        $this->assertSame([], $page->viewData('etudiants')->all());
+        $response->assertSessionHasErrors([
+            'Etudiants.0' => 'Aïcha Koné est déjà dans le groupe « Billetterie – Janvier 2026 » sur la même période.',
+        ]);
+        $this->assertDatabaseCount('groupes', 1);
+        $this->assertDatabaseCount('etudiant_groupe', 1);
+    }
+
+    public function test_group_can_be_created_with_a_student_of_a_group_from_another_session(): void
+    {
+        [$formation, $safety, $service] = $this->createFormation();
+        $student = $this->createStudent('one@example.test', $formation);
+        $september = Groupe::create(['NomGroupe' => 'PNC – Septembre 2026', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-09']);
+        $september->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-01-05']);
+
+        $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+            'Etudiants' => [$student->MatEtud],
+            'Professeurs' => [
+                $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
+                $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
+            ],
+        ]));
+
+        $response->assertSessionHas('success');
+        $this->assertDatabaseCount('etudiant_groupe', 2);
+    }
+
     public function test_group_is_not_created_when_a_module_has_no_teacher(): void
     {
         [$formation, $safety, $service] = $this->createFormation();
