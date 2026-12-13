@@ -35,7 +35,7 @@ class AdminEvaluationCrudTest extends TestCase
 
         $response = $this->post(route('Administrateur.creer-evaluation'), [
             'TitreEval' => 'Évaluation de sécurité',
-            'TypeEval' => 'Examen',
+            'TypeEval' => 'devoir',
             'Instructions' => 'Répondre aux questions.',
             'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
@@ -47,7 +47,7 @@ class AdminEvaluationCrudTest extends TestCase
         $evaluation = Evaluation::where('TitreEval', 'Évaluation de sécurité')->firstOrFail();
         $this->assertDatabaseHas('evaluations', [
             'CodeEval' => $evaluation->CodeEval,
-            'TypeEval' => 'Examen',
+            'TypeEval' => 'devoir',
             'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
         ]);
@@ -61,7 +61,7 @@ class AdminEvaluationCrudTest extends TestCase
         [$module, $professeur] = $this->createModuleAndProfessor();
         $evaluation = Evaluation::create([
             'TitreEval' => 'Ancien titre',
-            'TypeEval' => 'Devoir',
+            'TypeEval' => 'exercice',
             'FichierEval' => 'evaluations/old.pdf',
             'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
@@ -69,7 +69,7 @@ class AdminEvaluationCrudTest extends TestCase
 
         $response = $this->put(route('Administrateur.modifier-evaluation', $evaluation), [
             'TitreEval' => 'Nouveau titre',
-            'TypeEval' => 'Examen',
+            'TypeEval' => 'devoir',
             'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
             'IdGroupe' => $this->createGroup($module, $professeur)->IdGroupe,
@@ -94,7 +94,7 @@ class AdminEvaluationCrudTest extends TestCase
         [$module, $professeur] = $this->createModuleAndProfessor();
         $evaluation = Evaluation::create([
             'TitreEval' => 'Évaluation avec rendu',
-            'TypeEval' => 'Examen',
+            'TypeEval' => 'devoir',
             'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
         ]);
@@ -119,7 +119,7 @@ class AdminEvaluationCrudTest extends TestCase
 
         $response = $this->post(route('Administrateur.creer-evaluation'), [
             'TitreEval' => 'Évaluation refusée',
-            'TypeEval' => 'Examen',
+            'TypeEval' => 'devoir',
             'IdGroupe' => $group->IdGroupe,
             'IdMod' => $otherModule->IdMod,
             'MatProf' => $professeur->MatProf,

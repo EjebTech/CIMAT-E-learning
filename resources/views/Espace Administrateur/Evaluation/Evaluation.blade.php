@@ -151,8 +151,11 @@
                         </div>
                         <div class="admin_form_group">
                             <label for="create_evaluation_type">Type</label>
-                            <input type="text" id="create_evaluation_type" name="TypeEval"
-                                value="{{ old('TypeEval') }}" required>
+                            <select id="create_evaluation_type" name="TypeEval" required>
+                                <option value="">-- Choisir un type --</option>
+                                <option value="exercice" @selected(old('TypeEval') === 'exercice')>Exercice</option>
+                                <option value="devoir" @selected(old('TypeEval') === 'devoir')>Devoir</option>
+                            </select>
                             @error('TypeEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
@@ -232,7 +235,11 @@
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_evaluation_type">Type</label>
-                            <input type="text" id="edit_evaluation_type" name="TypeEval" required>
+                            <select id="edit_evaluation_type" name="TypeEval" required>
+                                <option value="">-- Choisir un type --</option>
+                                <option value="exercice">Exercice</option>
+                                <option value="devoir">Devoir</option>
+                            </select>
                             @error('TypeEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">

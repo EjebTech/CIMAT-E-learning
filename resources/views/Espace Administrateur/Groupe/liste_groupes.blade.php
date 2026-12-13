@@ -4,6 +4,12 @@
 @section('content')
     @php
         $editFailed = $errors->any() && old('editing_group_id');
+        $months = [
+            '01' => 'Janvier', '02' => 'Février', '03' => 'Mars', '04' => 'Avril',
+            '05' => 'Mai', '06' => 'Juin', '07' => 'Juillet', '08' => 'Août',
+            '09' => 'Septembre', '10' => 'Octobre', '11' => 'Novembre', '12' => 'Décembre',
+        ];
+        $years = range(now()->year - 2, now()->year + 2);
     @endphp
 
     <div class="admin_page_header">
@@ -73,6 +79,7 @@
                             data-name="{{ $group->NomGroupe }}"
                             data-desc="{{ $group->DescGroupe }}"
                             data-formation="{{ $group->IdForm }}"
+                            data-session="{{ $group->SessionInscription }}"
                             title="Modifier le groupe">
                             <i class="fa-regular fa-pen-to-square"></i>
                         </button>
@@ -138,6 +145,25 @@
                             </select>
                             @error('IdForm')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        <div class="admin_form_group" data-session-field>
+                            <label for="edit_group_session_month">Mois de la session</label>
+                            <select id="edit_group_session_month" name="SessionMois">
+                                <option value="">-- Choisir un mois --</option>
+                                @foreach ($months as $value => $label)
+                                    <option value="{{ $value }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('SessionInscription')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group" data-session-field>
+                            <label for="edit_group_session_year">Année de la session</label>
+                            <select id="edit_group_session_year" name="SessionAnnee">
+                                <option value="">-- Choisir une année --</option>
+                                @foreach ($years as $year)
+                                    <option value="{{ $year }}">{{ $year }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_group_description">Description</label>
                             <textarea id="edit_group_description" name="DescGroupe" rows="3"></textarea>
@@ -154,6 +180,16 @@
     </div>
 
     <script>
+        // La session ne se saisit que pour un groupe qui n'en a pas encore.
+        const toggleSessionFields = (form, session) => {
+            form.querySelectorAll('[data-session-field]').forEach((field) => {
+                field.style.display = session ? 'none' : '';
+                const select = field.querySelector('select');
+                select.disabled = Boolean(session);
+                select.value = '';
+            });
+        };
+
         document.querySelectorAll('.btn_edit_group').forEach((button) => {
             button.addEventListener('click', () => {
                 const form = document.getElementById('editGroupForm');
@@ -162,6 +198,7 @@
                 form.querySelector('#edit_group_name').value = button.dataset.name ?? '';
                 form.querySelector('#edit_group_description').value = button.dataset.desc ?? '';
                 form.querySelector('#edit_group_formation').value = button.dataset.formation ?? '';
+                toggleSessionFields(form, button.dataset.session);
             });
         });
         @if ($editFailed)
@@ -171,6 +208,9 @@
                 editGroupForm.querySelector('#edit_group_name').value = @json(old('NomGroupe', ''));
                 editGroupForm.querySelector('#edit_group_description').value = @json(old('DescGroupe', ''));
                 editGroupForm.querySelector('#edit_group_formation').value = @json(old('IdForm', ''));
+                toggleSessionFields(editGroupForm, document.querySelector(`.btn_edit_group[data-id="${editGroupForm.querySelector('#edit_group_id').value}"]`)?.dataset.session);
+                editGroupForm.querySelector('#edit_group_session_month').value = @json(old('SessionMois', ''));
+                editGroupForm.querySelector('#edit_group_session_year').value = @json(old('SessionAnnee', ''));
                 document.getElementById('editGroupModal')?.removeAttribute('hidden');
         @endif
     </script>

@@ -194,7 +194,7 @@
                 <label>Groupe concerné
                     <select name="IdGroupe" required>
                         <option value="">-- Choisir un de mes groupes --</option>
-                        @foreach ($groupes as $groupe)
+                        @foreach ($createGroups as $groupe)
                             <option value="{{ $groupe->IdGroupe }}" @selected($activeGroupId === $groupe->IdGroupe)>{{ $groupe->NomGroupe }}</option>
                         @endforeach
                     </select>
@@ -222,7 +222,7 @@
                 <label>Groupe concerné
                     <select name="IdGroupe" required>
                         <option value="">-- Choisir un de mes groupes --</option>
-                        @foreach ($groupes as $groupe)
+                        @foreach ($createGroups as $groupe)
                             <option value="{{ $groupe->IdGroupe }}" @selected($activeGroupId === $groupe->IdGroupe)>{{ $groupe->NomGroupe }}</option>
                         @endforeach
                     </select>
@@ -252,7 +252,7 @@
                     <select name="IdGroupe" id="edit_evaluation_group" required>
                         <option value="">-- Choisir un de mes groupes --</option>
                         @foreach ($groupes as $groupe)
-                            <option value="{{ $groupe->IdGroupe }}">{{ $groupe->NomGroupe }}</option>
+                            <option value="{{ $groupe->IdGroupe }}" data-current="{{ $groupe->estEnCours() ? 1 : 0 }}">{{ $groupe->NomGroupe }}{{ $groupe->session_libelle ? ' · '.$groupe->session_libelle : '' }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -334,6 +334,10 @@
                     form.querySelector('#edit_evaluation_type').value = button.dataset.type ?? '';
                     form.querySelector('#edit_evaluation_title').value = button.dataset.title ?? '';
                     form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
+                    // Groupes en cours, plus celui de l'évaluation.
+                    form.querySelectorAll('#edit_evaluation_group option[data-current]').forEach(option => {
+                        option.hidden = option.disabled = option.dataset.current !== '1' && option.value !== button.dataset.group;
+                    });
                     form.querySelector('#edit_evaluation_group').value = button.dataset.group ?? '';
                     window.refreshEvaluationChoices(form, button.dataset.module);
                     const currentCorrection = form.querySelector('[data-current-correction]');

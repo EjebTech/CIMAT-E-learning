@@ -262,7 +262,7 @@ class CourseCrudTest extends TestCase
         $adminPage = $this->get(route('Administrateur.cours'));
         $response = $this->post(route('Administrateur.creer-cours'), $this->coursePayload($professeur, [$other->IdGroupe]));
 
-        $this->assertSame([$taught->IdGroupe], $teacherPage->viewData('groupes')->modelKeys());
+        $this->assertSame([$taught->IdGroupe], $teacherPage->viewData('createGroups')->modelKeys());
         $adminPage->assertSee('PNC A')->assertDontSee('PNC B');
         $response->assertSessionHasErrors('Groupes.0');
         $this->assertDatabaseCount('cours', 0);
@@ -294,7 +294,7 @@ class CourseCrudTest extends TestCase
     {
         $formation = Formation::firstOrCreate(['NomForm' => 'PNC']);
 
-        return Groupe::create(['NomGroupe' => $name, 'IdForm' => $formation->IdForm]);
+        return Groupe::create(['NomGroupe' => $name, 'IdForm' => $formation->IdForm, 'SessionInscription' => now()->format('Y-m')]);
     }
 
     private function createProfessor(?Module $module, string $email = 'awa@example.test'): Professeur

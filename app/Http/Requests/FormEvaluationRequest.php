@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Evaluation;
+use App\Models\Groupe;
 use App\Models\Professeur;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class FormEvaluationRequest extends FormRequest
 {
@@ -33,16 +36,43 @@ class FormEvaluationRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isTeacherCreating = $this->route('professeur') instanceof Professeur
+            && $this->route('evaluation') === null;
+
         return [
             'TitreEval' => ['required', 'string', 'max:255'],
-            'TypeEval' => ['required', 'string'],
+            'TypeEval' => ['required', 'string', 'in:exercice,devoir'],
             'Instructions' => ['nullable', 'string'],
             'FichierEval' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,txt,zip', 'max:5120'],
             'FichierCorrection' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
             'SupprimerFichierCorrection' => ['nullable', 'boolean'],
             'IdMod' => ['bail', 'required', 'integer', 'exists:modules,IdMod', $this->assignmentRule()],
             'MatProf' => ['required', 'integer', 'exists:professeurs,MatProf'],
-            'IdGroupe' => ['required', 'integer', $this->groupRule()],
+            'IdGroupe' => ['required', 'integer', $this->groupRule(), ...($isTeacherCreating ? [$this->currentGroupRule()] : [])],
+        ];
+    }
+
+    /**
+     * Dès qu'un travail est rendu, l'évaluation reste dans son groupe et son module.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $evaluation = $this->route('evaluation') ?? $this->route('exercise');
+
+                if (! $evaluation instanceof Evaluation || ! $evaluation->rendus()->exists()) {
+                    return;
+                }
+
+                foreach (['IdGroupe' => 'le groupe', 'IdMod' => 'le module'] as $field => $label) {
+                    if ($evaluation->{$field} !== null && $this->integer($field) !== (int) $evaluation->{$field}) {
+                        $validator->errors()->add($field, "Des travaux ont déjà été rendus : {$label} de cette évaluation ne peut plus changer.");
+                    }
+                }
+            },
         ];
     }
 
@@ -57,6 +87,7 @@ class FormEvaluationRequest extends FormRequest
             'TitreEval.max' => 'Le titre de l’évaluation ne peut pas dépasser 255 caractères.',
             'TypeEval.required' => 'Le type de l’évaluation est obligatoire.',
             'TypeEval.string' => 'Le type de l’évaluation doit être une chaîne de caractères.',
+            'TypeEval.in' => 'Le type de l’évaluation doit être « exercice » ou « devoir ».',
             'Instructions.string' => 'Les instructions doivent être une chaîne de caractères.',
             'FichierEval.uploaded' => 'Le fichier n’a pas pu être envoyé : il dépasse la taille maximale acceptée par le serveur ('.ini_get('upload_max_filesize').').',
             'FichierEval.file' => 'Le fichier de l’évaluation doit être un fichier valide.',
@@ -93,6 +124,18 @@ class FormEvaluationRequest extends FormRequest
 
             if (! $isAssigned) {
                 $fail("Ce professeur n'est pas affecté à ce module dans ce groupe.");
+            }
+        };
+    }
+
+    /**
+     * Un professeur ne crée une évaluation que pour un groupe de la session en cours.
+     */
+    private function currentGroupRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! Groupe::query()->enCours()->whereKey($value)->exists()) {
+                $fail('Ce groupe n’est pas un groupe de la session en cours.');
             }
         };
     }

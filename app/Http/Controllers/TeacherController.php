@@ -10,9 +10,11 @@ use App\Http\Requests\FormProfilProfesseurRequest;
 use App\Models\Correction;
 use App\Models\Cours;
 use App\Models\Evaluation;
+use App\Models\Groupe;
 use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -44,12 +46,14 @@ class TeacherController extends Controller
         });
 
         $effectif = DB::table('etudiant_groupe')
-            ->whereIn('IdGroupe', $professeur->groupes->modelKeys())
+            ->whereIn('IdGroupe', $groupes->modelKeys())
             ->whereNull('DateFin')
             ->distinct()
             ->count('MatEtud');
 
-        $totalCourses = $professeur->cours()->count();
+        $totalCourses = $professeur->cours()
+            ->whereHas('groupes', fn (Builder $query) => $query->enCours())
+            ->count();
         $totalEvaluations = $professeur->evaluationsAccessibles()->count();
 
         return view('Espace Formateur.Dashboard.Dashboard', compact(
@@ -65,7 +69,9 @@ class TeacherController extends Controller
     // Evaluations
     public function ListExercise(Request $request, Professeur $professeur): View
     {
+        // Filtre : tous les groupes du professeur. Création : ceux de la session en cours.
         $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
+        $createGroups = $professeur->groupes()->enCours()->orderBy('NomGroupe')->get();
         $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
 
         $evaluations = $professeur->evaluationsAccessibles()
@@ -92,6 +98,7 @@ class TeacherController extends Controller
 
         return view('Espace Formateur.Evaluation.Exercice', compact(
             'groupes',
+            'createGroups',
             'activeGroupId',
             'evaluations',
             'submissions',
@@ -117,7 +124,6 @@ class TeacherController extends Controller
     {
         abort_unless($professeur->evaluationsAccessibles()->whereKey($evaluation->CodeEval)->exists(), 404);
         abort_unless($evaluation->MatProf === $professeur->MatProf, 403);
-
         $data = $this->withCorrectionFile($request, $request->validated());
         $previousFile = $evaluation->FichierEval;
         $previousCorrection = $evaluation->FichierCorrection;
@@ -144,7 +150,6 @@ class TeacherController extends Controller
     {
         abort_unless($professeur->evaluationsAccessibles()->whereKey($evaluation->CodeEval)->exists(), 404);
         abort_unless($evaluation->MatProf === $professeur->MatProf, 403);
-
         if ($evaluation->rendus()->exists()) {
             return to_route('Professeur.evaluations', $professeur)
                 ->with('error', 'Impossible de supprimer ce devoir : des rendus y sont associés.');
@@ -168,7 +173,6 @@ class TeacherController extends Controller
     public function storeCorrectionFile(FormFichierCorrectionRequest $request, Professeur $professeur, Evaluation $evaluation): RedirectResponse
     {
         abort_unless($professeur->evaluationsAccessibles()->whereKey($evaluation->CodeEval)->exists(), 404);
-
         $previousCorrection = $evaluation->FichierCorrection;
         $evaluation->update($this->withCorrectionFile($request, $request->validated()));
         $this->deletePublicFile($previousCorrection);
@@ -179,21 +183,34 @@ class TeacherController extends Controller
 
     public function storeCorrection(FormCorrectionRequest $request, Professeur $professeur, Rendu $rendu): RedirectResponse
     {
-        Correction::updateOrCreate(
-            ['CodeRendu' => $rendu->CodeRendu],
-            [...$request->validated(), 'MatProf' => $professeur->MatProf, 'MatAdmin' => null]
-        );
+        try {
+            Correction::updateOrCreate(
+                ['CodeRendu' => $rendu->CodeRendu],
+                [...$request->validated(), 'MatProf' => $professeur->MatProf, 'MatAdmin' => null]
+            );
+        } catch (UniqueConstraintViolationException) {
+            return to_route('Professeur.evaluations', $professeur)->with('error', 'Ce rendu vient d’être corrigé. Rechargez la page avant de modifier la correction.');
+        }
 
         return to_route('Professeur.evaluations', $professeur)->with('success', 'La correction a été enregistrée.');
     }
 
     // Cours et formations
-    public function Courses(Professeur $professeur): View
+    public function Courses(Request $request, Professeur $professeur): View
     {
-        $courses = $professeur->cours()->with(['module', 'groupes'])->latest()->get();
-        $groupes = $professeur->groupesDeSonModule()->sortBy('NomGroupe');
+        $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
+        $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
 
-        return view('Espace Formateur.Formations et Cours.cours', compact('courses', 'groupes'));
+        $courses = $professeur->cours()->with(['module', 'groupes'])
+            ->when($activeGroupId, fn (Builder $query) => $query->whereHas(
+                'groupes',
+                fn (Builder $groupQuery) => $groupQuery->where('groupes.IdGroupe', $activeGroupId)
+            ))
+            ->latest()->get();
+        $editGroups = $professeur->groupesDeSonModule()->sortBy('NomGroupe')->values();
+        $createGroups = $editGroups->filter(fn (Groupe $group) => $group->estEnCours())->values();
+
+        return view('Espace Formateur.Formations et Cours.cours', compact('courses', 'groupes', 'activeGroupId', 'createGroups', 'editGroups'));
     }
 
     public function storeCourse(FormCoursRequest $request, Professeur $professeur): RedirectResponse

@@ -31,8 +31,8 @@ class FormAdministrateurRequest extends FormRequest
             'PrenomAdmin' => ['required', 'string', 'max:255'],
             'EmailAdmin' => ['required', 'email', 'max:255', Rule::unique('administrateurs', 'EmailAdmin')->ignore($admin, 'MatAdmin')],
             'TelAdmin' => ['nullable', 'string', 'max:255'],
-            'MdpAdmin' => [$this->isMethod('post') ? 'required' : 'nullable', 'string'],
-            'RoleAdmin' => ['required', 'string'],
+            'MdpAdmin' => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:6'],
+            'RoleAdmin' => ['required', 'string', 'in:admin,super_admin'],
         ];
     }
 
@@ -45,6 +45,8 @@ class FormAdministrateurRequest extends FormRequest
     {
         return [
             'MdpAdmin.required' => 'Le mot de passe est obligatoire.',
+            'MdpAdmin.min' => 'Le mot de passe doit contenir au moins 6 caractères.',
+            'RoleAdmin.in' => 'Le rôle doit être Administrateur ou Super Administrateur.',
         ];
     }
 }

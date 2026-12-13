@@ -23,4 +23,14 @@ class Administrateur extends Model
     protected $hidden = [
         'MdpAdmin',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'MdpAdmin' => 'hashed',
+        ];
+    }
 }

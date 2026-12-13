@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Groupe;
 use App\Models\Professeur;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -46,6 +47,9 @@ class FormCoursRequest extends FormRequest
             && $this->route('course') === null
             && $this->input('TypeCours') === 'pdf';
 
+        $isTeacherCreating = $this->route('professeur') instanceof Professeur
+            && $this->route('course') === null;
+
         return [
             'TitreCours' => ['required', 'string', 'max:255'],
             'DescCours' => ['nullable', 'string'],
@@ -56,7 +60,7 @@ class FormCoursRequest extends FormRequest
             'Groupes' => ['required', 'array', 'min:1'],
             'Groupes.*' => ['integer', Rule::exists('groupe_professeur', 'IdGroupe')
                 ->where('MatProf', $this->input('MatProf'))
-                ->where('IdMod', $this->courseTeacher()?->IdMod ?? 0)],
+                ->where('IdMod', $this->courseTeacher()?->IdMod ?? 0), ...($isTeacherCreating ? [$this->currentGroupRule()] : [])],
         ];
     }
 
@@ -105,6 +109,18 @@ class FormCoursRequest extends FormRequest
     private function courseTeacher(): ?Professeur
     {
         return Professeur::find($this->integer('MatProf'));
+    }
+
+    /**
+     * Un professeur ne crée un cours que pour des groupes de la session en cours.
+     */
+    private function currentGroupRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! Groupe::query()->enCours()->whereKey($value)->exists()) {
+                $fail('Ce groupe n’est pas un groupe de la session en cours.');
+            }
+        };
     }
 
     private function specialtyRule(): Closure

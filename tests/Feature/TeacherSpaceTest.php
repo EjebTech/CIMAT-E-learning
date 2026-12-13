@@ -430,7 +430,7 @@ class TeacherSpaceTest extends TestCase
     private function createContext(): array
     {
         $formation = Formation::create(['NomForm' => 'PNC']);
-        $group = Groupe::create(['NomGroupe' => 'PNC 1', 'IdForm' => $formation->IdForm]);
+        $group = Groupe::create(['NomGroupe' => 'PNC 1', 'IdForm' => $formation->IdForm, 'SessionInscription' => now()->format('Y-m')]);
         $otherGroup = Groupe::create(['NomGroupe' => 'Fret', 'IdForm' => $formation->IdForm]);
         $module = Module::create(['NomMod' => 'Sécurité']);
         $teacher = $this->createTeacher('Awa', 'Diallo', 'awa.diallo@example.com', $module);

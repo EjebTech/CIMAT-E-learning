@@ -34,7 +34,7 @@ class CorrectionPublicationTest extends TestCase
         $formation = Formation::create(['NomForm' => 'PNC']);
         $this->module = Module::create(['NomMod' => 'Sécurité']);
         $formation->modules()->attach($this->module->IdMod);
-        $this->group = Groupe::create(['NomGroupe' => 'PNC A', 'IdForm' => $formation->IdForm]);
+        $this->group = Groupe::create(['NomGroupe' => 'PNC A', 'IdForm' => $formation->IdForm, 'SessionInscription' => now()->format('Y-m')]);
         $this->teacher = Professeur::create([
             'NomProf' => 'Diallo',
             'PrenomProf' => 'Awa',

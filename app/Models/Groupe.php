@@ -36,6 +36,14 @@ class Groupe extends Model
         $query->where('SessionInscription', now()->format('Y-m'));
     }
 
+    /**
+     * Même critère que le scope enCours(), sur un groupe déjà chargé.
+     */
+    public function estEnCours(): bool
+    {
+        return $this->SessionInscription === now()->format('Y-m');
+    }
+
     public function formation(): BelongsTo
     {
         return $this->belongsTo(Formation::class, 'IdForm', 'IdForm');

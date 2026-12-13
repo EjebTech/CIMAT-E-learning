@@ -10,6 +10,7 @@ use App\Models\Evaluation;
 use App\Models\Rendu;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -70,15 +71,23 @@ class StudentController extends Controller
         abort_unless($this->evaluationsOf($etudiant)->whereKey($evaluation->getKey())->exists(), 404);
 
         if ($this->submissionsOf($etudiant)->where('CodeEval', $evaluation->CodeEval)->exists()) {
-            return to_route('Etudiant.evaluations-et-corrections', $etudiant)
-                ->with('error', 'Vous avez déjà rendu ce travail. Modifiez ou supprimez votre rendu existant.');
+            return $this->refuseSecondSubmission($etudiant);
         }
 
-        Rendu::create([
-            'FichierRendu' => $this->storePublicUpload($request->file('FichierRendu'), 'rendus'),
-            'MatEtud' => $etudiant->MatEtud,
-            'CodeEval' => $evaluation->CodeEval,
-        ]);
+        $path = $this->storePublicUpload($request->file('FichierRendu'), 'rendus');
+
+        try {
+            Rendu::create([
+                'FichierRendu' => $path,
+                'MatEtud' => $etudiant->MatEtud,
+                'CodeEval' => $evaluation->CodeEval,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Un envoi simultané a été enregistré entre la vérification et l'insertion.
+            Storage::disk('public')->delete($path);
+
+            return $this->refuseSecondSubmission($etudiant);
+        }
 
         return to_route('Etudiant.evaluations-et-corrections', $etudiant)
             ->with('success', "Votre travail « {$evaluation->TitreEval} » a été envoyé.");
@@ -210,6 +219,12 @@ class StudentController extends Controller
         $etudiant->update($data);
 
         return to_route('Etudiant.profil', $etudiant)->with('success', 'Votre profil a été mis à jour.');
+    }
+
+    private function refuseSecondSubmission(Etudiant $etudiant): RedirectResponse
+    {
+        return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+            ->with('error', 'Vous avez déjà rendu ce travail. Modifiez ou supprimez votre rendu existant.');
     }
 
     /**

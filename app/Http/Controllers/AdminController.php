@@ -27,6 +27,7 @@ use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -154,10 +155,14 @@ class AdminController extends Controller
 
     public function storeCorrection(FormCorrectionRequest $request, Rendu $rendu): RedirectResponse
     {
-        Correction::updateOrCreate(
-            ['CodeRendu' => $rendu->CodeRendu],
-            [...$request->validated(), 'MatProf' => null, 'MatAdmin' => $this->administrateurCourant()]
-        );
+        try {
+            Correction::updateOrCreate(
+                ['CodeRendu' => $rendu->CodeRendu],
+                [...$request->validated(), 'MatProf' => null, 'MatAdmin' => $this->administrateurCourant()]
+            );
+        } catch (UniqueConstraintViolationException) {
+            return to_route('Administrateur.liste-corrections')->with('error', 'Ce rendu vient d’être corrigé. Rechargez la page avant de modifier la correction.');
+        }
 
         return to_route('Administrateur.liste-corrections')->with('success', 'La correction a été enregistrée.');
     }
@@ -356,6 +361,14 @@ class AdminController extends Controller
         ) {
             return to_route('Administrateur.modules')
                 ->with('error', 'Impossible de supprimer ce module : des cours, des évaluations ou des formations y sont associés.');
+        }
+
+        if (
+            Professeur::query()->where('IdMod', $module->IdMod)->exists()
+            || DB::table('groupe_professeur')->where('IdMod', $module->IdMod)->exists()
+        ) {
+            return to_route('Administrateur.modules')
+                ->with('error', 'Impossible de supprimer ce module : des professeurs l’ont pour spécialité ou l’enseignent dans un groupe.');
         }
 
         $module->delete();
@@ -776,6 +789,16 @@ class AdminController extends Controller
 
     public function DeleteAdmin(Administrateur $Admin)
     {
+        if ($this->isLastSuperAdmin($Admin)) {
+            return to_route('Administrateur.liste-administrateurs')
+                ->with('error', 'Impossible de supprimer le dernier super administrateur.');
+        }
+
+        if ((int) $Admin->MatAdmin === $this->administrateurCourant()) {
+            return to_route('Administrateur.liste-administrateurs')
+                ->with('error', 'Vous ne pouvez pas supprimer votre propre compte.');
+        }
+
         $name = "{$Admin->PrenomAdmin} {$Admin->NomAdmin}";
         $Admin->delete();
 
@@ -789,9 +812,20 @@ class AdminController extends Controller
             unset($data_validated['MdpAdmin']);
         } // si le champ de mot de passe est vide il faut le retirer pour ne pas écraser le mot de passe existant par un champ vide
 
+        if ($data_validated['RoleAdmin'] !== 'super_admin' && $this->isLastSuperAdmin($admin)) {
+            return to_route('Administrateur.liste-administrateurs')
+                ->with('error', 'Impossible de retirer le rôle au dernier super administrateur.');
+        }
+
         $admin->update($data_validated);
 
         return to_route('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->PrenomAdmin} {$request->NomAdmin} a été modifié avec succès");
+    }
+
+    private function isLastSuperAdmin(Administrateur $admin): bool
+    {
+        return $admin->RoleAdmin === 'super_admin'
+            && Administrateur::query()->where('RoleAdmin', 'super_admin')->count() === 1;
     }
 
     // Utilisateurs : Formateurs

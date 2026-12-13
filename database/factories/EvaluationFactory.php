@@ -20,7 +20,7 @@ class EvaluationFactory extends Factory
     {
         return [
             'TitreEval' => fake()->sentence(4),
-            'TypeEval' => fake()->word(),
+            'TypeEval' => fake()->randomElement(['exercice', 'devoir']),
             'Instructions' => fake()->paragraph(),
             'FichierEval' => null,
             'IdMod' => fn (): int => Module::firstOrCreate(['NomMod' => fake()->word()])->IdMod,

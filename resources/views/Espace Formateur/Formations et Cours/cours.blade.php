@@ -24,6 +24,7 @@
                 @include('Espace Formateur.partials.profile-pill')
             </div>
         </header>
+        @include('Espace Formateur.partials.group-banner')
         @include('Espace Formateur.partials.flash')
 
         <section class="courses_heading">
@@ -136,7 +137,7 @@
                 <label>Description<textarea name="DescCours" rows="3"></textarea></label>
                 <p style="margin:0;font-size:.875rem;">Module : {{ $professeur->specialite?->NomMod ?? 'aucun — renseignez votre spécialité' }}</p>
                 <label>Fichier PDF<input type="file" name="FichierCours" accept="application/pdf,.pdf" required data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Format : PDF · Taille maximale : 5 Mo</small></label>
-                @include('Espace Formateur.partials.course-groups')
+                @include('Espace Formateur.partials.course-groups', ['choices' => $createGroups])
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="pdfCourseModal">Annuler</button><button class="course_form_submit" type="submit">Ajouter le cours</button></footer>
             </form>
         </section>
@@ -153,7 +154,7 @@
                 <p style="margin:0;font-size:.875rem;">Module : {{ $professeur->specialite?->NomMod ?? 'aucun — renseignez votre spécialité' }}</p>
                 <label>Fichier vidéo<input type="file" name="FichierCours" accept="video/*" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Format : vidéo (MP4, WebM, OGG, AVI, MOV) · Taille maximale : 5 Mo</small></label>
                 <label>Ou lien externe<input type="url" name="UrlCours" placeholder="https://..."></label>
-                @include('Espace Formateur.partials.course-groups')
+                @include('Espace Formateur.partials.course-groups', ['choices' => $createGroups])
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="videoCourseModal">Annuler</button><button class="course_form_submit" type="submit">Ajouter la vidéo</button></footer>
             </form>
         </section>
@@ -172,7 +173,7 @@
                 <p style="margin:0;font-size:.875rem;">Module : {{ $professeur->specialite?->NomMod ?? 'aucun — renseignez votre spécialité' }}</p>
                 <label>Remplacer le fichier (facultatif)<input type="file" name="FichierCours" id="edit_course_file" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou vidéo selon le type du cours · Taille maximale : 5 Mo</small></label>
                 <label id="edit_course_url_label">Lien vidéo<input type="url" name="UrlCours" id="edit_course_url" placeholder="https://..."></label>
-                @include('Espace Formateur.partials.course-groups')
+                @include('Espace Formateur.partials.course-groups', ['choices' => $editGroups])
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="editCourseModal">Annuler</button><button class="course_form_submit" type="submit">Enregistrer</button></footer>
             </form>
         </section>
@@ -246,6 +247,18 @@
                 form.querySelector('#edit_course_url_label').style.display = isPdf ? 'none' : '';
                 form.querySelector('#edit_course_file').accept = isPdf ? 'application/pdf,.pdf' : 'video/*';
                 checkGroups(form, (data.groups ?? '').split(','));
+                showEditableGroups(form, data.id);
+            }
+
+            // Modification : groupes en cours, plus ceux déjà liés au cours.
+            function showEditableGroups(form, courseId) {
+                const button = document.querySelector(`.btn_edit_course[data-id="${courseId}"]`);
+                const linkedIds = (button?.dataset.groups ?? '').split(',');
+
+                form.querySelectorAll('input[name="Groupes[]"]').forEach(box => {
+                    const label = box.closest('label');
+                    label.style.display = label.dataset.current === '1' || linkedIds.includes(box.value) ? 'flex' : 'none';
+                });
             }
 
             document.querySelectorAll('.btn_edit_course').forEach(button => {

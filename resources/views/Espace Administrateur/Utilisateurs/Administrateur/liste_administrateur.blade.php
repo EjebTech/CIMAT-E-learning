@@ -36,6 +36,14 @@
 
     </section>
 
+    @if ($errors->any() && ! $editFailed)
+        <div class="admin_card" style="padding:14px 20px;color:red;">
+            @foreach ($errors->all() as $message)
+                <p style="margin:0;">{{ $message }}</p>
+            @endforeach
+        </div>
+    @endif
+
     <!-- Tableau des administrateurs -->
     <div class="admin_card">
         <div class="admin_card_header">
@@ -161,7 +169,7 @@
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="adm_password">Mot de passe</label>
-                            <input type="password" id="adm_password" name="MdpAdmin" placeholder="••••••••••••" required>
+                            <input type="password" id="adm_password" name="MdpAdmin" placeholder="••••••••••••" minlength="6" required>
                         </div>
                     </div>
                 </div>
@@ -244,7 +252,10 @@
                                 <small style="color:#94a3b8;">(laisser vide pour conserver l'actuel)</small>
                             </label>
                             <input type="password" id="edit_adm_password" name="MdpAdmin"
-                                placeholder="••••••••••••">
+                                placeholder="••••••••••••" minlength="6">
+                            @error('MdpAdmin')
+                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
                 </div>
