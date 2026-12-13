@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Support\Facades\DB;
 
 class Cours extends Model
 {
@@ -50,8 +49,9 @@ class Cours extends Model
     public function envoyerAuxGroupes(array $groupIds): void
     {
         if (! $this->wasChanged('MatProf')) {
+            $managedGroupIds = Professeur::find($this->MatProf)?->groupesDeSonModule()->modelKeys() ?? [];
             $unmanagedGroupIds = $this->groupes()
-                ->whereNotIn('groupes.IdGroupe', DB::table('groupe_professeur')->where('MatProf', $this->MatProf)->select('IdGroupe'))
+                ->whereNotIn('groupes.IdGroupe', $managedGroupIds)
                 ->pluck('groupes.IdGroupe')
                 ->all();
 

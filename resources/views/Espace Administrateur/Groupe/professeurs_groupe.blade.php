@@ -21,13 +21,7 @@
         <div class="admin_card_header">
             <h2><i class="fa-solid fa-chalkboard-user"></i> Professeur de chaque module</h2>
         </div>
-        <div style="padding:16px 20px;">
-            <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem;">
-                <input type="checkbox" id="showAllTeachers">
-                Afficher tous les professeurs
-            </label>
-            @error('MatProf')<span style="display:block;margin-top:10px;color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-        </div>
+        @error('MatProf')<span style="display:block;padding:16px 20px 0;color:red;font-size:.85rem;">{{ $message }}</span>@enderror
         <div class="admin_table_wrapper">
             <table class="admin_table">
                 <thead>
@@ -48,15 +42,10 @@
                                         style="display:flex;gap:8px;">
                                         @csrf
                                         <div class="admin_form_group">
-                                            <select name="MatProf" class="module_teacher_select" data-module="{{ $module->IdMod }}" required
-                                                aria-label="Nouveau professeur du module {{ $module->NomMod }}">
+                                            <select name="MatProf" required aria-label="Nouveau professeur du module {{ $module->NomMod }}">
                                                 <option value="">-- Choisir un professeur --</option>
-                                                @foreach ($teachers as $teacher)
-                                                    <option value="{{ $teacher->MatProf }}" data-specialty="{{ $teacher->IdMod }}"
-                                                        data-name="{{ $teacher->nom_complet }}"
-                                                        data-full-name="{{ $teacher->nom_complet }} — {{ $teacher->specialite?->NomMod ?? 'sans spécialité' }}">
-                                                        {{ $teacher->nom_complet }}
-                                                    </option>
+                                                @foreach ($teachers->where('IdMod', $module->IdMod) as $teacher)
+                                                    <option value="{{ $teacher->MatProf }}">{{ $teacher->nom_complet }}</option>
                                                 @endforeach
                                             </select>
                                         </div>
@@ -104,30 +93,4 @@
             </div>
         </div>
     @endif
-
-    <script>
-        (() => {
-            const showAll = document.getElementById('showAllTeachers');
-            const selects = [...document.querySelectorAll('.module_teacher_select')];
-            const options = new Map(selects.map((select) => [select, [...select.options]]));
-
-            const filterTeachers = () => {
-                selects.forEach((select) => {
-                    const selected = select.value;
-                    const visible = options.get(select).filter((option) => option.value === ''
-                        || showAll.checked
-                        || option.dataset.specialty === select.dataset.module);
-
-                    visible.filter((option) => option.value !== '').forEach((option) => {
-                        option.textContent = showAll.checked ? option.dataset.fullName : option.dataset.name;
-                    });
-                    select.replaceChildren(...visible);
-                    select.value = visible.some((option) => option.value === selected) ? selected : '';
-                });
-            };
-
-            showAll.addEventListener('change', filterTeachers);
-            filterTeachers();
-        })();
-    </script>
 @endsection

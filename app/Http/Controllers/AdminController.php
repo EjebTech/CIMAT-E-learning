@@ -47,8 +47,7 @@ class AdminController extends Controller
         $total_cours = Cours::count();
         $total_formations = Formation::count();
         $total_evaluations = Evaluation::count();
-        $modules = Module::all();
-        $professeurs = Professeur::query()->with('groupes')->get();
+        $professeurs = Professeur::query()->with(['groupes', 'specialite'])->get();
         $etudiants = Etudiant::query()
             ->latest('created_at')
             ->latest('MatEtud')
@@ -63,7 +62,6 @@ class AdminController extends Controller
                 'total_cours',
                 'total_formations',
                 'total_evaluations',
-                'modules',
                 'professeurs',
                 'etudiants'
             )
@@ -189,21 +187,20 @@ class AdminController extends Controller
     public function indexCourse(): View
     {
         $courses = Cours::query()->with(['module', 'professeur', 'groupes'])->orderByDesc('IdCours')->paginate(15);
-        $modules = Module::all();
-        $professeurs = Professeur::query()->with('groupes')->get();
+        $professeurs = Professeur::query()->with(['groupes', 'specialite'])->get();
         $total_courses = Cours::count();
         $total_pdf = Cours::where('TypeCours', 'pdf')->count();
         $total_video = Cours::where('TypeCours', 'video')->count();
 
         return view(
             'Espace Administrateur.Formation et cours.Cours',
-            compact('courses', 'modules', 'professeurs', 'total_courses', 'total_pdf', 'total_video')
+            compact('courses', 'professeurs', 'total_courses', 'total_pdf', 'total_video')
         );
     }
 
     public function storeCourse(FormCoursRequest $request): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $request->donneesDuCours();
         $groupIds = Arr::pull($data, 'Groupes');
 
         if ($request->hasFile('FichierCours')) {
@@ -219,7 +216,7 @@ class AdminController extends Controller
 
     public function updateCourse(FormCoursRequest $request, Cours $course): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $request->donneesDuCours();
         $groupIds = Arr::pull($data, 'Groupes');
         $previousFile = $course->FichierCours;
         $hasNewFile = $request->hasFile('FichierCours');
@@ -642,7 +639,7 @@ class AdminController extends Controller
             ->get();
         $teachersByModule = $assigned->whereIn('pivot.IdMod', $modules->modelKeys())->keyBy('pivot.IdMod');
         $otherTeachers = $assigned->diff($teachersByModule->values());
-        $teachers = Professeur::query()->with('specialite')->orderBy('NomProf')->orderBy('PrenomProf')->get();
+        $teachers = Professeur::query()->orderBy('NomProf')->orderBy('PrenomProf')->get();
 
         return view(
             'Espace Administrateur.Groupe.professeurs_groupe',

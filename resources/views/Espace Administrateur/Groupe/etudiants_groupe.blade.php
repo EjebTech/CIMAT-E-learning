@@ -29,7 +29,6 @@
                 <thead>
                     <tr>
                         <th>Étudiant</th>
-                        <th>Matricule</th>
                         <th>Arrivée</th>
                         <th style="text-align: right;">Actions</th>
                     </tr>
@@ -39,7 +38,6 @@
                         @php($currentFormation = $student->formation ?? $group->formation)
                         <tr>
                             <td><strong>{{ $student->PrenomEtud }} {{ $student->NomEtud }}</strong></td>
-                            <td>{{ $student->MatEtud }}</td>
                             <td>{{ \Illuminate\Support\Carbon::parse($student->pivot->DateDebut)->format('d/m/Y') }}</td>
                             <td>
                                 <div class="table_actions">
@@ -80,7 +78,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" style="padding:2rem;text-align:center;color:#64748b;">
+                            <td colspan="3" style="padding:2rem;text-align:center;color:#64748b;">
                                 Aucun étudiant n'est actuellement dans ce groupe.
                             </td>
                         </tr>

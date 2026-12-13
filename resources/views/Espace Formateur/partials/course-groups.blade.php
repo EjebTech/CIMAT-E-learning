@@ -7,7 +7,7 @@
                 {{ $groupe->NomGroupe }}
             </label>
         @empty
-            <small style="color:#64748b;">Vous ne gérez aucun groupe.</small>
+            <small style="color:#64748b;">Vous n’enseignez votre module dans aucun groupe.</small>
         @endforelse
     </div>
     @if ($errors->has('Groupes') || $errors->has('Groupes.*'))

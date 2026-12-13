@@ -90,10 +90,6 @@
                 <h2><span class="form_step" data-step="3">3</span> Professeur de chaque module</h2>
             </div>
             <div style="padding:20px;">
-                <label style="display:flex;align-items:center;gap:.5rem;margin-bottom:16px;font-size:.85rem;">
-                    <input type="checkbox" id="showAllTeachers">
-                    Afficher aussi les professeurs des autres spécialités
-                </label>
                 <p id="teacherPlaceholder" style="margin:0;color:#64748b;"></p>
                 <div id="teacherFields" class="admin_form_grid"></div>
                 @foreach (collect($errors->get('Professeurs'))->merge(collect($errors->get('Professeurs.*'))->flatten())->unique() as $message)

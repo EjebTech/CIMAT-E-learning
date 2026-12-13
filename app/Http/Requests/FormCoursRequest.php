@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Professeur;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,10 +27,6 @@ class FormCoursRequest extends FormRequest
 
         if ($professeur instanceof Professeur) {
             $this->merge(['MatProf' => $professeur->MatProf]);
-
-            if ($professeur->IdMod !== null) {
-                $this->merge(['IdMod' => $professeur->IdMod]);
-            }
         }
     }
 
@@ -55,10 +52,11 @@ class FormCoursRequest extends FormRequest
             'TypeCours' => ['required', 'in:pdf,video'],
             'FichierCours' => [$isTeacherCreatingPdf ? 'required' : 'nullable', 'file', "mimes:{$fileTypes}", "max:{$fileMaximumSize}"],
             'UrlCours' => ['nullable', 'url', 'max:500'],
-            'IdMod' => ['required', 'integer', 'exists:modules,IdMod'],
-            'MatProf' => ['required', 'integer', 'exists:professeurs,MatProf'],
+            'MatProf' => ['bail', 'required', 'integer', 'exists:professeurs,MatProf', $this->specialtyRule()],
             'Groupes' => ['required', 'array', 'min:1'],
-            'Groupes.*' => ['integer', Rule::exists('groupe_professeur', 'IdGroupe')->where('MatProf', $this->input('MatProf'))],
+            'Groupes.*' => ['integer', Rule::exists('groupe_professeur', 'IdGroupe')
+                ->where('MatProf', $this->input('MatProf'))
+                ->where('IdMod', $this->courseTeacher()?->IdMod ?? 0)],
         ];
     }
 
@@ -83,9 +81,6 @@ class FormCoursRequest extends FormRequest
                 : 'Le fichier vidéo ne peut pas dépasser 5 Mo.',
             'UrlCours.url' => 'L’URL du cours doit être une adresse valide.',
             'UrlCours.max' => 'L’URL du cours ne peut pas dépasser 500 caractères.',
-            'IdMod.required' => 'Veuillez sélectionner un module.',
-            'IdMod.integer' => 'Le module sélectionné est invalide.',
-            'IdMod.exists' => 'Le module sélectionné n’existe pas.',
             'MatProf.required' => 'Veuillez sélectionner un professeur.',
             'MatProf.integer' => 'Le professeur sélectionné est invalide.',
             'MatProf.exists' => 'Le professeur sélectionné n’existe pas.',
@@ -95,5 +90,29 @@ class FormCoursRequest extends FormRequest
             'Groupes.*.integer' => 'Un des groupes ne fait pas partie des groupes de ce professeur.',
             'Groupes.*.exists' => 'Un des groupes ne fait pas partie des groupes de ce professeur.',
         ];
+    }
+
+    /**
+     * Données validées du cours, complétées par le module, toujours celui du professeur.
+     *
+     * @return array<string, mixed>
+     */
+    public function donneesDuCours(): array
+    {
+        return [...$this->validated(), 'IdMod' => $this->courseTeacher()->IdMod];
+    }
+
+    private function courseTeacher(): ?Professeur
+    {
+        return Professeur::find($this->integer('MatProf'));
+    }
+
+    private function specialtyRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if ($this->courseTeacher()?->IdMod === null) {
+                $fail('Ce professeur n\'a pas de module associé. Renseignez sa spécialité avant de créer un cours.');
+            }
+        };
     }
 }

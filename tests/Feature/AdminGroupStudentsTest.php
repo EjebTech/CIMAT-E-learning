@@ -283,6 +283,19 @@ class AdminGroupStudentsTest extends TestCase
         $this->assertMembership($student, $this->target, '2026-03-10', null);
     }
 
+    public function test_group_students_page_shows_names_without_matricules(): void
+    {
+        $student = $this->createStudent('Membre');
+        $student->forceFill(['MatEtud' => 987654])->save();
+        $this->group->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-01-05']);
+
+        $this->get(route('Administrateur.etudiants-du-groupe', $this->group))
+            ->assertOk()
+            ->assertSeeText('Awa Membre')
+            ->assertDontSeeText('987654')
+            ->assertDontSeeText('Matricule');
+    }
+
     private function createGroup(string $name, Formation $formation, string $session = '2026-01'): Groupe
     {
         return Groupe::create(['NomGroupe' => $name, 'IdForm' => $formation->IdForm, 'SessionInscription' => $session]);

@@ -116,7 +116,6 @@
                                         data-title="{{ $course->TitreCours }}"
                                         data-description="{{ $course->DescCours }}"
                                         data-type="{{ $course->TypeCours }}"
-                                        data-module="{{ $course->IdMod }}"
                                         data-professor="{{ $course->MatProf }}"
                                         data-url="{{ $course->UrlCours }}"
                                         data-groups="{{ $course->groupes->pluck('IdGroupe')->implode(',') }}"
@@ -183,24 +182,13 @@
                             </select>
                             @error('TypeCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-                        <div class="admin_form_group">
-                            <label for="create_course_module">Module</label>
-                            <select id="create_course_module" name="IdMod" required>
-                                <option value="">-- Choisir un module --</option>
-                                @foreach ($modules as $module)
-                                    <option value="{{ $module->IdMod }}" @selected(old('IdMod') == $module->IdMod)>
-                                        {{ $module->NomMod }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
+                        @include('Espace Administrateur.partials.course-module')
                         <div class="admin_form_group">
                             <label for="create_course_professor">Professeur</label>
                             <select id="create_course_professor" name="MatProf" required>
                                 <option value="">-- Choisir un professeur --</option>
                                 @foreach ($professeurs as $professeur)
-                                    <option value="{{ $professeur->MatProf }}" @selected(old('MatProf') == $professeur->MatProf)>
+                                    <option value="{{ $professeur->MatProf }}" data-module-name="{{ $professeur->specialite?->NomMod }}" @selected(old('MatProf') == $professeur->MatProf)>
                                         {{ $professeur->PrenomProf }} {{ $professeur->NomProf }}
                                     </option>
                                 @endforeach
@@ -264,20 +252,12 @@
                             </select>
                             @error('TypeCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-                        <div class="admin_form_group">
-                            <label for="edit_course_module">Module</label>
-                            <select id="edit_course_module" name="IdMod" required>
-                                @foreach ($modules as $module)
-                                    <option value="{{ $module->IdMod }}">{{ $module->NomMod }}</option>
-                                @endforeach
-                            </select>
-                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
+                        @include('Espace Administrateur.partials.course-module')
                         <div class="admin_form_group">
                             <label for="edit_course_professor">Professeur</label>
                             <select id="edit_course_professor" name="MatProf" required>
                                 @foreach ($professeurs as $professeur)
-                                    <option value="{{ $professeur->MatProf }}">
+                                    <option value="{{ $professeur->MatProf }}" data-module-name="{{ $professeur->specialite?->NomMod }}">
                                         {{ $professeur->PrenomProf }} {{ $professeur->NomProf }}
                                     </option>
                                 @endforeach
@@ -315,7 +295,6 @@
                 form.querySelector('#edit_course_title').value = button.dataset.title ?? '';
                 form.querySelector('#edit_course_description').value = button.dataset.description ?? '';
                 form.querySelector('#edit_course_type').value = button.dataset.type ?? 'pdf';
-                form.querySelector('#edit_course_module').value = button.dataset.module ?? '';
                 form.querySelector('#edit_course_professor').value = button.dataset.professor ?? '';
                 form.querySelector('#edit_course_url').value = button.dataset.url ?? '';
                 const selectedGroups = (button.dataset.groups ?? '').split(',');
@@ -333,7 +312,6 @@
                 editCourseForm.querySelector('#edit_course_title').value = @json(old('TitreCours', ''));
                 editCourseForm.querySelector('#edit_course_description').value = @json(old('DescCours', ''));
                 editCourseForm.querySelector('#edit_course_type').value = @json(old('TypeCours', 'pdf'));
-                editCourseForm.querySelector('#edit_course_module').value = @json(old('IdMod', ''));
                 editCourseForm.querySelector('#edit_course_professor').value = @json(old('MatProf', ''));
                 editCourseForm.querySelector('#edit_course_url').value = @json(old('UrlCours', ''));
                 const failedGroups = @json(array_map('strval', (array) old('Groupes', [])));

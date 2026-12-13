@@ -18,7 +18,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const studentPlaceholder = form.querySelector('#studentPlaceholder');
     const studentCounter = form.querySelector('#studentCounter');
     const toggleStudents = form.querySelector('#toggleStudents');
-    const showAllTeachers = form.querySelector('#showAllTeachers');
     const teacherFields = form.querySelector('#teacherFields');
     const teacherPlaceholder = form.querySelector('#teacherPlaceholder');
     const submitButton = form.querySelector('#submitGroup');
@@ -64,17 +63,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const fillTeacherSelect = (select, selectedId) => {
         const moduleId = select.dataset.module;
-        const teachers = data.professeurs.filter(
-            (teacher) => showAllTeachers.checked || String(teacher.IdMod) === moduleId,
-        );
+        const teachers = data.professeurs.filter((teacher) => String(teacher.IdMod) === moduleId);
 
         select.replaceChildren(new Option('-- Choisir un professeur --', ''));
-        teachers.forEach((teacher) => {
-            const specialty = data.modules[teacher.IdMod] ?? 'sans spécialité';
-            const label = showAllTeachers.checked ? `${teacher.nom} — ${specialty}` : teacher.nom;
-
-            select.add(new Option(label, teacher.MatProf));
-        });
+        teachers.forEach((teacher) => select.add(new Option(teacher.nom, teacher.MatProf)));
         select.value = teachers.some((teacher) => String(teacher.MatProf) === selectedId) ? selectedId : '';
     };
 
@@ -176,11 +168,6 @@ document.addEventListener('DOMContentLoaded', () => {
         refresh();
     });
 
-    showAllTeachers.addEventListener('change', () => {
-        teacherSelects().forEach((select) => fillTeacherSelect(select, select.value));
-        refresh();
-    });
-
     toggleStudents.addEventListener('click', () => {
         const boxes = studentBoxes();
         const checkAll = boxes.some((box) => !box.checked);
@@ -197,9 +184,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // Rétablit la saisie après une erreur de validation.
     const oldTeachers = data.old?.professeurs ?? {};
 
-    showAllTeachers.checked = Object.entries(oldTeachers).some(([moduleId, teacherId]) => data.professeurs.some(
-        (teacher) => String(teacher.MatProf) === String(teacherId) && String(teacher.IdMod) !== moduleId,
-    ));
     renderStudents(data.old?.etudiants ?? null);
     renderTeachers(oldTeachers);
 

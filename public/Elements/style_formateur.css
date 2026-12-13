@@ -487,9 +487,8 @@ body {
 }
 
 .dashboard_teacher .statistics{
-    grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: 16px;
 }
@@ -668,9 +667,7 @@ body {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
-    grid-template-areas:
-        "corrections schedule"
-        "resources resources";
+    grid-template-areas: "schedule statistics";
     align-items: start;
     gap: 18px;
 }
@@ -683,9 +680,8 @@ body {
     box-shadow: var(--shadow-sm);
 }
 
-.corrections_panel { grid-area: corrections; }
 .schedule_panel { grid-area: schedule; }
-.resources_panel { grid-area: resources; }
+.statistics_panel { grid-area: statistics; }
 
 .dashboard_panel-header,
 .student_identity,
@@ -1460,9 +1456,8 @@ body {
     .dashboard_teacher { grid-template-columns: repeat(6, minmax(0, 1fr)); padding-inline: 18px; }
     .dashboard_panels {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "corrections" "schedule" "resources";
+        grid-template-areas: "schedule" "statistics";
     }
-    .dashboard_teacher .statistics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .resource_list { grid-template-columns: minmax(0, 1fr); }
     .top_dashboard_teacher { margin-inline: -18px; width: calc(100% + 36px); }
 }
@@ -1472,7 +1467,6 @@ body {
     .top_dashboard_teacher { grid-template-columns: 1fr; margin-inline: -12px; width: calc(100% + 24px); }
     .top_dashboard_teacher .right { justify-content: space-between; }
     .dashboard_teacher .banner_welcome { flex-direction: column; align-items: stretch; gap: 14px; }
-    .dashboard_teacher .statistics,
     .resource_list { grid-template-columns: minmax(0, 1fr); }
     .dashboard_panel-header { align-items: flex-start; flex-direction: column; }
     .corrections_panel > .dashboard_panel-header { flex-direction: row; }

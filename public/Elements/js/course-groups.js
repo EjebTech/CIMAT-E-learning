@@ -3,7 +3,15 @@
  */
 window.refreshCourseGroups = function (form) {
     const block = form.querySelector('[data-course-groups]');
-    const professorId = form.querySelector('select[name="MatProf"]').value;
+    const professorSelect = form.querySelector('select[name="MatProf"]');
+    const professorId = professorSelect.value;
+    const moduleName = form.querySelector('[data-course-module]');
+
+    if (moduleName) {
+        moduleName.textContent = professorId
+            ? `Module : ${professorSelect.selectedOptions[0].dataset.moduleName || 'aucun — renseignez la spécialité du professeur'}`
+            : "Module : choisissez d'abord un professeur";
+    }
     let visibleCount = 0;
 
     block.querySelectorAll('input[name="Groupes[]"]').forEach((box) => {
@@ -19,7 +27,7 @@ window.refreshCourseGroups = function (form) {
 
     const emptyMessage = block.querySelector('[data-course-groups-empty]');
     emptyMessage.textContent = professorId
-        ? 'Ce professeur ne gère aucun groupe.'
+        ? "Ce professeur n'enseigne son module dans aucun groupe."
         : "Choisissez d'abord un professeur";
     emptyMessage.hidden = visibleCount > 0;
 };

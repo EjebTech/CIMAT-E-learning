@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class FormProfesseurModuleRequest extends FormRequest
 {
@@ -23,7 +24,13 @@ class FormProfesseurModuleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'MatProf' => ['required', 'integer', 'exists:professeurs,MatProf'],
+            'MatProf' => [
+                'bail',
+                'required',
+                'integer',
+                'exists:professeurs,MatProf',
+                Rule::exists('professeurs', 'MatProf')->where('IdMod', $this->route('module')->IdMod),
+            ],
         ];
     }
 
@@ -35,7 +42,7 @@ class FormProfesseurModuleRequest extends FormRequest
         return [
             'MatProf.required' => 'Veuillez choisir un professeur.',
             'MatProf.integer' => 'Le professeur sélectionné est invalide.',
-            'MatProf.exists' => 'Le professeur sélectionné n’existe pas.',
+            'MatProf.exists' => 'Le professeur sélectionné n’existe pas ou n’a pas ce module pour spécialité.',
         ];
     }
 }

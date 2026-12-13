@@ -1,5 +1,5 @@
 @php
-    $courseGroups = $professeurs->flatMap->groupes->unique('IdGroupe')->sortBy('NomGroupe');
+    $courseGroups = $professeurs->flatMap->groupesDeSonModule()->unique('IdGroupe')->sortBy('NomGroupe');
 @endphp
 <div class="admin_form_group col_full" data-course-groups>
     <label>Groupes destinataires</label>
@@ -8,7 +8,7 @@
         @foreach ($courseGroups as $groupe)
             <label style="display:none;align-items:center;gap:.4rem;font-weight:normal;">
                 <input type="checkbox" name="Groupes[]" value="{{ $groupe->IdGroupe }}" style="width:auto;"
-                    data-professeurs="{{ $professeurs->filter(fn ($professeur) => $professeur->groupes->contains('IdGroupe', $groupe->IdGroupe))->pluck('MatProf')->implode(',') }}"
+                    data-professeurs="{{ $professeurs->filter(fn ($professeur) => $professeur->groupesDeSonModule()->contains('IdGroupe', $groupe->IdGroupe))->pluck('MatProf')->implode(',') }}"
                     @checked(in_array($groupe->IdGroupe, $checked))>
                 {{ $groupe->NomGroupe }}
             </label>

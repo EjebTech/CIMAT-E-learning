@@ -12,6 +12,7 @@ use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -90,6 +91,7 @@ class TeacherSpaceTest extends TestCase
         $course = $this->createCourse($teacher, $module);
         $evaluation = $this->createEvaluation($teacher, $course);
         $this->createSubmission($evaluation, $teacher->groupes()->first());
+        $teacher->groupes()->first()->update(['SessionInscription' => now()->format('Y-m')]);
 
         foreach (['', '/Devoirs-et-evaluations', '/Cours-et-ressources', '/Mes-groupes', '/Profil'] as $path) {
             $this->get("/Teacher/{$teacher->MatProf}{$path}")->assertOk();
@@ -99,11 +101,61 @@ class TeacherSpaceTest extends TestCase
         $this->get("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations")->assertSee('Jean Dupont');
     }
 
+    public function test_teacher_lists_do_not_show_student_matricules(): void
+    {
+        [$teacher, , $group, $module] = $this->createContext();
+        $group->update(['SessionInscription' => now()->format('Y-m')]);
+        $submission = $this->createSubmission($this->createEvaluation($teacher, $this->createCourse($teacher, $module)), $group);
+        $submission->etudiant->forceFill(['MatEtud' => 987654])->save();
+        $group->etudiants()->attach(987654, ['DateDebut' => now()->toDateString()]);
+        $submission->update(['MatEtud' => 987654]);
+
+        foreach (['Mes-groupes', 'Devoirs-et-evaluations'] as $page) {
+            $this->get("/Teacher/{$teacher->MatProf}/{$page}")
+                ->assertOk()
+                ->assertSeeText('Jean Dupont')
+                ->assertDontSeeText('987654')
+                ->assertDontSeeText('Matricule');
+        }
+    }
+
+    public function test_only_groups_of_the_current_session_are_under_responsibility(): void
+    {
+        Carbon::setTestNow('2026-12-13');
+        [$teacher, , $group, $module] = $this->createContext();
+        $group->update(['NomGroupe' => 'Promo Décembre', 'SessionInscription' => '2026-12']);
+
+        foreach (['Promo Novembre' => '2026-11', 'Promo sans session' => null] as $name => $session) {
+            Groupe::create(['NomGroupe' => $name, 'IdForm' => $group->IdForm, 'SessionInscription' => $session])
+                ->professeurs()->attach($teacher->MatProf, ['IdMod' => $module->IdMod]);
+        }
+
+        foreach ([route('Professeur.tableau-de-bord', $teacher), route('Professeur.groupes', $teacher)] as $url) {
+            $response = $this->get($url)->assertOk();
+            $this->assertSame([$group->IdGroupe], $response->viewData('groupes')->modelKeys());
+        }
+    }
+
+    public function test_teacher_dashboard_no_longer_shows_recent_submissions_and_resources(): void
+    {
+        [$teacher] = $this->createContext();
+
+        $response = $this->get(route('Professeur.tableau-de-bord', $teacher));
+
+        $response->assertOk()
+            ->assertSeeInOrder(['Planning de la journée', 'Statistiques', 'Groupes sous responsabilité'])
+            ->assertDontSee('Projets Récents')
+            ->assertDontSee('Supports de Cours')
+            ->assertViewMissing('recentSubmissions')
+            ->assertViewMissing('recentCourses');
+    }
+
     public function test_teacher_pages_only_count_current_group_members(): void
     {
         [$teacher, , $group, $module] = $this->createContext();
         $rendu = $this->createSubmission($this->createEvaluation($teacher, $this->createCourse($teacher, $module)), $group);
         $group->etudiants()->updateExistingPivot($rendu->MatEtud, ['DateFin' => now()->toDateString()]);
+        $group->update(['SessionInscription' => now()->format('Y-m')]);
 
         $dashboard = $this->get("/Teacher/{$teacher->MatProf}");
         $groupsPage = $this->get("/Teacher/{$teacher->MatProf}/Mes-groupes");
@@ -188,9 +240,10 @@ class TeacherSpaceTest extends TestCase
     {
         Storage::fake('public');
         [$teacher, , , $module] = $this->createContext();
-        $teacher->update(['IdMod' => $module->IdMod]);
 
-        $this->get("/Teacher/{$teacher->MatProf}/Cours-et-ressources")->assertDontSee('-- Choisir un module --');
+        $this->get("/Teacher/{$teacher->MatProf}/Cours-et-ressources")
+            ->assertSee('Module : '.$module->NomMod)
+            ->assertDontSee('name="IdMod"', false);
 
         $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
             'TitreCours' => 'Sans module',
@@ -202,17 +255,18 @@ class TeacherSpaceTest extends TestCase
         $this->assertDatabaseHas('cours', ['TitreCours' => 'Sans module', 'IdMod' => $module->IdMod]);
     }
 
-    public function test_teacher_without_specialty_must_choose_a_module(): void
+    public function test_teacher_without_specialty_cannot_create_a_course(): void
     {
         [$teacher] = $this->createContext();
         $teacher->update(['IdMod' => null]);
 
-        $this->get("/Teacher/{$teacher->MatProf}/Cours-et-ressources")->assertSee('-- Choisir un module --');
-
         $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
             'TitreCours' => 'Sans module',
-            'TypeCours' => 'pdf',
-        ])->assertSessionHasErrors('IdMod');
+            'TypeCours' => 'video',
+        ])->assertSessionHasErrors([
+            'MatProf' => 'Ce professeur n\'a pas de module associé. Renseignez sa spécialité avant de créer un cours.',
+        ]);
+        $this->assertDatabaseCount('cours', 0);
     }
 
     public function test_teacher_cannot_delete_another_teachers_course_or_use_an_unassigned_module(): void

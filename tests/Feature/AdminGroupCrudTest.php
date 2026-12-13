@@ -130,6 +130,24 @@ class AdminGroupCrudTest extends TestCase
         $this->assertDatabaseCount('groupes', 0);
     }
 
+    public function test_group_is_not_created_with_a_teacher_of_another_specialty(): void
+    {
+        [$formation, $safety, $service] = $this->createFormation();
+
+        $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+            'Etudiants' => [$this->createStudent('one@example.test', $formation)->MatEtud],
+            'Professeurs' => [
+                $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
+                $service->IdMod => $this->createTeacher('ali@example.test', $safety)->MatProf,
+            ],
+        ]));
+
+        $response->assertSessionHasErrors([
+            "Professeurs.{$service->IdMod}" => 'Le professeur choisi pour le module « Service à bord » n’a pas ce module pour spécialité.',
+        ]);
+        $this->assertDatabaseCount('groupes', 0);
+    }
+
     public function test_group_is_not_created_with_a_module_outside_the_formation(): void
     {
         [$formation, $safety, $service] = $this->createFormation();

@@ -192,16 +192,7 @@
                             <input type="text" id="course_title" name="TitreCours" placeholder="Ex: Procédures de sécurité cabine et évacuation" value="{{ old('TitreCours') }}" required>
                             @error('TitreCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-                        <div class="admin_form_group">
-                            <label for="course_module">Module</label>
-                            <select id="course_module" name="IdMod" required>
-                                <option value="">-- Choisir un module --</option>
-                                @foreach ($modules as $module)
-                                    <option value="{{ $module->IdMod }}" @selected(old('IdMod') == $module->IdMod)>{{ $module->NomMod }}</option>
-                                @endforeach
-                            </select>
-                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
+                        @include('Espace Administrateur.partials.course-module')
                         <div class="admin_form_group">
                             <label for="course_type">Format du support</label>
                             <select id="course_type" name="TypeCours" required>
@@ -215,7 +206,7 @@
                             <select id="course_professor" name="MatProf" required>
                                 <option value="">-- Choisir un professeur --</option>
                                 @foreach ($professeurs as $professeur)
-                                    <option value="{{ $professeur->MatProf }}" @selected(old('MatProf') == $professeur->MatProf)>{{ $professeur->PrenomProf }} {{ $professeur->NomProf }}</option>
+                                    <option value="{{ $professeur->MatProf }}" data-module-name="{{ $professeur->specialite?->NomMod }}" @selected(old('MatProf') == $professeur->MatProf)>{{ $professeur->PrenomProf }} {{ $professeur->NomProf }}</option>
                                 @endforeach
                             </select>
                             @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
@@ -308,7 +299,7 @@
     </div>
 
     <script src="{{ asset('Elements/js/course-groups.js') }}"></script>
-    @if ($errors->hasAny(['TitreCours', 'DescCours', 'TypeCours', 'FichierCours', 'UrlCours', 'IdMod', 'MatProf', 'Groupes', 'Groupes.*']))
+    @if ($errors->hasAny(['TitreCours', 'DescCours', 'TypeCours', 'FichierCours', 'UrlCours', 'MatProf', 'Groupes', 'Groupes.*']))
         <script>
             document.getElementById('quickCourseModal')?.removeAttribute('hidden');
         </script>

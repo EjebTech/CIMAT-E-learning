@@ -9,7 +9,6 @@ use App\Http\Requests\FormProfilProfesseurRequest;
 use App\Models\Correction;
 use App\Models\Cours;
 use App\Models\Evaluation;
-use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,16 +25,12 @@ class TeacherController extends Controller
     // Dashboard
     public function DashboardTeacher(Professeur $professeur): View
     {
-        $groupes = $professeur->groupes()->withCount('etudiantsActuels as etudiants_count')->orderBy('NomGroupe')->get();
+        $groupes = $professeur->groupes()->enCours()->withCount('etudiantsActuels as etudiants_count')->orderBy('NomGroupe')->get();
 
-        $submissions = $this->submissionsOf($professeur)
-            ->with(['etudiant.groupesActuels', 'evaluation', 'correction'])
-            ->latest()
-            ->get();
+        $submissions = $this->submissionsOf($professeur)->with(['evaluation', 'correction'])->get();
 
         $totalPending = $submissions->filter(fn (Rendu $submission) => $submission->correction === null
             && $professeur->peutModifierEvaluation($submission->evaluation))->count();
-        $recentSubmissions = $submissions->take(4);
 
         $statsByGroup = $groupes->mapWithKeys(function ($groupe) use ($submissions) {
             $groupSubmissions = $submissions->filter(
@@ -49,12 +44,11 @@ class TeacherController extends Controller
         });
 
         $effectif = DB::table('etudiant_groupe')
-            ->whereIn('IdGroupe', $groupes->pluck('IdGroupe'))
+            ->whereIn('IdGroupe', $professeur->groupes->modelKeys())
             ->whereNull('DateFin')
             ->distinct()
             ->count('MatEtud');
 
-        $recentCourses = $professeur->cours()->latest()->limit(2)->get();
         $totalCourses = $professeur->cours()->count();
         $totalEvaluations = $professeur->evaluations()->count();
 
@@ -62,9 +56,7 @@ class TeacherController extends Controller
             'groupes',
             'effectif',
             'totalPending',
-            'recentSubmissions',
             'statsByGroup',
-            'recentCourses',
             'totalCourses',
             'totalEvaluations'
         ));
@@ -187,15 +179,14 @@ class TeacherController extends Controller
     public function Courses(Professeur $professeur): View
     {
         $courses = $professeur->cours()->with(['module', 'groupes'])->latest()->get();
-        $modules = Module::query()->orderBy('NomMod')->get();
-        $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
+        $groupes = $professeur->groupesDeSonModule()->sortBy('NomGroupe');
 
-        return view('Espace Formateur.Formations et Cours.cours', compact('courses', 'modules', 'groupes'));
+        return view('Espace Formateur.Formations et Cours.cours', compact('courses', 'groupes'));
     }
 
     public function storeCourse(FormCoursRequest $request, Professeur $professeur): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $request->donneesDuCours();
         $groupIds = Arr::pull($data, 'Groupes');
 
         if ($request->hasFile('FichierCours')) {
@@ -215,7 +206,7 @@ class TeacherController extends Controller
         abort_unless($course->MatProf === $professeur->MatProf, 404);
         abort_unless($professeur->peutModifierCours($course), 403);
 
-        $data = $request->validated();
+        $data = $request->donneesDuCours();
         $groupIds = Arr::pull($data, 'Groupes');
         $previousFile = $course->FichierCours;
         $hasNewFile = $request->hasFile('FichierCours');
@@ -257,7 +248,7 @@ class TeacherController extends Controller
     // Groupes
     public function Groups(Request $request, Professeur $professeur): View
     {
-        $groupes = $professeur->groupes()->with('formation')->orderBy('NomGroupe')->get();
+        $groupes = $professeur->groupes()->enCours()->with('formation')->orderBy('NomGroupe')->get();
         $activeGroup = $groupes->firstWhere('IdGroupe', (int) $request->query('groupe')) ?? $groupes->first();
 
         $students = collect();

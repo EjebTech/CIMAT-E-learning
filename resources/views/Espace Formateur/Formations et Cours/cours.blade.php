@@ -93,8 +93,7 @@
                                         data-title="{{ $course->TitreCours }}"
                                         data-description="{{ $course->DescCours }}"
                                         data-type="{{ $course->TypeCours }}"
-                                        data-module="{{ $course->IdMod }}"
-                                        data-url="{{ $course->UrlCours }}"
+                                            data-url="{{ $course->UrlCours }}"
                                         data-groups="{{ $course->groupes->pluck('IdGroupe')->implode(',') }}"
                                         aria-label="Modifier {{ $course->TitreCours }}"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></button>
                                 @else
@@ -135,16 +134,7 @@
                 <input type="hidden" name="TypeCours" value="pdf">
                 <label>Titre<input type="text" name="TitreCours" required></label>
                 <label>Description<textarea name="DescCours" rows="3"></textarea></label>
-                @unless ($professeur->IdMod)
-                    <label>Module
-                        <select name="IdMod" required>
-                            <option value="">-- Choisir un module --</option>
-                            @foreach ($modules as $module)
-                                <option value="{{ $module->IdMod }}">{{ $module->NomMod }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                @endunless
+                <p style="margin:0;font-size:.875rem;">Module : {{ $professeur->specialite?->NomMod ?? 'aucun — renseignez votre spécialité' }}</p>
                 <label>Fichier PDF<input type="file" name="FichierCours" accept="application/pdf,.pdf" required data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Format : PDF · Taille maximale : 5 Mo</small></label>
                 @include('Espace Formateur.partials.course-groups')
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="pdfCourseModal">Annuler</button><button class="course_form_submit" type="submit">Ajouter le cours</button></footer>
@@ -160,16 +150,7 @@
                 <input type="hidden" name="TypeCours" value="video">
                 <label>Titre<input type="text" name="TitreCours" required></label>
                 <label>Description<textarea name="DescCours" rows="3"></textarea></label>
-                @unless ($professeur->IdMod)
-                    <label>Module
-                        <select name="IdMod" required>
-                            <option value="">-- Choisir un module --</option>
-                            @foreach ($modules as $module)
-                                <option value="{{ $module->IdMod }}">{{ $module->NomMod }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                @endunless
+                <p style="margin:0;font-size:.875rem;">Module : {{ $professeur->specialite?->NomMod ?? 'aucun — renseignez votre spécialité' }}</p>
                 <label>Fichier vidéo<input type="file" name="FichierCours" accept="video/*" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Format : vidéo (MP4, WebM, OGG, AVI, MOV) · Taille maximale : 5 Mo</small></label>
                 <label>Ou lien externe<input type="url" name="UrlCours" placeholder="https://..."></label>
                 @include('Espace Formateur.partials.course-groups')
@@ -188,15 +169,7 @@
                 <input type="hidden" name="editing_course_id" id="edit_course_id">
                 <label>Titre<input type="text" name="TitreCours" id="edit_course_title" required></label>
                 <label>Description<textarea name="DescCours" id="edit_course_description" rows="3"></textarea></label>
-                @unless ($professeur->IdMod)
-                    <label>Module
-                        <select name="IdMod" id="edit_course_module" required>
-                            @foreach ($modules as $module)
-                                <option value="{{ $module->IdMod }}">{{ $module->NomMod }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                @endunless
+                <p style="margin:0;font-size:.875rem;">Module : {{ $professeur->specialite?->NomMod ?? 'aucun — renseignez votre spécialité' }}</p>
                 <label>Remplacer le fichier (facultatif)<input type="file" name="FichierCours" id="edit_course_file" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou vidéo selon le type du cours · Taille maximale : 5 Mo</small></label>
                 <label id="edit_course_url_label">Lien vidéo<input type="url" name="UrlCours" id="edit_course_url" placeholder="https://..."></label>
                 @include('Espace Formateur.partials.course-groups')
@@ -272,10 +245,6 @@
                 form.querySelector('#edit_course_url').value = data.url ?? '';
                 form.querySelector('#edit_course_url_label').style.display = isPdf ? 'none' : '';
                 form.querySelector('#edit_course_file').accept = isPdf ? 'application/pdf,.pdf' : 'video/*';
-                const moduleSelect = form.querySelector('#edit_course_module');
-                if (moduleSelect) {
-                    moduleSelect.value = data.module ?? '';
-                }
                 checkGroups(form, (data.groups ?? '').split(','));
             }
 
@@ -291,7 +260,6 @@
                     title: @json(old('TitreCours')),
                     description: @json(old('DescCours')),
                     url: @json(old('UrlCours')),
-                    module: @json(old('IdMod')),
                     groups: @json(array_map('strval', (array) old('Groupes', []))).join(','),
                 });
                 document.getElementById('editCourseModal').removeAttribute('hidden');
@@ -302,7 +270,6 @@
                     TitreCours: @json(old('TitreCours')),
                     DescCours: @json(old('DescCours')),
                     UrlCours: @json(old('UrlCours')),
-                    IdMod: @json(old('IdMod')),
                 };
                 Object.entries(failedValues).forEach(([name, value]) => {
                     const field = failedForm.querySelector(`[name="${name}"]`);

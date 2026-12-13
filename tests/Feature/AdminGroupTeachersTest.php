@@ -109,6 +109,8 @@ class AdminGroupTeachersTest extends TestCase
 
     public function test_same_teacher_cannot_teach_two_modules_of_a_group(): void
     {
+        $this->teacher->update(['IdMod' => $this->service->IdMod]);
+
         $response = $this->changeTeacher($this->service, $this->teacher);
 
         $response->assertRedirect(route('Administrateur.professeurs-du-groupe', $this->group))
@@ -119,7 +121,9 @@ class AdminGroupTeachersTest extends TestCase
 
     public function test_module_outside_the_formation_cannot_be_assigned(): void
     {
-        $response = $this->changeTeacher(Module::create(['NomMod' => 'Fret']), $this->teacher);
+        $freight = Module::create(['NomMod' => 'Fret']);
+
+        $response = $this->changeTeacher($freight, $this->createTeacher('Fret', $freight));
 
         $response->assertNotFound();
         $this->assertDatabaseCount('groupe_professeur', 1);
@@ -268,6 +272,14 @@ class AdminGroupTeachersTest extends TestCase
             'MatProf' => $this->teacher->MatProf,
             'IdGroupe' => $this->group->IdGroupe,
         ]);
+    }
+
+    public function test_teacher_of_another_specialty_cannot_be_assigned_to_a_module(): void
+    {
+        $response = $this->changeTeacher($this->service, $this->createTeacher('Nouveau', $this->safety));
+
+        $response->assertSessionHasErrors(['MatProf' => 'Le professeur sélectionné n’existe pas ou n’a pas ce module pour spécialité.']);
+        $this->assertDatabaseCount('groupe_professeur', 1);
     }
 
     private function changeTeacher(Module $module, Professeur $teacher): mixed

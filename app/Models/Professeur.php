@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Trackable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,6 +39,16 @@ class Professeur extends Model
     {
         return $this->belongsToMany(Groupe::class, 'groupe_professeur', 'MatProf', 'IdGroupe')
             ->withPivot('IdMod');
+    }
+
+    /**
+     * Groupes où le professeur enseigne son module : les seuls auxquels ses cours peuvent être envoyés.
+     *
+     * @return Collection<int, Groupe>
+     */
+    public function groupesDeSonModule(): Collection
+    {
+        return $this->IdMod === null ? new Collection : $this->groupes->where('pivot.IdMod', $this->IdMod)->values();
     }
 
     public function cours(): HasMany

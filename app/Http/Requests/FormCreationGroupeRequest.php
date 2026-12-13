@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Etudiant;
 use App\Models\Formation;
+use App\Models\Professeur;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -87,11 +88,15 @@ class FormCreationGroupeRequest extends FormRequest
                 $teachers = $this->input('Professeurs', []);
 
                 foreach ($modules as $module) {
+                    $field = "Professeurs.{$module->IdMod}";
+
                     if (! isset($teachers[$module->IdMod])) {
-                        $validator->errors()->add(
-                            "Professeurs.{$module->IdMod}",
-                            "Veuillez choisir un professeur pour le module « {$module->NomMod} »."
-                        );
+                        $validator->errors()->add($field, "Veuillez choisir un professeur pour le module « {$module->NomMod} ».");
+                    } elseif (
+                        ! $validator->errors()->has($field)
+                        && ! Professeur::query()->whereKey($teachers[$module->IdMod])->where('IdMod', $module->IdMod)->exists()
+                    ) {
+                        $validator->errors()->add($field, "Le professeur choisi pour le module « {$module->NomMod} » n’a pas ce module pour spécialité.");
                     }
                 }
 

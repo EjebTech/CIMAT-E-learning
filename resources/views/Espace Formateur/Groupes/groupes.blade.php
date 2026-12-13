@@ -43,7 +43,7 @@
 			</div>
 		</header>
 		@if (! $activeGroup)
-			<p style="padding:2rem;text-align:center;color:#64748b;">Aucun groupe ne vous est encore affecté.</p>
+			<p style="padding:2rem;text-align:center;color:#64748b;">Aucun groupe pour la session en cours.</p>
 		@else
 		<section class="groups_workspace" aria-label="Groupe {{ $activeGroup->NomGroupe }}">
 			<div class="students_panel">
@@ -73,7 +73,6 @@
 								<span class="student_initials initials-blue" aria-hidden="true">{{ $initials($student) }}</span>
 								<div>
 									<h3>{{ $student->PrenomEtud }} {{ $student->NomEtud }}</h3>
-									<p>Matricule : {{ $student->MatEtud }}</p>
 								</div>
 							</div>
 							<div class="student_metrics">
@@ -92,7 +91,6 @@
 					<span class="student_initials student_detail_avatar initials-blue" id="detailInitials" aria-hidden="true">{{ $firstStudent ? $initials($firstStudent) : '' }}</span>
 					<div>
 						<h2 id="student-detail-title">{{ $firstStudent ? $firstStudent->PrenomEtud.' '.$firstStudent->NomEtud : 'Aucun apprenant' }}</h2>
-						<p id="detailId">{{ $firstStudent ? 'Matricule : '.$firstStudent->MatEtud : '' }}</p>
 						<span>Groupe {{ $activeGroup->NomGroupe }}</span>
 					</div>
 				</header>
@@ -151,7 +149,6 @@
 				card.setAttribute('aria-pressed', 'true');
 
 				document.getElementById('student-detail-title').textContent = card.dataset.studentName;
-				document.getElementById('detailId').textContent = `Matricule : ${card.dataset.studentId}`;
 				document.getElementById('detailInitials').textContent = card.dataset.studentInitials;
 				document.getElementById('detailAverage').textContent = card.dataset.studentAverage;
 				document.getElementById('detailHomework').textContent = card.dataset.studentHomework;

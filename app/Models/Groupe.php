@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasSessionLibelle;
 use App\Models\Concerns\Trackable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,16 @@ class Groupe extends Model
         'IdForm',
         'SessionInscription',
     ];
+
+    /**
+     * Seule définition d'un groupe « en cours » : sa session est le mois actuel.
+     *
+     * @param  Builder<Groupe>  $query
+     */
+    public function scopeEnCours(Builder $query): void
+    {
+        $query->where('SessionInscription', now()->format('Y-m'));
+    }
 
     public function formation(): BelongsTo
     {
