@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Trackable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Rendu extends Model
 {
+    use Trackable;
+
     protected $primaryKey = 'CodeRendu';
 
     protected $fillable = [
