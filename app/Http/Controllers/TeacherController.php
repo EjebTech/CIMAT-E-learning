@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\FormCorrectionRequest;
 use App\Http\Requests\FormCoursRequest;
 use App\Http\Requests\FormEvaluationRequest;
+use App\Http\Requests\FormFichierCorrectionRequest;
 use App\Http\Requests\FormProfilProfesseurRequest;
 use App\Models\Correction;
 use App\Models\Cours;
@@ -29,8 +30,7 @@ class TeacherController extends Controller
 
         $submissions = $this->submissionsOf($professeur)->with(['evaluation', 'correction'])->get();
 
-        $totalPending = $submissions->filter(fn (Rendu $submission) => $submission->correction === null
-            && $professeur->peutModifierEvaluation($submission->evaluation))->count();
+        $totalPending = $submissions->filter(fn (Rendu $submission) => $submission->correction === null)->count();
 
         $statsByGroup = $groupes->mapWithKeys(function ($groupe) use ($submissions) {
             $groupSubmissions = $submissions->filter(
@@ -50,7 +50,7 @@ class TeacherController extends Controller
             ->count('MatEtud');
 
         $totalCourses = $professeur->cours()->count();
-        $totalEvaluations = $professeur->evaluations()->count();
+        $totalEvaluations = $professeur->evaluationsAccessibles()->count();
 
         return view('Espace Formateur.Dashboard.Dashboard', compact(
             'groupes',
@@ -68,8 +68,8 @@ class TeacherController extends Controller
         $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
         $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
 
-        $evaluations = $professeur->evaluations()
-            ->with(['module', 'groupe'])
+        $evaluations = $professeur->evaluationsAccessibles()
+            ->with(['module', 'groupe', 'professeur'])
             ->withCount('rendus')
             ->when($activeGroupId, fn (Builder $query) => $query->where('IdGroupe', $activeGroupId))
             ->latest()
@@ -115,8 +115,8 @@ class TeacherController extends Controller
 
     public function updateEvaluation(FormEvaluationRequest $request, Professeur $professeur, Evaluation $evaluation): RedirectResponse
     {
-        abort_unless($evaluation->MatProf === $professeur->MatProf, 404);
-        abort_unless($professeur->peutModifierEvaluation($evaluation), 403);
+        abort_unless($professeur->evaluationsAccessibles()->whereKey($evaluation->CodeEval)->exists(), 404);
+        abort_unless($evaluation->MatProf === $professeur->MatProf, 403);
 
         $data = $this->withCorrectionFile($request, $request->validated());
         $previousFile = $evaluation->FichierEval;
@@ -142,8 +142,8 @@ class TeacherController extends Controller
 
     public function destroyEvaluation(Professeur $professeur, Evaluation $evaluation): RedirectResponse
     {
-        abort_unless($evaluation->MatProf === $professeur->MatProf, 404);
-        abort_unless($professeur->peutModifierEvaluation($evaluation), 403);
+        abort_unless($professeur->evaluationsAccessibles()->whereKey($evaluation->CodeEval)->exists(), 404);
+        abort_unless($evaluation->MatProf === $professeur->MatProf, 403);
 
         if ($evaluation->rendus()->exists()) {
             return to_route('Professeur.evaluations', $professeur)
@@ -162,11 +162,23 @@ class TeacherController extends Controller
         return to_route('Professeur.evaluations', $professeur)->with('success', "« {$title} » a été supprimé.");
     }
 
+    /**
+     * Le corrigé peut être publié ou remplacé par tout professeur ayant accès à l'évaluation, même s'il ne l'a pas créée.
+     */
+    public function storeCorrectionFile(FormFichierCorrectionRequest $request, Professeur $professeur, Evaluation $evaluation): RedirectResponse
+    {
+        abort_unless($professeur->evaluationsAccessibles()->whereKey($evaluation->CodeEval)->exists(), 404);
+
+        $previousCorrection = $evaluation->FichierCorrection;
+        $evaluation->update($this->withCorrectionFile($request, $request->validated()));
+        $this->deletePublicFile($previousCorrection);
+
+        return to_route('Professeur.evaluations', $professeur)
+            ->with('success', "Le corrigé de « {$evaluation->TitreEval} » a été publié.");
+    }
+
     public function storeCorrection(FormCorrectionRequest $request, Professeur $professeur, Rendu $rendu): RedirectResponse
     {
-        abort_unless($rendu->evaluation?->MatProf === $professeur->MatProf, 404);
-        abort_unless($professeur->peutModifierEvaluation($rendu->evaluation), 403);
-
         Correction::updateOrCreate(
             ['CodeRendu' => $rendu->CodeRendu],
             [...$request->validated(), 'MatProf' => $professeur->MatProf, 'MatAdmin' => null]
@@ -256,7 +268,7 @@ class TeacherController extends Controller
         $evaluations = collect();
 
         if ($activeGroup) {
-            $evaluations = $professeur->evaluations()->where('IdGroupe', $activeGroup->IdGroupe)->latest()->get();
+            $evaluations = $professeur->evaluationsAccessibles()->where('IdGroupe', $activeGroup->IdGroupe)->latest()->get();
             $evaluationIds = $evaluations->pluck('CodeEval');
 
             $students = $activeGroup->etudiantsActuels()->orderBy('NomEtud')->get()->map(function ($student) use ($evaluationIds) {
@@ -319,13 +331,13 @@ class TeacherController extends Controller
     }
 
     /**
-     * Rendus des devoirs créés par le professeur.
+     * Rendus des évaluations auxquelles le professeur a accès.
      *
      * @return Builder<Rendu>
      */
     private function submissionsOf(Professeur $professeur): Builder
     {
-        return Rendu::query()->whereHas('evaluation', fn (Builder $query) => $query->where('MatProf', $professeur->MatProf));
+        return Rendu::query()->whereIn('CodeEval', $professeur->evaluationsAccessibles()->select('CodeEval'));
     }
 
     /**

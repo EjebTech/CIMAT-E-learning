@@ -2,14 +2,26 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Professeur;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class FormCorrectionRequest extends FormRequest
 {
+    /**
+     * Dans l'espace professeur, seul un professeur qui a accès à l'évaluation peut corriger le rendu.
+     */
     public function authorize(): bool
     {
-        return true;
+        $professeur = $this->route('professeur');
+
+        return ! $professeur instanceof Professeur
+            || $professeur->evaluationsAccessibles()->whereKey($this->route('rendu')->CodeEval)->exists();
+    }
+
+    protected function failedAuthorization(): void
+    {
+        abort(404);
     }
 
     /**

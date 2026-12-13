@@ -40,7 +40,7 @@
         </section>
 
         <section class="evaluation_summary" aria-label="Résumé des évaluations">
-            <article><span class="evaluation_summary_icon summary-orange"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span><div><strong>{{ $submissions->filter(fn ($submission) => $submission->correction === null && $professeur->peutModifierEvaluation($submission->evaluation))->count() }}</strong><span>Rendus à corriger</span></div></article>
+            <article><span class="evaluation_summary_icon summary-orange"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span><div><strong>{{ $submissions->filter(fn ($submission) => $submission->correction === null)->count() }}</strong><span>Rendus à corriger</span></div></article>
             <article><span class="evaluation_summary_icon summary-blue"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span><div><strong>{{ $evaluations->count() }}</strong><span>Exercices et devoirs</span></div></article>
             <article><span class="evaluation_summary_icon summary-green"><i class="fa-solid fa-users" aria-hidden="true"></i></span><div><strong>{{ $groupes->count() }}</strong><span>Groupes</span></div></article>
         </section>
@@ -75,27 +75,22 @@
                         $evaluation = $submission->evaluation;
                         $correction = $submission->correction;
                         $studentName = trim(($student?->PrenomEtud ?? '').' '.($student?->NomEtud ?? ''));
-                        $canGrade = $professeur->peutModifierEvaluation($evaluation);
                     @endphp
-                    <article class="submission_row" data-submission-row data-type="{{ mb_strtolower($evaluation->TypeEval) }}" data-status="{{ $correction ? 'corrected' : ($canGrade ? 'pending' : 'readonly') }}" data-search="{{ mb_strtolower($studentName.' '.$evaluation->TitreEval) }}">
+                    <article class="submission_row" data-submission-row data-type="{{ mb_strtolower($evaluation->TypeEval) }}" data-status="{{ $correction ? 'corrected' : 'pending' }}" data-search="{{ mb_strtolower($studentName.' '.$evaluation->TitreEval) }}">
                         <span class="submission_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student?->PrenomEtud ?? '?', 0, 1).mb_substr($student?->NomEtud ?? '', 0, 1)) }}</span>
                         <div class="submission_student"><h3>{{ $studentName }}</h3><span>{{ $student?->groupesActuels->pluck('NomGroupe')->join(', ') }}</span></div>
                         <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">{{ ucfirst($evaluation->TypeEval) }}</span><strong>{{ $evaluation->TitreEval }}</strong><span>Rendu le {{ $submission->created_at?->translatedFormat('j M Y') }}</span></div>
-                        <span class="submission_status {{ $correction ? 'status-corrected' : 'status-pending' }}">{{ $correction ? 'Corrigé · '.rtrim(rtrim(number_format((float) $correction->Note, 2, '.', ''), '0'), '.') : ($canGrade ? 'À corriger' : 'Non corrigé') }}</span>
+                        <span class="submission_status {{ $correction ? 'status-corrected' : 'status-pending' }}">{{ $correction ? 'Corrigé · '.rtrim(rtrim(number_format((float) $correction->Note, 2, '.', ''), '0'), '.') : 'À corriger' }}</span>
                         <a class="submission_view_button" href="{{ Storage::disk('public')->url($submission->FichierRendu) }}" target="_blank" rel="noopener noreferrer" aria-label="Consulter le rendu"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
-                        @if ($canGrade)
-                            <details class="grading_disclosure">
-                                <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ $correction ? 'Voir la correction' : 'Corriger & commenter' }}</summary>
-                                <form class="grading_form" method="POST" action="{{ route('Professeur.corrections.enregistrer', ['rendu' => $submission->CodeRendu]) }}">
-                                    @csrf
-                                    <label>Note<input type="number" name="Note" min="0" max="999.99" step="0.25" value="{{ $correction?->Note }}" required></label>
-                                    <label>Commentaire<textarea name="Commentaire" rows="3" placeholder="Votre retour à l’apprenant...">{{ $correction?->Commentaire }}</textarea></label>
-                                    <button class="grading_submit" type="submit">{{ $correction ? 'Modifier la correction' : 'Enregistrer la correction' }}</button>
-                                </form>
-                            </details>
-                        @elseif ($correction?->Commentaire)
-                            <p class="submission_student">{{ $correction->Commentaire }}</p>
-                        @endif
+                        <details class="grading_disclosure">
+                            <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ $correction ? 'Voir la correction' : 'Corriger & commenter' }}</summary>
+                            <form class="grading_form" method="POST" action="{{ route('Professeur.corrections.enregistrer', ['rendu' => $submission->CodeRendu]) }}">
+                                @csrf
+                                <label>Note<input type="number" name="Note" min="0" max="999.99" step="0.25" value="{{ $correction?->Note }}" required></label>
+                                <label>Commentaire<textarea name="Commentaire" rows="3" placeholder="Votre retour à l’apprenant...">{{ $correction?->Commentaire }}</textarea></label>
+                                <button class="grading_submit" type="submit">{{ $correction ? 'Modifier la correction' : 'Enregistrer la correction' }}</button>
+                            </form>
+                        </details>
                     </article>
                 @empty
                     <p style="padding:1.5rem;text-align:center;color:#64748b;">Aucun travail rendu pour le moment.</p>
@@ -135,13 +130,16 @@
                                 <span class="submission_status status-corrected">Correction publiée</span>
                             @endif
                             <p>{{ $evaluation->module?->NomMod }}{{ $evaluation->groupe ? ' · '.$evaluation->groupe->NomGroupe : '' }}</p>
+                            @if ($evaluation->MatProf !== $professeur->MatProf)
+                                <p>Créée par {{ $evaluation->professeur?->nom_complet ?? 'l’administration' }}</p>
+                            @endif
                         </div>
                         <span class="published_count">{{ $evaluation->rendus_count }} rendu(s)</span>
                         <div class="published_evaluation_actions">
                             @if ($evaluation->FichierEval)
                                 <a href="{{ Storage::disk('public')->url($evaluation->FichierEval) }}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><span>Document</span></a>
                             @endif
-                            @if ($professeur->peutModifierEvaluation($evaluation))
+                            @if ($evaluation->MatProf === $professeur->MatProf)
                                 <button type="button" class="btn_edit_evaluation" data-modal-open="editEvaluationModal"
                                     data-id="{{ $evaluation->CodeEval }}"
                                     data-type="{{ $evaluation->TypeEval }}"
@@ -157,7 +155,14 @@
                                     <button type="submit" class="published_delete_button" aria-label="Supprimer"><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>Supprimer</span></button>
                                 </form>
                             @else
-                                <span class="published_count">Lecture seule</span>
+                                <form action="{{ route('Professeur.evaluations.corrige', ['evaluation' => $evaluation->CodeEval]) }}" method="POST" enctype="multipart/form-data">
+                                    @csrf
+                                    <input type="file" name="FichierCorrection" accept=".pdf,.doc,.docx" data-max-mb="5" required aria-label="Fichier de correction de {{ $evaluation->TitreEval }}">
+                                    <button type="submit"><i class="fa-solid fa-upload" aria-hidden="true"></i><span>{{ $evaluation->FichierCorrection ? 'Remplacer le corrigé' : 'Publier le corrigé' }}</span></button>
+                                </form>
+                                @if ($evaluation->FichierCorrection)
+                                    <a href="{{ Storage::disk('public')->url($evaluation->FichierCorrection) }}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><span>Corrigé</span></a>
+                                @endif
                             @endif
                         </div>
                     </article>

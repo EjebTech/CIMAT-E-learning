@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\Trackable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 class Professeur extends Model
 {
@@ -62,11 +64,18 @@ class Professeur extends Model
     }
 
     /**
-     * Un contenu lié à un groupe quitté reste consultable, sans pouvoir être modifié.
+     * Évaluations des couples (groupe, module) que le professeur enseigne aujourd'hui, quel qu'en soit
+     * l'auteur : c'est la seule règle d'accès aux évaluations, à leurs rendus et à leurs corrections.
+     *
+     * @return Builder<Evaluation>
      */
-    public function peutModifierEvaluation(Evaluation $evaluation): bool
+    public function evaluationsAccessibles(): Builder
     {
-        return $evaluation->IdGroupe === null || $this->groupes->contains('IdGroupe', $evaluation->IdGroupe);
+        return Evaluation::query()->whereExists(fn (QueryBuilder $query) => $query
+            ->from('groupe_professeur')
+            ->whereColumn('groupe_professeur.IdGroupe', 'evaluations.IdGroupe')
+            ->whereColumn('groupe_professeur.IdMod', 'evaluations.IdMod')
+            ->where('groupe_professeur.MatProf', $this->MatProf));
     }
 
     public function peutModifierCours(Cours $course): bool

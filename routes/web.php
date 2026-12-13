@@ -189,6 +189,8 @@ Route::prefix('Teacher/{professeur}')
 
         Route::post('/Rendus/{rendu}/Correction', [TeacherController::class, 'storeCorrection'])->name('corrections.enregistrer');
 
+        Route::post('/Devoirs-et-evaluations/{evaluation}/Fichier-correction', [TeacherController::class, 'storeCorrectionFile'])->name('evaluations.corrige');
+
         // Formation et cours
         Route::get('/Cours-et-ressources', [TeacherController::class, 'Courses'])->name('cours-et-ressources');
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Correction;
 use App\Models\Cours;
 use App\Models\Etudiant;
 use App\Models\Evaluation;
@@ -11,6 +12,8 @@ use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminGroupTeachersTest extends TestCase
@@ -88,7 +91,7 @@ class AdminGroupTeachersTest extends TestCase
         $this->assertCount(0, $this->get("/Teacher/{$this->teacher->MatProf}/Mes-groupes")->viewData('groupes'));
         $evaluationsPage = $this->get("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations");
         $this->assertCount(0, $evaluationsPage->viewData('groupes'));
-        $evaluationsPage->assertSee('Devoir de l’ancien');
+        $evaluationsPage->assertDontSee('Devoir de l’ancien');
         $this->get("/Teacher/{$this->teacher->MatProf}/Cours-et-ressources")->assertSee('Cours de l’ancien');
     }
 
@@ -174,7 +177,7 @@ class AdminGroupTeachersTest extends TestCase
         $this->assertDatabaseCount('groupe_professeur_historique', 0);
     }
 
-    public function test_removed_teacher_no_longer_sees_the_group_and_reads_former_content_only(): void
+    public function test_removed_teacher_loses_the_group_and_its_evaluations_and_only_reads_former_courses(): void
     {
         $course = $this->createCourse('Cours conservé', $this->teacher);
         $evaluation = $this->createEvaluation('Devoir conservé');
@@ -184,12 +187,12 @@ class AdminGroupTeachersTest extends TestCase
         $this->assertCount(0, $this->get("{$space}/Mes-groupes")->viewData('groupes'));
         $evaluationsPage = $this->get("{$space}/Devoirs-et-evaluations");
         $this->assertCount(0, $evaluationsPage->viewData('groupes'));
-        $evaluationsPage->assertSee('Devoir conservé')->assertSee('Lecture seule');
+        $evaluationsPage->assertDontSee('Devoir conservé');
         $coursesPage = $this->get("{$space}/Cours-et-ressources");
         $this->assertCount(0, $coursesPage->viewData('groupes'));
         $coursesPage->assertSee('Cours conservé')->assertSee('Lecture seule');
 
-        $this->delete("{$space}/Devoirs-et-evaluations/{$evaluation->CodeEval}")->assertForbidden();
+        $this->delete("{$space}/Devoirs-et-evaluations/{$evaluation->CodeEval}")->assertNotFound();
         $this->delete("{$space}/Cours-et-ressources/{$course->IdCours}")->assertForbidden();
         $this->assertModelExists($evaluation);
         $this->assertModelExists($course);
@@ -235,7 +238,7 @@ class AdminGroupTeachersTest extends TestCase
             ['Note' => 15]
         );
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertDatabaseCount('corrections', 0);
     }
 
@@ -256,6 +259,94 @@ class AdminGroupTeachersTest extends TestCase
             [$this->group->IdGroupe, $current->IdGroupe],
             $course->groupes()->pluck('groupes.IdGroupe')->all()
         );
+    }
+
+    public function test_new_teacher_sees_and_grades_the_work_of_their_predecessor(): void
+    {
+        [$evaluation, $pending, $graded, $newcomer] = $this->replaceTeacherWithSubmissions();
+        $space = "/Teacher/{$newcomer->MatProf}";
+
+        $this->get("{$space}/Devoirs-et-evaluations")
+            ->assertSee('Devoir hérité')
+            ->assertSee('Créée par Awa Ancien')
+            ->assertSee('Aïcha Koné')
+            ->assertDontSee('btn_edit_evaluation" data-modal-open', false)
+            ->assertDontSee('published_delete_button', false);
+        $this->post("{$space}/Rendus/{$pending->CodeRendu}/Correction", ['Note' => 15])->assertSessionHas('success');
+        $this->post("{$space}/Rendus/{$graded->CodeRendu}/Correction", ['Note' => 18])->assertSessionHas('success');
+
+        $this->assertDatabaseCount('corrections', 2);
+        $this->assertDatabaseHas('corrections', ['CodeRendu' => $pending->CodeRendu, 'Note' => 15, 'MatProf' => $newcomer->MatProf]);
+        $this->assertDatabaseHas('corrections', ['CodeRendu' => $graded->CodeRendu, 'Note' => 18, 'MatProf' => $newcomer->MatProf]);
+        $this->assertSame($this->teacher->MatProf, $evaluation->fresh()->MatProf);
+    }
+
+    public function test_new_teacher_can_publish_the_answer_file_but_not_edit_or_delete_the_evaluation(): void
+    {
+        Storage::fake('public');
+        [$evaluation, , , $newcomer] = $this->replaceTeacherWithSubmissions();
+        $url = "/Teacher/{$newcomer->MatProf}/Devoirs-et-evaluations/{$evaluation->CodeEval}";
+
+        $this->put($url, [
+            'TitreEval' => 'Détourné',
+            'TypeEval' => 'devoir',
+            'IdMod' => $this->safety->IdMod,
+            'IdGroupe' => $this->group->IdGroupe,
+        ])->assertForbidden();
+        $this->delete($url)->assertForbidden();
+        $this->post("{$url}/Fichier-correction", ['FichierCorrection' => UploadedFile::fake()->create('corrige.pdf', 10, 'application/pdf')])
+            ->assertSessionHas('success');
+
+        $this->assertSame('Devoir hérité', $evaluation->fresh()->TitreEval);
+        Storage::disk('public')->assertExists($evaluation->fresh()->FichierCorrection);
+    }
+
+    public function test_former_teacher_and_teacher_of_another_module_have_no_access(): void
+    {
+        Storage::fake('public');
+        [$evaluation, $pending] = $this->replaceTeacherWithSubmissions();
+        $colleague = $this->createTeacher('Collegue', $this->service);
+        $this->group->professeurs()->attach($colleague->MatProf, ['IdMod' => $this->service->IdMod]);
+
+        foreach ([$this->teacher, $colleague] as $outsider) {
+            $space = "/Teacher/{$outsider->MatProf}";
+
+            $this->get("{$space}/Devoirs-et-evaluations")->assertDontSee('Devoir hérité')->assertDontSee('Aïcha Koné');
+            $this->post("{$space}/Rendus/{$pending->CodeRendu}/Correction", ['Note' => 2])->assertNotFound();
+            $this->post("{$space}/Devoirs-et-evaluations/{$evaluation->CodeEval}/Fichier-correction", [
+                'FichierCorrection' => UploadedFile::fake()->create('corrige.pdf', 10, 'application/pdf'),
+            ])->assertNotFound();
+        }
+
+        $this->assertDatabaseCount('corrections', 1);
+        $this->assertNull($evaluation->fresh()->FichierCorrection);
+    }
+
+    /**
+     * Un devoir de l'ancien professeur avec un rendu à corriger et un rendu corrigé, puis son remplacement.
+     *
+     * @return array{Evaluation, Rendu, Rendu, Professeur}
+     */
+    private function replaceTeacherWithSubmissions(): array
+    {
+        $evaluation = $this->createEvaluation('Devoir hérité');
+        $student = $this->createStudent();
+        $classmate = Etudiant::create([
+            'NomEtud' => 'Traoré',
+            'PrenomEtud' => 'Ali',
+            'EmailEtud' => 'ali@example.test',
+            'MdpEtud' => 'not-used-in-this-test',
+        ]);
+        [$pending, $graded] = array_map(fn (Etudiant $author): Rendu => Rendu::create([
+            'FichierRendu' => 'rendus/copie.pdf',
+            'MatEtud' => $author->MatEtud,
+            'CodeEval' => $evaluation->CodeEval,
+        ]), [$student, $classmate]);
+        Correction::create(['CodeRendu' => $graded->CodeRendu, 'Note' => 9, 'MatProf' => $this->teacher->MatProf]);
+        $newcomer = $this->createTeacher('Nouveau', $this->safety);
+        $this->changeTeacher($this->safety, $newcomer);
+
+        return [$evaluation, $pending, $graded, $newcomer];
     }
 
     private function removeTeacher(Module $module): mixed
