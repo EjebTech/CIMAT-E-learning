@@ -77,7 +77,7 @@
 								</div>
 							</div>
 							<div class="student_metrics">
-								<div><span>Moyenne</span><strong>{{ $fmt($student->moyenne) }}<small>/20</small></strong></div>
+								<div><span>Moyenne</span><strong>{{ $fmt($student->moyenne) }}</strong></div>
 								<div><span>Devoirs</span><strong>{{ $student->devoirs_rendus }}/{{ $totalEvaluations }}</strong></div>
 							</div>
 						</button>
@@ -100,7 +100,7 @@
 				<div class="student_detail_metrics">
 					<article>
 						<span>Moyenne générale</span>
-						<strong class="student_detail_average"><span id="detailAverage">{{ $fmt($firstStudent?->moyenne) }}</span><small>/20</small></strong>
+						<strong class="student_detail_average"><span id="detailAverage">{{ $fmt($firstStudent?->moyenne) }}</span></strong>
 						<p>Moyenne du groupe : {{ $fmt($groupAverage) }}</p>
 					</article>
 					<article>
@@ -119,8 +119,7 @@
 							<li>
 								<span class="evaluation_marker marker-navy" aria-hidden="true"></span>
 								<div><strong>{{ $evaluation->TitreEval }}</strong><small>{{ ucfirst($evaluation->TypeEval) }} · {{ $evaluation->created_at?->translatedFormat('j M Y') }}</small></div>
-								<span class="evaluation_grade">/{{ $fmt($evaluation->NoteMaxEval) }}</span>
-							</li>
+															</li>
 						@empty
 							<li><div><small>Aucune évaluation.</small></div></li>
 						@endforelse

@@ -70,7 +70,6 @@
                         <div class="hw_badges">
                             <span class="type_badge {{ $isExercise ? 'exercice' : 'devoir' }}">{{ $isExercise ? 'Exercice' : 'Devoir noté' }}</span>
                             <span class="category_tag">{{ $moduleName }}</span>
-                            <span class="deadline_badge normal"><i class="fa-solid fa-star"></i> Sur {{ rtrim(rtrim(number_format((float) $evaluation->NoteMaxEval, 2, ',', ''), '0'), ',') }}</span>
                             @if ($correction)
                                 <span class="deadline_badge normal"><i class="fa-solid fa-circle-check"></i> Note : {{ rtrim(rtrim(number_format((float) $correction->Note, 2, ',', ''), '0'), ',') }}</span>
                             @elseif ($rendu)

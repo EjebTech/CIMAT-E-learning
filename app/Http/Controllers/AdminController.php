@@ -25,6 +25,7 @@ use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -43,7 +44,7 @@ class AdminController extends Controller
         $total_formations = Formation::count();
         $total_evaluations = Evaluation::count();
         $modules = Module::all();
-        $professeurs = Professeur::all();
+        $professeurs = Professeur::query()->with('groupes')->get();
         $etudiants = Etudiant::query()
             ->latest('created_at')
             ->latest('MatEtud')
@@ -84,10 +85,6 @@ class AdminController extends Controller
     {
         $data = $request->validated();
 
-        if (array_key_exists('NoteMaxEval', $data) && $data['NoteMaxEval'] === null) {
-            unset($data['NoteMaxEval']);
-        }
-
         if ($request->hasFile('FichierEval')) {
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
         }
@@ -101,10 +98,6 @@ class AdminController extends Controller
     {
         $data = $request->validated();
         $previousFile = $exercise->FichierEval;
-
-        if (array_key_exists('NoteMaxEval', $data) && $data['NoteMaxEval'] === null) {
-            unset($data['NoteMaxEval']);
-        }
 
         if ($request->hasFile('FichierEval')) {
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
@@ -175,9 +168,9 @@ class AdminController extends Controller
     // CRUD des cours
     public function indexCourse(): View
     {
-        $courses = Cours::query()->with(['module', 'professeur'])->orderByDesc('IdCours')->paginate(15);
+        $courses = Cours::query()->with(['module', 'professeur', 'groupes'])->orderByDesc('IdCours')->paginate(15);
         $modules = Module::all();
-        $professeurs = Professeur::all();
+        $professeurs = Professeur::query()->with('groupes')->get();
         $total_courses = Cours::count();
         $total_pdf = Cours::where('TypeCours', 'pdf')->count();
         $total_video = Cours::where('TypeCours', 'video')->count();
@@ -191,13 +184,15 @@ class AdminController extends Controller
     public function storeCourse(FormCoursRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $groupIds = Arr::pull($data, 'Groupes');
 
         if ($request->hasFile('FichierCours')) {
             $directory = $data['TypeCours'] === 'pdf' ? 'courses/pdf' : 'courses/video';
             $data['FichierCours'] = $this->storePublicUpload($request->file('FichierCours'), $directory);
         }
 
-        Cours::create($data);
+        $course = Cours::create($data);
+        $course->envoyerAuxGroupes($groupIds);
 
         return to_route('Administrateur.cours')->with('success', "Le cours \"{$request->TitreCours}\" a été ajouté avec succès.");
     }
@@ -205,6 +200,7 @@ class AdminController extends Controller
     public function updateCourse(FormCoursRequest $request, Cours $course): RedirectResponse
     {
         $data = $request->validated();
+        $groupIds = Arr::pull($data, 'Groupes');
         $previousFile = $course->FichierCours;
         $hasNewFile = $request->hasFile('FichierCours');
 
@@ -216,6 +212,7 @@ class AdminController extends Controller
         }
 
         $course->update($data);
+        $course->envoyerAuxGroupes($groupIds);
 
         if (
             $previousFile
@@ -240,6 +237,7 @@ class AdminController extends Controller
         }
 
         $title = $course->TitreCours;
+        $course->groupes()->detach();
         $course->delete();
 
         return to_route('Administrateur.cours')->with('success', "Le cours \"{$title}\" a été supprimé avec succès.");
@@ -435,6 +433,7 @@ class AdminController extends Controller
         }
 
         $name = $group->NomGroupe;
+        $group->cours()->detach();
         $group->delete();
 
         return to_route('Administrateur.groupes')->with('success', "Le groupe {$name} a été supprimé avec succès.");

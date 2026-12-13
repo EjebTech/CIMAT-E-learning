@@ -78,6 +78,7 @@
                                     <h3>{{ $course->TitreCours }}</h3>
                                     <p>{{ $course->DescCours ? Str::limit($course->DescCours, 90) : ($course->module?->NomMod ?? '') }}
                                     </p>
+                                    <small>Groupes : {{ $course->groupes->pluck('NomGroupe')->implode(', ') ?: '—' }}</small>
                                 </div>
                             </div>
                             <div class="course_row_type" role="cell"><span class="course_type_badge">{{ $course->TypeCours === 'pdf' ? 'PDF' : 'Vidéo' }}</span></div>
@@ -93,6 +94,7 @@
                                     data-type="{{ $course->TypeCours }}"
                                     data-module="{{ $course->IdMod }}"
                                     data-url="{{ $course->UrlCours }}"
+                                    data-groups="{{ $course->groupes->pluck('IdGroupe')->implode(',') }}"
                                     aria-label="Modifier {{ $course->TitreCours }}"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></button>
                                 <form action="{{ route('Professeur.cours-et-ressources.supprimer', ['course' => $course->IdCours]) }}" method="POST" onsubmit="return confirm('Supprimer ce cours définitivement ?');">
                                     @csrf
@@ -138,6 +140,7 @@
                     </label>
                 @endunless
                 <label>Fichier PDF<input type="file" name="FichierCours" accept="application/pdf,.pdf" required data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Format : PDF · Taille maximale : 5 Mo</small></label>
+                @include('Espace Formateur.partials.course-groups')
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="pdfCourseModal">Annuler</button><button class="course_form_submit" type="submit">Ajouter le cours</button></footer>
             </form>
         </section>
@@ -163,6 +166,7 @@
                 @endunless
                 <label>Fichier vidéo<input type="file" name="FichierCours" accept="video/*" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Format : vidéo (MP4, WebM, OGG, AVI, MOV) · Taille maximale : 5 Mo</small></label>
                 <label>Ou lien externe<input type="url" name="UrlCours" placeholder="https://..."></label>
+                @include('Espace Formateur.partials.course-groups')
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="videoCourseModal">Annuler</button><button class="course_form_submit" type="submit">Ajouter la vidéo</button></footer>
             </form>
         </section>
@@ -175,6 +179,7 @@
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="TypeCours" id="edit_course_type">
+                <input type="hidden" name="editing_course_id" id="edit_course_id">
                 <label>Titre<input type="text" name="TitreCours" id="edit_course_title" required></label>
                 <label>Description<textarea name="DescCours" id="edit_course_description" rows="3"></textarea></label>
                 @unless ($professeur->IdMod)
@@ -188,6 +193,7 @@
                 @endunless
                 <label>Remplacer le fichier (facultatif)<input type="file" name="FichierCours" id="edit_course_file" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou vidéo selon le type du cours · Taille maximale : 5 Mo</small></label>
                 <label id="edit_course_url_label">Lien vidéo<input type="url" name="UrlCours" id="edit_course_url" placeholder="https://..."></label>
+                @include('Espace Formateur.partials.course-groups')
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="editCourseModal">Annuler</button><button class="course_form_submit" type="submit">Enregistrer</button></footer>
             </form>
         </section>
@@ -243,23 +249,64 @@
 
 
             // --- Modification d'un cours ---
+            function checkGroups(form, groupIds) {
+                form.querySelectorAll('input[name="Groupes[]"]').forEach(box => {
+                    box.checked = groupIds.includes(box.value);
+                });
+            }
+
+            function fillEditForm(data) {
+                const form = document.getElementById('editCourseForm');
+                const isPdf = data.type === 'pdf';
+                form.action = `{{ url('Teacher/'.$professeur->MatProf.'/Cours-et-ressources') }}/${data.id}`;
+                form.querySelector('#edit_course_id').value = data.id;
+                form.querySelector('#edit_course_type').value = data.type;
+                form.querySelector('#edit_course_title').value = data.title ?? '';
+                form.querySelector('#edit_course_description').value = data.description ?? '';
+                form.querySelector('#edit_course_url').value = data.url ?? '';
+                form.querySelector('#edit_course_url_label').style.display = isPdf ? 'none' : '';
+                form.querySelector('#edit_course_file').accept = isPdf ? 'application/pdf,.pdf' : 'video/*';
+                const moduleSelect = form.querySelector('#edit_course_module');
+                if (moduleSelect) {
+                    moduleSelect.value = data.module ?? '';
+                }
+                checkGroups(form, (data.groups ?? '').split(','));
+            }
+
             document.querySelectorAll('.btn_edit_course').forEach(button => {
-                button.addEventListener('click', () => {
-                    const form = document.getElementById('editCourseForm');
-                    const isPdf = button.dataset.type === 'pdf';
-                    form.action = `{{ url('Teacher/'.$professeur->MatProf.'/Cours-et-ressources') }}/${button.dataset.id}`;
-                    form.querySelector('#edit_course_type').value = button.dataset.type;
-                    form.querySelector('#edit_course_title').value = button.dataset.title ?? '';
-                    form.querySelector('#edit_course_description').value = button.dataset.description ?? '';
-                    form.querySelector('#edit_course_url').value = button.dataset.url ?? '';
-                    form.querySelector('#edit_course_url_label').style.display = isPdf ? 'none' : '';
-                    form.querySelector('#edit_course_file').accept = isPdf ? 'application/pdf,.pdf' : 'video/*';
-                    const moduleSelect = form.querySelector('#edit_course_module');
-                    if (moduleSelect) {
-                        moduleSelect.value = button.dataset.module ?? '';
+                button.addEventListener('click', () => fillEditForm(button.dataset));
+            });
+
+            // --- Réouverture de la fenêtre après une erreur de validation ---
+            @if ($errors->any() && old('editing_course_id'))
+                fillEditForm({
+                    id: @json(old('editing_course_id')),
+                    type: @json(old('TypeCours')),
+                    title: @json(old('TitreCours')),
+                    description: @json(old('DescCours')),
+                    url: @json(old('UrlCours')),
+                    module: @json(old('IdMod')),
+                    groups: @json(array_map('strval', (array) old('Groupes', []))).join(','),
+                });
+                document.getElementById('editCourseModal').removeAttribute('hidden');
+            @elseif ($errors->any() && in_array(old('TypeCours'), ['pdf', 'video']))
+                const failedModal = document.getElementById(@json(old('TypeCours').'CourseModal'));
+                const failedForm = failedModal.querySelector('form');
+                const failedValues = {
+                    TitreCours: @json(old('TitreCours')),
+                    DescCours: @json(old('DescCours')),
+                    UrlCours: @json(old('UrlCours')),
+                    IdMod: @json(old('IdMod')),
+                };
+                Object.entries(failedValues).forEach(([name, value]) => {
+                    const field = failedForm.querySelector(`[name="${name}"]`);
+                    if (field) {
+                        field.value = value ?? '';
                     }
                 });
-            });
+                checkGroups(failedForm, @json(array_map('strval', (array) old('Groupes', []))));
+                failedModal.removeAttribute('hidden');
+            @endif
 
             // --- 2. FILTRAGE PAR TYPE ET RECHERCHE ---
             const filterButtons = document.querySelectorAll('[data-course-filter]');

@@ -15,6 +15,7 @@ use App\Models\Rendu;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -105,10 +106,6 @@ class TeacherController extends Controller
     {
         $data = $request->validated();
 
-        if (($data['NoteMaxEval'] ?? null) === null) {
-            unset($data['NoteMaxEval']);
-        }
-
         if ($request->hasFile('FichierEval')) {
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
         }
@@ -125,10 +122,6 @@ class TeacherController extends Controller
 
         $data = $request->validated();
         $previousFile = $evaluation->FichierEval;
-
-        if (($data['NoteMaxEval'] ?? null) === null) {
-            unset($data['NoteMaxEval']);
-        }
 
         if ($request->hasFile('FichierEval')) {
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
@@ -178,15 +171,17 @@ class TeacherController extends Controller
     // Cours et formations
     public function Courses(Professeur $professeur): View
     {
-        $courses = $professeur->cours()->with('module')->latest()->get();
+        $courses = $professeur->cours()->with(['module', 'groupes'])->latest()->get();
         $modules = Module::query()->orderBy('NomMod')->get();
+        $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
 
-        return view('Espace Formateur.Formations et Cours.cours', compact('courses', 'modules'));
+        return view('Espace Formateur.Formations et Cours.cours', compact('courses', 'modules', 'groupes'));
     }
 
     public function storeCourse(FormCoursRequest $request, Professeur $professeur): RedirectResponse
     {
         $data = $request->validated();
+        $groupIds = Arr::pull($data, 'Groupes');
 
         if ($request->hasFile('FichierCours')) {
             $directory = $data['TypeCours'] === 'pdf' ? 'courses/pdf' : 'courses/video';
@@ -194,6 +189,7 @@ class TeacherController extends Controller
         }
 
         $course = Cours::create($data);
+        $course->envoyerAuxGroupes($groupIds);
 
         return to_route('Professeur.cours-et-ressources', $professeur)
             ->with('success', "Le cours « {$course->TitreCours} » a été ajouté.");
@@ -204,6 +200,7 @@ class TeacherController extends Controller
         abort_unless($course->MatProf === $professeur->MatProf, 404);
 
         $data = $request->validated();
+        $groupIds = Arr::pull($data, 'Groupes');
         $previousFile = $course->FichierCours;
         $hasNewFile = $request->hasFile('FichierCours');
 
@@ -215,6 +212,7 @@ class TeacherController extends Controller
         }
 
         $course->update($data);
+        $course->envoyerAuxGroupes($groupIds);
 
         if ($previousFile && ($hasNewFile || $course->FichierCours === null) && Storage::disk('public')->exists($previousFile)) {
             Storage::disk('public')->delete($previousFile);
@@ -238,6 +236,7 @@ class TeacherController extends Controller
         }
 
         $title = $course->TitreCours;
+        $course->groupes()->detach();
         $course->delete();
 
         return to_route('Professeur.cours-et-ressources', $professeur)->with('success', "Le cours « {$title} » a été supprimé.");

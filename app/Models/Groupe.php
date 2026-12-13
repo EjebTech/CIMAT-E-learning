@@ -29,6 +29,11 @@ class Groupe extends Model
         return $this->belongsTo(Formation::class, 'IdForm', 'IdForm');
     }
 
+    public function cours(): BelongsToMany
+    {
+        return $this->belongsToMany(Cours::class, 'cours_groupe', 'IdGroupe', 'IdCours');
+    }
+
     public function evaluations(): HasMany
     {
         return $this->hasMany(Evaluation::class, 'IdGroupe', 'IdGroupe');

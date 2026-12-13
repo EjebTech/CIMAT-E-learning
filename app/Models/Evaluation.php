@@ -21,7 +21,6 @@ class Evaluation extends Model
     protected $fillable = [
         'TitreEval',
         'TypeEval',
-        'NoteMaxEval',
         'Instructions',
         'FichierEval',
         'IdCours',

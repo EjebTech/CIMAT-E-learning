@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Cours;
 use App\Models\Evaluation;
+use App\Models\Formation;
+use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,6 +45,7 @@ class CourseCrudTest extends TestCase
             'TypeCours' => 'pdf',
             'MatProf' => $professeur->MatProf,
             'IdMod' => $module->IdMod,
+            'Groupes' => [$this->createGroup($professeur)->IdGroupe],
             'FichierCours' => UploadedFile::fake()->create('manuel.pdf', 100, 'application/pdf'),
         ]);
 
@@ -68,6 +71,7 @@ class CourseCrudTest extends TestCase
             'TypeCours' => 'video',
             'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
+            'Groupes' => [$this->createGroup($professeur)->IdGroupe],
         ]);
 
         $response->assertRedirect(route('Administrateur.cours'));
@@ -97,6 +101,7 @@ class CourseCrudTest extends TestCase
             'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
             'UrlCours' => 'https://example.test/video',
+            'Groupes' => [$this->createGroup($professeur)->IdGroupe],
         ]);
 
         $response->assertRedirect(route('Administrateur.cours'));
@@ -107,6 +112,75 @@ class CourseCrudTest extends TestCase
         Storage::disk('public')->assertMissing($oldPath);
     }
 
+    public function test_course_is_sent_to_the_chosen_group(): void
+    {
+        $module = Module::create(['NomMod' => 'Sécurité']);
+        $professeur = $this->createProfessor();
+        $group = $this->createGroup($professeur, 'PNC A');
+        $this->createGroup($professeur, 'PNC B');
+
+        $response = $this->post(route('Administrateur.creer-cours'), $this->coursePayload($module, $professeur, [$group->IdGroupe]));
+
+        $response->assertRedirect(route('Administrateur.cours'));
+        $this->assertSame([$group->IdGroupe], Cours::firstOrFail()->groupes->pluck('IdGroupe')->all());
+        $this->get(route('Administrateur.cours'))->assertSee('PNC A');
+    }
+
+    public function test_course_can_be_sent_to_two_groups(): void
+    {
+        $module = Module::create(['NomMod' => 'Sécurité']);
+        $professeur = $this->createProfessor();
+        $groupIds = [$this->createGroup($professeur, 'PNC A')->IdGroupe, $this->createGroup($professeur, 'PNC B')->IdGroupe];
+
+        $response = $this->post(route('Administrateur.creer-cours'), $this->coursePayload($module, $professeur, $groupIds));
+
+        $response->assertRedirect(route('Administrateur.cours'));
+        $this->assertDatabaseCount('cours_groupe', 2);
+        $this->assertEqualsCanonicalizing($groupIds, Cours::firstOrFail()->groupes->pluck('IdGroupe')->all());
+    }
+
+    public function test_course_cannot_be_created_without_a_group(): void
+    {
+        $module = Module::create(['NomMod' => 'Sécurité']);
+        $professeur = $this->createProfessor();
+        $this->createGroup($professeur);
+
+        $response = $this->post(route('Administrateur.creer-cours'), $this->coursePayload($module, $professeur, []));
+
+        $response->assertSessionHasErrors(['Groupes' => 'Veuillez choisir au moins un groupe.']);
+        $this->assertDatabaseCount('cours', 0);
+    }
+
+    public function test_course_cannot_be_sent_to_a_group_the_professor_does_not_manage(): void
+    {
+        $module = Module::create(['NomMod' => 'Sécurité']);
+        $professeur = $this->createProfessor();
+        $managed = $this->createGroup($professeur, 'PNC A');
+        $foreign = $this->createGroupWithoutProfessor('PNC B');
+
+        $response = $this->post(route('Administrateur.creer-cours'), $this->coursePayload($module, $professeur, [$managed->IdGroupe, $foreign->IdGroupe]));
+
+        $response->assertSessionHasErrors(['Groupes.1' => 'Un des groupes ne fait pas partie des groupes de ce professeur.']);
+        $this->assertDatabaseCount('cours', 0);
+    }
+
+    public function test_updating_a_course_keeps_the_groups_its_professor_no_longer_manages(): void
+    {
+        $module = Module::create(['NomMod' => 'Sécurité']);
+        $professeur = $this->createProfessor();
+        $former = $this->createGroup($professeur, 'PNC A');
+        $removed = $this->createGroup($professeur, 'PNC B');
+        $added = $this->createGroup($professeur, 'PNC C');
+        $course = $this->createCourse($module, $professeur);
+        $course->groupes()->attach([$former->IdGroupe, $removed->IdGroupe]);
+        $former->professeurs()->detach($professeur->MatProf);
+
+        $response = $this->post(route('Administrateur.modifier-cours', $course), $this->coursePayload($module, $professeur, [$added->IdGroupe]));
+
+        $response->assertRedirect(route('Administrateur.cours'));
+        $this->assertEqualsCanonicalizing([$former->IdGroupe, $added->IdGroupe], $course->groupes()->pluck('groupes.IdGroupe')->all());
+    }
+
     public function test_course_cannot_be_deleted_while_it_has_evaluations(): void
     {
         $module = Module::create(['NomMod' => 'Évaluation']);
@@ -115,7 +189,6 @@ class CourseCrudTest extends TestCase
         Evaluation::create([
             'TitreEval' => 'Évaluation liée',
             'TypeEval' => 'QCM',
-            'NoteMaxEval' => 20,
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
         ]);
@@ -138,6 +211,36 @@ class CourseCrudTest extends TestCase
 
         $response->assertSessionHasErrors(['IdMod', 'MatProf']);
         $this->assertDatabaseMissing('cours', ['TitreCours' => 'Cours sans références']);
+    }
+
+    /**
+     * @param  array<int, int>  $groupIds
+     * @return array<string, mixed>
+     */
+    private function coursePayload(Module $module, Professeur $professeur, array $groupIds): array
+    {
+        return [
+            'TitreCours' => 'Issues de secours',
+            'TypeCours' => 'pdf',
+            'IdMod' => $module->IdMod,
+            'MatProf' => $professeur->MatProf,
+            'Groupes' => $groupIds,
+        ];
+    }
+
+    private function createGroup(Professeur $professeur, string $name = 'PNC A'): Groupe
+    {
+        $group = $this->createGroupWithoutProfessor($name);
+        $group->professeurs()->attach($professeur->MatProf);
+
+        return $group;
+    }
+
+    private function createGroupWithoutProfessor(string $name): Groupe
+    {
+        $formation = Formation::firstOrCreate(['NomForm' => 'PNC']);
+
+        return Groupe::create(['NomGroupe' => $name, 'IdForm' => $formation->IdForm]);
     }
 
     private function createProfessor(): Professeur

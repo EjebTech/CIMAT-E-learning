@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Professeur;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class FormCoursRequest extends FormRequest
 {
@@ -56,6 +57,8 @@ class FormCoursRequest extends FormRequest
             'UrlCours' => ['nullable', 'url', 'max:500'],
             'IdMod' => ['required', 'integer', 'exists:modules,IdMod'],
             'MatProf' => ['required', 'integer', 'exists:professeurs,MatProf'],
+            'Groupes' => ['required', 'array', 'min:1'],
+            'Groupes.*' => ['integer', Rule::exists('groupe_professeur', 'IdGroupe')->where('MatProf', $this->input('MatProf'))],
         ];
     }
 
@@ -86,6 +89,11 @@ class FormCoursRequest extends FormRequest
             'MatProf.required' => 'Veuillez sélectionner un professeur.',
             'MatProf.integer' => 'Le professeur sélectionné est invalide.',
             'MatProf.exists' => 'Le professeur sélectionné n’existe pas.',
+            'Groupes.required' => 'Veuillez choisir au moins un groupe.',
+            'Groupes.array' => 'Veuillez choisir au moins un groupe.',
+            'Groupes.min' => 'Veuillez choisir au moins un groupe.',
+            'Groupes.*.integer' => 'Un des groupes ne fait pas partie des groupes de ce professeur.',
+            'Groupes.*.exists' => 'Un des groupes ne fait pas partie des groupes de ce professeur.',
         ];
     }
 }

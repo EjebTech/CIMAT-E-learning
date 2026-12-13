@@ -20,7 +20,6 @@ class EvaluationFactory extends Factory
         return [
             'TitreEval' => fake()->sentence(4),
             'TypeEval' => fake()->word(),
-            'NoteMaxEval' => 20,
             'Instructions' => fake()->paragraph(),
             'FichierEval' => null,
             'IdCours' => fake()->numberBetween(1, 1000),

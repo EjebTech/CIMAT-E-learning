@@ -34,7 +34,6 @@ class FormEvaluationRequest extends FormRequest
         return [
             'TitreEval' => ['required', 'string', 'max:255'],
             'TypeEval' => ['required', 'string'],
-            'NoteMaxEval' => ['nullable', 'numeric', 'min:0'],
             'Instructions' => ['nullable', 'string'],
             'FichierEval' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,txt,zip', 'max:5120'],
             'IdCours' => ['required', 'integer', $this->courseRule()],
@@ -54,8 +53,6 @@ class FormEvaluationRequest extends FormRequest
             'TitreEval.max' => 'Le titre de l’évaluation ne peut pas dépasser 255 caractères.',
             'TypeEval.required' => 'Le type de l’évaluation est obligatoire.',
             'TypeEval.string' => 'Le type de l’évaluation doit être une chaîne de caractères.',
-            'NoteMaxEval.numeric' => 'La note maximale doit être un nombre.',
-            'NoteMaxEval.min' => 'La note maximale ne peut pas être négative.',
             'Instructions.string' => 'Les instructions doivent être une chaîne de caractères.',
             'FichierEval.uploaded' => 'Le fichier n’a pas pu être envoyé : il dépasse la taille maximale acceptée par le serveur ('.ini_get('upload_max_filesize').').',
             'FichierEval.file' => 'Le fichier de l’évaluation doit être un fichier valide.',

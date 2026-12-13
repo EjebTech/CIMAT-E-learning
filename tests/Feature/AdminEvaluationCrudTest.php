@@ -37,7 +37,6 @@ class AdminEvaluationCrudTest extends TestCase
         $response = $this->post(route('Administrateur.creer-evaluation'), [
             'TitreEval' => 'Évaluation de sécurité',
             'TypeEval' => 'Examen',
-            'NoteMaxEval' => 25,
             'Instructions' => 'Répondre aux questions.',
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
@@ -50,7 +49,6 @@ class AdminEvaluationCrudTest extends TestCase
         $this->assertDatabaseHas('evaluations', [
             'CodeEval' => $evaluation->CodeEval,
             'TypeEval' => 'Examen',
-            'NoteMaxEval' => 25,
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
         ]);
@@ -65,7 +63,6 @@ class AdminEvaluationCrudTest extends TestCase
         $evaluation = Evaluation::create([
             'TitreEval' => 'Ancien titre',
             'TypeEval' => 'Devoir',
-            'NoteMaxEval' => 20,
             'FichierEval' => 'evaluations/old.pdf',
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
@@ -74,7 +71,6 @@ class AdminEvaluationCrudTest extends TestCase
         $response = $this->put(route('Administrateur.modifier-evaluation', $evaluation), [
             'TitreEval' => 'Nouveau titre',
             'TypeEval' => 'Examen',
-            'NoteMaxEval' => 30,
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
             'IdGroupe' => $this->createGroup()->IdGroupe,
@@ -84,7 +80,6 @@ class AdminEvaluationCrudTest extends TestCase
         $response->assertRedirect(route('Administrateur.liste-evaluations'));
         $evaluation->refresh();
         $this->assertSame('Nouveau titre', $evaluation->TitreEval);
-        $this->assertEquals(30, (float) $evaluation->NoteMaxEval);
         Storage::disk('public')->assertMissing('evaluations/old.pdf');
         Storage::disk('public')->assertExists($evaluation->FichierEval);
 
@@ -95,30 +90,12 @@ class AdminEvaluationCrudTest extends TestCase
         Storage::disk('public')->assertMissing($evaluation->FichierEval);
     }
 
-    public function test_negative_maximum_score_is_rejected_with_a_french_message(): void
-    {
-        [$course, $professeur] = $this->createCourseAndProfessor();
-
-        $response = $this->post(route('Administrateur.creer-evaluation'), [
-            'TitreEval' => 'Note invalide',
-            'TypeEval' => 'Examen',
-            'NoteMaxEval' => -1,
-            'IdCours' => $course->IdCours,
-            'MatProf' => $professeur->MatProf,
-            'IdGroupe' => $this->createGroup()->IdGroupe,
-        ]);
-
-        $response->assertSessionHasErrors(['NoteMaxEval' => 'La note maximale ne peut pas être négative.']);
-        $this->assertDatabaseMissing('evaluations', ['TitreEval' => 'Note invalide']);
-    }
-
     public function test_evaluation_cannot_be_deleted_while_it_has_rendus(): void
     {
         [$course, $professeur] = $this->createCourseAndProfessor();
         $evaluation = Evaluation::create([
             'TitreEval' => 'Évaluation avec rendu',
             'TypeEval' => 'Examen',
-            'NoteMaxEval' => 20,
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
         ]);

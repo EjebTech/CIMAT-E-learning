@@ -48,7 +48,6 @@
                     <tr>
                         <th>Intitulé</th>
                         <th>Type</th>
-                        <th>Note maximale</th>
                         <th>Cours</th>
                         <th>Professeur</th>
                         <th>Groupe</th>
@@ -72,7 +71,6 @@
                                 </div>
                             </td>
                             <td><span class="badge_status badge_info">{{ $evaluation->TypeEval }}</span></td>
-                            <td>{{ number_format((float) $evaluation->NoteMaxEval, 2, ',', ' ') }}</td>
                             <td>{{ $evaluation->cours?->TitreCours ?? '—' }}</td>
                             <td>{{ $evaluation->professeur?->nom_complet ?? '—' }}</td>
                             <td>{{ $evaluation->groupe?->NomGroupe ?? '—' }}</td>
@@ -92,7 +90,6 @@
                                         data-id="{{ $evaluation->CodeEval }}"
                                         data-title="{{ $evaluation->TitreEval }}"
                                         data-type="{{ $evaluation->TypeEval }}"
-                                        data-max-score="{{ $evaluation->NoteMaxEval }}"
                                         data-instructions="{{ $evaluation->Instructions }}"
                                         data-course="{{ $evaluation->IdCours }}"
                                         data-professor="{{ $evaluation->MatProf }}"
@@ -113,7 +110,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" style="text-align:center;padding:2.5rem;color:#64748b;">
+                            <td colspan="6" style="text-align:center;padding:2.5rem;color:#64748b;">
                                 <i class="fa-solid fa-clipboard-question" style="font-size:2rem;opacity:.3;"></i>
                                 <p style="margin-top:.8rem;">Aucune évaluation n'a encore été créée.</p>
                             </td>
@@ -153,12 +150,6 @@
                             <input type="text" id="create_evaluation_type" name="TypeEval"
                                 value="{{ old('TypeEval') }}" required>
                             @error('TypeEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
-                            <label for="create_evaluation_max">Note maximale</label>
-                            <input type="number" id="create_evaluation_max" name="NoteMaxEval"
-                                value="{{ old('NoteMaxEval', 20) }}" min="0" step="0.01">
-                            @error('NoteMaxEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="create_evaluation_course">Cours</label>
@@ -245,11 +236,6 @@
                             @error('TypeEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
-                            <label for="edit_evaluation_max">Note maximale</label>
-                            <input type="number" id="edit_evaluation_max" name="NoteMaxEval" min="0" step="0.01">
-                            @error('NoteMaxEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
                             <label for="edit_evaluation_course">Cours</label>
                             <select id="edit_evaluation_course" name="IdCours" required>
                                 @foreach ($cours as $course)
@@ -308,7 +294,6 @@
                 form.querySelector('#edit_evaluation_id').value = button.dataset.id ?? '';
                 form.querySelector('#edit_evaluation_title').value = button.dataset.title ?? '';
                 form.querySelector('#edit_evaluation_type').value = button.dataset.type ?? '';
-                form.querySelector('#edit_evaluation_max').value = button.dataset.maxScore ?? 20;
                 form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
                 form.querySelector('#edit_evaluation_course').value = button.dataset.course ?? '';
                 form.querySelector('#edit_evaluation_professor').value = button.dataset.professor ?? '';
@@ -322,7 +307,6 @@
                 editEvaluationForm.querySelector('#edit_evaluation_id').value = @json(old('editing_evaluation_id'));
                 editEvaluationForm.querySelector('#edit_evaluation_title').value = @json(old('TitreEval', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_type').value = @json(old('TypeEval', ''));
-                editEvaluationForm.querySelector('#edit_evaluation_max').value = @json(old('NoteMaxEval', 20));
                 editEvaluationForm.querySelector('#edit_evaluation_instructions').value = @json(old('Instructions', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_course').value = @json(old('IdCours', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_professor').value = @json(old('MatProf', ''));

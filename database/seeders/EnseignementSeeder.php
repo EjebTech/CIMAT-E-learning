@@ -46,7 +46,6 @@ class EnseignementSeeder extends Seeder
                         ['TitreEval' => $evaluationData['titre'], 'IdCours' => $course->IdCours],
                         [
                             'TypeEval' => $evaluationData['type'],
-                            'NoteMaxEval' => $evaluationData['note'],
                             'Instructions' => $evaluationData['consignes'],
                             'MatProf' => $professeur->MatProf,
                             'IdGroupe' => $professeur->groupes()->orderBy('groupes.IdGroupe')->value('groupes.IdGroupe'),
@@ -76,10 +75,16 @@ class EnseignementSeeder extends Seeder
             $attributes['UrlCours'] = $courseData['url'];
         }
 
-        return Cours::firstOrCreate(
+        $course = Cours::firstOrCreate(
             ['TitreCours' => $courseData['titre'], 'MatProf' => $professeur->MatProf],
             $attributes
         );
+
+        if ($course->wasRecentlyCreated) {
+            $course->groupes()->attach($professeur->groupes()->pluck('groupes.IdGroupe')->all());
+        }
+
+        return $course;
     }
 
     protected function buildPdf(string $title, string $text): string
@@ -127,8 +132,8 @@ class EnseignementSeeder extends Seeder
                         'titre' => 'Anglais aéronautique : vocabulaire de base', 'type' => 'pdf',
                         'description' => 'Vocabulaire essentiel pour les échanges avec les passagers et les équipages.',
                         'evaluations' => [
-                            ['titre' => 'Quiz : vocabulaire de cabine', 'type' => 'exercice', 'note' => 20, 'consignes' => 'Répondez aux 20 questions de vocabulaire.'],
-                            ['titre' => 'Rédaction : accueillir un passager en anglais', 'type' => 'devoir', 'note' => 20, 'consignes' => 'Rédigez un dialogue d’accueil de 150 mots.'],
+                            ['titre' => 'Quiz : vocabulaire de cabine', 'type' => 'exercice', 'consignes' => 'Répondez aux 20 questions de vocabulaire.'],
+                            ['titre' => 'Rédaction : accueillir un passager en anglais', 'type' => 'devoir', 'consignes' => 'Rédigez un dialogue d’accueil de 150 mots.'],
                         ],
                     ],
                     [
@@ -147,7 +152,7 @@ class EnseignementSeeder extends Seeder
                         'titre' => 'Bureautique : traitement de texte', 'type' => 'pdf',
                         'description' => 'Mise en forme, styles et sommaires automatiques.',
                         'evaluations' => [
-                            ['titre' => 'Exercice : mise en page d’un courrier', 'type' => 'exercice', 'note' => 20, 'consignes' => 'Reproduisez le courrier modèle.'],
+                            ['titre' => 'Exercice : mise en page d’un courrier', 'type' => 'exercice', 'consignes' => 'Reproduisez le courrier modèle.'],
                         ],
                     ],
                     [
@@ -155,7 +160,7 @@ class EnseignementSeeder extends Seeder
                         'description' => 'Somme, moyenne, conditions et références.',
                         'url' => 'https://www.youtube.com/watch?v=3JZ_D3ELwOQ',
                         'evaluations' => [
-                            ['titre' => 'Devoir : budget mensuel', 'type' => 'devoir', 'note' => 20, 'consignes' => 'Construisez un budget avec formules.'],
+                            ['titre' => 'Devoir : budget mensuel', 'type' => 'devoir', 'consignes' => 'Construisez un budget avec formules.'],
                         ],
                     ],
                 ],
@@ -168,8 +173,8 @@ class EnseignementSeeder extends Seeder
                         'titre' => 'Billetterie : codes IATA et tarification', 'type' => 'pdf',
                         'description' => 'Codes aéroports, compagnies et construction d’un tarif.',
                         'evaluations' => [
-                            ['titre' => 'Devoir : construction d’un tarif aller-retour', 'type' => 'devoir', 'note' => 20, 'consignes' => 'Calculez le tarif d’un aller-retour Abidjan – Paris.'],
-                            ['titre' => 'Quiz : codes IATA', 'type' => 'exercice', 'note' => 10, 'consignes' => 'Associez chaque code à son aéroport.'],
+                            ['titre' => 'Devoir : construction d’un tarif aller-retour', 'type' => 'devoir', 'consignes' => 'Calculez le tarif d’un aller-retour Abidjan – Paris.'],
+                            ['titre' => 'Quiz : codes IATA', 'type' => 'exercice', 'consignes' => 'Associez chaque code à son aéroport.'],
                         ],
                     ],
                 ],
@@ -182,7 +187,7 @@ class EnseignementSeeder extends Seeder
                         'titre' => 'Service à bord et relation passager', 'type' => 'pdf',
                         'description' => 'Étapes du service, posture et communication.',
                         'evaluations' => [
-                            ['titre' => 'Mise en situation : service d’un repas', 'type' => 'exercice', 'note' => 20, 'consignes' => 'Décrivez les étapes du service repas.'],
+                            ['titre' => 'Mise en situation : service d’un repas', 'type' => 'exercice', 'consignes' => 'Décrivez les étapes du service repas.'],
                         ],
                     ],
                     [
@@ -190,7 +195,7 @@ class EnseignementSeeder extends Seeder
                         'description' => 'Prévention et gestion des conflits en cabine.',
                         'url' => 'https://www.youtube.com/watch?v=9bZkp7q19f0',
                         'evaluations' => [
-                            ['titre' => 'Étude de cas : passager indiscipliné', 'type' => 'devoir', 'note' => 20, 'consignes' => 'Analysez la situation et proposez une conduite à tenir.'],
+                            ['titre' => 'Étude de cas : passager indiscipliné', 'type' => 'devoir', 'consignes' => 'Analysez la situation et proposez une conduite à tenir.'],
                         ],
                     ],
                 ],
@@ -203,8 +208,8 @@ class EnseignementSeeder extends Seeder
                         'titre' => 'Tarification aérienne : construction d’un tarif', 'type' => 'pdf',
                         'description' => 'Règles de tarification, taxes et calcul d’un tarif de bout en bout.',
                         'evaluations' => [
-                            ['titre' => 'Exercice : calcul de taxes aéroportuaires', 'type' => 'exercice', 'note' => 20, 'consignes' => 'Calculez les taxes de trois itinéraires.'],
-                            ['titre' => 'Devoir : tarif multi-segments', 'type' => 'devoir', 'note' => 20, 'consignes' => 'Construisez le tarif d’un voyage à trois segments.'],
+                            ['titre' => 'Exercice : calcul de taxes aéroportuaires', 'type' => 'exercice', 'consignes' => 'Calculez les taxes de trois itinéraires.'],
+                            ['titre' => 'Devoir : tarif multi-segments', 'type' => 'devoir', 'consignes' => 'Construisez le tarif d’un voyage à trois segments.'],
                         ],
                     ],
                     [

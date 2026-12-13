@@ -209,7 +209,6 @@ class AdminGroupStudentsTest extends TestCase
         $evaluation = Evaluation::create([
             'TitreEval' => 'Devoir',
             'TypeEval' => 'devoir',
-            'NoteMaxEval' => 20,
             'IdCours' => $course->IdCours,
             'MatProf' => $teacher->MatProf,
             'IdGroupe' => $this->group->IdGroupe,

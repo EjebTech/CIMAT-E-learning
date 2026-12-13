@@ -90,7 +90,6 @@ class AdminDashboardTest extends TestCase
         Evaluation::create([
             'TitreEval' => 'Évaluation de sécurité',
             'TypeEval' => 'Examen',
-            'NoteMaxEval' => 20,
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
         ]);

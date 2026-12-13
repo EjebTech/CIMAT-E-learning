@@ -75,19 +75,18 @@
                         $evaluation = $submission->evaluation;
                         $correction = $submission->correction;
                         $studentName = trim(($student?->PrenomEtud ?? '').' '.($student?->NomEtud ?? ''));
-                        $noteMax = rtrim(rtrim(number_format((float) $evaluation->NoteMaxEval, 2, '.', ''), '0'), '.');
                     @endphp
                     <article class="submission_row" data-submission-row data-type="{{ mb_strtolower($evaluation->TypeEval) }}" data-status="{{ $correction ? 'corrected' : 'pending' }}" data-search="{{ mb_strtolower($studentName.' '.$evaluation->TitreEval) }}">
                         <span class="submission_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student?->PrenomEtud ?? '?', 0, 1).mb_substr($student?->NomEtud ?? '', 0, 1)) }}</span>
                         <div class="submission_student"><h3>{{ $studentName }}</h3><span>Matricule {{ $submission->MatEtud }}{{ $student?->groupesActuels->isNotEmpty() ? ' · '.$student->groupesActuels->pluck('NomGroupe')->join(', ') : '' }}</span></div>
                         <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">{{ ucfirst($evaluation->TypeEval) }}</span><strong>{{ $evaluation->TitreEval }}</strong><span>Rendu le {{ $submission->created_at?->translatedFormat('j M Y') }}</span></div>
-                        <span class="submission_status {{ $correction ? 'status-corrected' : 'status-pending' }}">{{ $correction ? 'Corrigé · '.rtrim(rtrim(number_format((float) $correction->Note, 2, '.', ''), '0'), '.').'/'.$noteMax : 'À corriger' }}</span>
+                        <span class="submission_status {{ $correction ? 'status-corrected' : 'status-pending' }}">{{ $correction ? 'Corrigé · '.rtrim(rtrim(number_format((float) $correction->Note, 2, '.', ''), '0'), '.') : 'À corriger' }}</span>
                         <a class="submission_view_button" href="{{ Storage::disk('public')->url($submission->FichierRendu) }}" target="_blank" rel="noopener noreferrer" aria-label="Consulter le rendu"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
                         <details class="grading_disclosure">
                             <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ $correction ? 'Voir la correction' : 'Corriger & commenter' }}</summary>
                             <form class="grading_form" method="POST" action="{{ route('Professeur.corrections.enregistrer', ['rendu' => $submission->CodeRendu]) }}">
                                 @csrf
-                                <label>Note sur {{ $noteMax }}<input type="number" name="Note" min="0" max="{{ $evaluation->NoteMaxEval }}" step="0.25" value="{{ $correction?->Note }}" required></label>
+                                <label>Note<input type="number" name="Note" min="0" max="999.99" step="0.25" value="{{ $correction?->Note }}" required></label>
                                 <label>Commentaire<textarea name="Commentaire" rows="3" placeholder="Votre retour à l’apprenant...">{{ $correction?->Commentaire }}</textarea></label>
                                 <button class="grading_submit" type="submit">{{ $correction ? 'Modifier la correction' : 'Enregistrer la correction' }}</button>
                             </form>
@@ -127,7 +126,7 @@
                         <div>
                             <span class="evaluation_type">{{ ucfirst($evaluation->TypeEval) }}</span>
                             <h3>{{ $evaluation->TitreEval }}</h3>
-                            <p>{{ $evaluation->cours?->TitreCours }}{{ $evaluation->groupe ? ' · '.$evaluation->groupe->NomGroupe : '' }} · Sur {{ rtrim(rtrim(number_format((float) $evaluation->NoteMaxEval, 2, '.', ''), '0'), '.') }}</p>
+                            <p>{{ $evaluation->cours?->TitreCours }}{{ $evaluation->groupe ? ' · '.$evaluation->groupe->NomGroupe : '' }}</p>
                         </div>
                         <span class="published_count">{{ $evaluation->rendus_count }} rendu(s)</span>
                         <div class="published_evaluation_actions">
@@ -141,7 +140,6 @@
                                 data-instructions="{{ $evaluation->Instructions }}"
                                 data-course="{{ $evaluation->IdCours }}"
                                 data-group="{{ $evaluation->IdGroupe }}"
-                                data-max="{{ $evaluation->NoteMaxEval }}"
                                 aria-label="Modifier"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Modifier</span></button>
                             <form action="{{ route('Professeur.evaluations.supprimer', ['evaluation' => $evaluation->CodeEval]) }}" method="POST" onsubmit="return confirm('Supprimer définitivement ?');">
                                 @csrf
@@ -191,7 +189,6 @@
                         @endforeach
                     </select>
                 </label>
-                <label>Note maximale<input type="number" name="NoteMaxEval" min="0" step="0.5" value="20"></label>
                 <label>Document de référence<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="exerciseModal">Annuler</button><button class="course_form_submit" type="submit">Créer l’exercice</button></footer>
             </form>
@@ -222,7 +219,6 @@
                         @endforeach
                     </select>
                 </label>
-                <label>Note maximale<input type="number" name="NoteMaxEval" min="0" step="0.5" value="20"></label>
                 <label>Document de référence<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="homeworkModal">Annuler</button><button class="course_form_submit" type="submit">Créer le devoir</button></footer>
             </form>
@@ -253,7 +249,6 @@
                         @endforeach
                     </select>
                 </label>
-                <label>Note maximale<input type="number" name="NoteMaxEval" id="edit_evaluation_max" min="0" step="0.5"></label>
                 <label>Remplacer le document (facultatif)<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="editEvaluationModal">Annuler</button><button class="course_form_submit" type="submit">Enregistrer</button></footer>
             </form>
@@ -318,7 +313,6 @@
                     form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
                     form.querySelector('#edit_evaluation_course').value = button.dataset.course ?? '';
                     form.querySelector('#edit_evaluation_group').value = button.dataset.group ?? '';
-                    form.querySelector('#edit_evaluation_max').value = button.dataset.max ?? 20;
                 });
             });
 

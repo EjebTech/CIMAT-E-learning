@@ -69,6 +69,7 @@
                         <th>Type</th>
                         <th>Module</th>
                         <th>Professeur</th>
+                        <th>Groupes</th>
                         <th>Date d'ajout</th>
                         <th style="text-align: right;">Actions</th>
                     </tr>
@@ -92,6 +93,7 @@
                             <td><span class="badge_status badge_info">{{ strtoupper($course->TypeCours) }}</span></td>
                             <td>{{ $course->module?->NomMod ?? '—' }}</td>
                             <td>{{ $course->professeur?->nom_complet ?? '—' }}</td>
+                            <td>{{ $course->groupes->pluck('NomGroupe')->implode(', ') ?: '—' }}</td>
                             <td>{{ $course->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">
@@ -117,6 +119,7 @@
                                         data-module="{{ $course->IdMod }}"
                                         data-professor="{{ $course->MatProf }}"
                                         data-url="{{ $course->UrlCours }}"
+                                        data-groups="{{ $course->groupes->pluck('IdGroupe')->implode(',') }}"
                                         title="Modifier">
                                         <i class="fa-regular fa-pen-to-square"></i>
                                     </button>
@@ -133,7 +136,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" style="text-align:center;padding:2.5rem;color:#64748b;">
+                            <td colspan="7" style="text-align:center;padding:2.5rem;color:#64748b;">
                                 <i class="fa-solid fa-book-open" style="font-size:2rem;opacity:.3;"></i>
                                 <p style="margin-top:.8rem;">Aucun cours n'a encore été ajouté.</p>
                             </td>
@@ -209,6 +212,7 @@
                             <input id="create_course_file" type="file" name="FichierCours" accept=".pdf,video/*" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou vidéo · Taille maximale : 5 Mo</small>
                             @error('FichierCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        @include('Espace Administrateur.partials.course-groups', ['professeurs' => $professeurs, 'checked' => $editFailed ? [] : (array) old('Groupes', [])])
                         <div class="admin_form_group col_full">
                             <label for="create_course_url">URL (facultative)</label>
                             <input id="create_course_url" type="url" name="UrlCours" value="{{ old('UrlCours') }}">
@@ -285,6 +289,7 @@
                             <input id="edit_course_file" type="file" name="FichierCours" accept=".pdf,video/*" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou vidéo · Taille maximale : 5 Mo</small>
                             @error('FichierCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        @include('Espace Administrateur.partials.course-groups', ['professeurs' => $professeurs, 'checked' => []])
                         <div class="admin_form_group col_full">
                             <label for="edit_course_url">URL (facultative)</label>
                             <input id="edit_course_url" type="url" name="UrlCours">
@@ -300,6 +305,7 @@
         </div>
     </div>
 
+    <script src="{{ asset('Elements/js/course-groups.js') }}"></script>
     <script>
         document.querySelectorAll('.btn_edit_course').forEach((button) => {
             button.addEventListener('click', () => {
@@ -312,6 +318,11 @@
                 form.querySelector('#edit_course_module').value = button.dataset.module ?? '';
                 form.querySelector('#edit_course_professor').value = button.dataset.professor ?? '';
                 form.querySelector('#edit_course_url').value = button.dataset.url ?? '';
+                const selectedGroups = (button.dataset.groups ?? '').split(',');
+                form.querySelectorAll('input[name="Groupes[]"]').forEach((box) => {
+                    box.checked = selectedGroups.includes(box.value);
+                });
+                window.refreshCourseGroups(form);
             });
         });
         @if ($errors->any())
@@ -325,6 +336,10 @@
                 editCourseForm.querySelector('#edit_course_module').value = @json(old('IdMod', ''));
                 editCourseForm.querySelector('#edit_course_professor').value = @json(old('MatProf', ''));
                 editCourseForm.querySelector('#edit_course_url').value = @json(old('UrlCours', ''));
+                const failedGroups = @json(array_map('strval', (array) old('Groupes', [])));
+                editCourseForm.querySelectorAll('input[name="Groupes[]"]').forEach((box) => {
+                    box.checked = failedGroups.includes(box.value);
+                });
                 document.getElementById('editCourseModal')?.removeAttribute('hidden');
             @else
                 document.getElementById('createCourseModal')?.removeAttribute('hidden');

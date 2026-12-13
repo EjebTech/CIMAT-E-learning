@@ -37,6 +37,7 @@ class TeacherSpaceTest extends TestCase
         $this->post(route('Administrateur.creer-cours'), [
             'TitreCours' => 'Sécurité cabine',
             'TypeCours' => 'pdf',
+            'Groupes' => $teacher->groupes()->pluck('groupes.IdGroupe')->all(),
             'IdMod' => $module->IdMod,
             'MatProf' => $teacher->MatProf,
         ])->assertRedirect(route('Administrateur.cours'));
@@ -120,6 +121,7 @@ class TeacherSpaceTest extends TestCase
 
         $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
             'TitreCours' => 'Premiers secours',
+            'Groupes' => $teacher->groupes()->pluck('groupes.IdGroupe')->all(),
             'TypeCours' => 'pdf',
             'IdMod' => $module->IdMod,
             'MatProf' => 9999,
@@ -159,6 +161,7 @@ class TeacherSpaceTest extends TestCase
 
         $this->put("/Teacher/{$teacher->MatProf}/Cours-et-ressources/{$course->IdCours}", [
             'TitreCours' => 'Titre modifié',
+            'Groupes' => $teacher->groupes()->pluck('groupes.IdGroupe')->all(),
             'TypeCours' => 'pdf',
             'IdMod' => $module->IdMod,
         ])->assertRedirect("/Teacher/{$teacher->MatProf}/Cours-et-ressources");
@@ -170,12 +173,12 @@ class TeacherSpaceTest extends TestCase
             'Instructions' => 'Nouvelles consignes',
             'IdCours' => $course->IdCours,
             'IdGroupe' => $teacher->groupes()->first()->IdGroupe,
-            'NoteMaxEval' => 10,
         ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
-        $this->assertDatabaseHas('evaluations', ['CodeEval' => $evaluation->CodeEval, 'TitreEval' => 'Devoir modifié', 'NoteMaxEval' => 10]);
+        $this->assertDatabaseHas('evaluations', ['CodeEval' => $evaluation->CodeEval, 'TitreEval' => 'Devoir modifié']);
 
         $this->put("/Teacher/{$teacher->MatProf}/Cours-et-ressources/{$foreignCourse->IdCours}", [
             'TitreCours' => 'Piraté',
+            'Groupes' => $teacher->groupes()->pluck('groupes.IdGroupe')->all(),
             'TypeCours' => 'pdf',
         ])->assertNotFound();
         $this->assertDatabaseMissing('cours', ['TitreCours' => 'Piraté']);
@@ -192,6 +195,7 @@ class TeacherSpaceTest extends TestCase
         $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
             'TitreCours' => 'Sans module',
             'TypeCours' => 'pdf',
+            'Groupes' => $teacher->groupes()->pluck('groupes.IdGroupe')->all(),
             'FichierCours' => UploadedFile::fake()->create('cours.pdf', 100, 'application/pdf'),
         ])->assertSessionHasNoErrors();
 
@@ -238,7 +242,6 @@ class TeacherSpaceTest extends TestCase
             'Instructions' => 'Répondez.',
             'IdCours' => $course->IdCours,
             'IdGroupe' => $teacher->groupes()->first()->IdGroupe,
-            'NoteMaxEval' => 10,
         ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
 
         $this->assertDatabaseHas('evaluations', ['TitreEval' => 'Quiz secours', 'MatProf' => $teacher->MatProf]);
@@ -252,7 +255,7 @@ class TeacherSpaceTest extends TestCase
         $this->assertDatabaseHas('professeurs', ['MatProf' => $teacher->MatProf, 'NomProf' => 'Traoré']);
     }
 
-    public function test_teacher_can_grade_a_submission_within_the_maximum_note(): void
+    public function test_teacher_can_grade_a_submission(): void
     {
         [$teacher, , , $module] = $this->createContext();
         $evaluation = $this->createEvaluation($teacher, $this->createCourse($teacher, $module));
@@ -264,9 +267,20 @@ class TeacherSpaceTest extends TestCase
         ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
 
         $this->assertDatabaseHas('corrections', ['CodeRendu' => $submission->CodeRendu, 'Note' => 15.5, 'MatProf' => $teacher->MatProf]);
+    }
 
-        $this->post("/Teacher/{$teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction", ['Note' => 99])
-            ->assertSessionHasErrors('Note');
+    public function test_grade_has_no_maximum_score_but_cannot_be_negative(): void
+    {
+        [$teacher, , , $module] = $this->createContext();
+        $evaluation = $this->createEvaluation($teacher, $this->createCourse($teacher, $module));
+        $submission = $this->createSubmission($evaluation, $teacher->groupes()->first());
+        $url = "/Teacher/{$teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction";
+
+        $this->post($url, ['Note' => 35])->assertSessionHasNoErrors();
+        $this->post($url, ['Note' => -1])->assertSessionHasErrors(['Note' => 'La note ne peut pas être négative.']);
+        $this->post($url, ['Note' => 1000])->assertSessionHasErrors(['Note' => 'La note ne peut pas dépasser 999,99.']);
+
+        $this->assertDatabaseHas('corrections', ['CodeRendu' => $submission->CodeRendu, 'Note' => 35]);
     }
 
     public function test_teacher_cannot_grade_a_submission_of_another_teacher(): void
@@ -398,7 +412,6 @@ class TeacherSpaceTest extends TestCase
         return Evaluation::create([
             'TitreEval' => 'Devoir test',
             'TypeEval' => 'devoir',
-            'NoteMaxEval' => 20,
             'IdCours' => $course->IdCours,
             'MatProf' => $teacher->MatProf,
             'IdGroupe' => $teacher->groupes()->first()?->IdGroupe,

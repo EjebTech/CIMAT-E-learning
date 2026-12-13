@@ -74,7 +74,7 @@
                         <div class="group_name"><h3>{{ mb_strtoupper($groupe->NomGroupe) }}</h3></div>
                         <div class="stat_group">
                             <div class="number"><p>Élèves</p><p>{{ $groupe->etudiants_count }}</p></div>
-                            <div class="average"><p>Moyenne</p><p>{{ $stats['average'] !== null ? number_format((float) $stats['average'], 1, ',', '').'/20' : '—' }}</p></div>
+                            <div class="average"><p>Moyenne</p><p>{{ $stats['average'] !== null ? number_format((float) $stats['average'], 1, ',', '') : '—' }}</p></div>
                             <div class="devoir"><p>En attente</p><p>{{ $stats['pending'] }} copie(s)</p></div>
                         </div>
                         <div>
@@ -115,7 +115,7 @@
                             </div>
                             <div class="review_action">
                                 @if ($submission->correction)
-                                    <span class="panel_badge panel_badge-success">{{ rtrim(rtrim(number_format((float) $submission->correction->Note, 2, '.', ''), '0'), '.') }} / {{ rtrim(rtrim(number_format((float) $submission->evaluation->NoteMaxEval, 2, '.', ''), '0'), '.') }}</span>
+                                    <span class="panel_badge panel_badge-success">{{ rtrim(rtrim(number_format((float) $submission->correction->Note, 2, '.', ''), '0'), '.') }}</span>
                                 @else
                                     <span class="panel_badge panel_badge-alert">À corriger</span>
                                 @endif

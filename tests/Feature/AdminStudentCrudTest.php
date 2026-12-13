@@ -183,7 +183,6 @@ class AdminStudentCrudTest extends TestCase
         $evaluation = Evaluation::create([
             'TitreEval' => 'Évaluation',
             'TypeEval' => 'Examen',
-            'NoteMaxEval' => 20,
             'IdCours' => $course->IdCours,
             'MatProf' => $professeur->MatProf,
         ]);

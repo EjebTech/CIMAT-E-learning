@@ -24,7 +24,7 @@
                     <div class="hw_info_section">
                         <div class="hw_badges">
                             <span class="category_tag">{{ $rendu->evaluation->cours?->module?->NomMod }}</span>
-                            <span class="deadline_badge normal"><i class="fa-solid fa-circle-check"></i> Note : {{ rtrim(rtrim(number_format((float) $rendu->correction->Note, 2, ',', ''), '0'), ',') }} / {{ rtrim(rtrim(number_format((float) $rendu->evaluation->NoteMaxEval, 2, ',', ''), '0'), ',') }}</span>
+                            <span class="deadline_badge normal"><i class="fa-solid fa-circle-check"></i> Note : {{ rtrim(rtrim(number_format((float) $rendu->correction->Note, 2, ',', ''), '0'), ',') }}</span>
                         </div>
                         <h4 class="hw_title">{{ $rendu->evaluation->TitreEval }}</h4>
                         <p>{{ $rendu->correction->Commentaire ?: 'Aucun commentaire.' }}</p>

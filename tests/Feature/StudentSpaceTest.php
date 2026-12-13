@@ -59,6 +59,7 @@ class StudentSpaceTest extends TestCase
             'IdMod' => $module->IdMod,
             'MatProf' => $this->teacher->MatProf,
         ]);
+        $course->groupes()->attach($this->group->IdGroupe);
 
         $this->evaluation = $this->createEvaluation($course, 'Devoir du groupe', $this->group);
         $this->otherGroupEvaluation = $this->createEvaluation($course, 'Devoir autre groupe', $this->otherGroup);
@@ -80,7 +81,7 @@ class StudentSpaceTest extends TestCase
         }
     }
 
-    public function test_courses_page_lists_courses_of_teachers_managing_the_student_group(): void
+    public function test_courses_page_lists_courses_sent_to_the_student_group(): void
     {
         $this->get($this->url('/Programs&Courses'))
             ->assertOk()
@@ -91,6 +92,22 @@ class StudentSpaceTest extends TestCase
         $this->get($this->url('/Programs&Courses', $outsider))
             ->assertOk()
             ->assertDontSee('Cours visible');
+    }
+
+    public function test_student_does_not_see_a_course_sent_to_another_group_of_the_same_teacher(): void
+    {
+        $this->teacher->groupes()->attach($this->otherGroup->IdGroupe);
+        Cours::create([
+            'TitreCours' => 'Cours de l’autre groupe',
+            'TypeCours' => 'pdf',
+            'IdMod' => Module::firstOrFail()->IdMod,
+            'MatProf' => $this->teacher->MatProf,
+        ])->groupes()->attach($this->otherGroup->IdGroupe);
+
+        $this->get($this->url('/Programs&Courses'))
+            ->assertOk()
+            ->assertSee('Cours visible')
+            ->assertDontSee('Cours de l’autre groupe');
     }
 
     public function test_homework_page_only_lists_evaluations_of_the_student_group(): void
@@ -206,7 +223,7 @@ class StudentSpaceTest extends TestCase
         $this->get($this->url('/Results'))
             ->assertOk()
             ->assertSee('Devoir du groupe')
-            ->assertSee('15,0 / 20');
+            ->assertSee('15,0');
     }
 
     public function test_moved_student_keeps_past_grades_but_loses_the_courses_of_the_old_group(): void
@@ -217,7 +234,7 @@ class StudentSpaceTest extends TestCase
         $this->moveStudentToOtherGroup();
 
         $this->get($this->url('/Corrections'))->assertOk()->assertSee('Ancienne correction');
-        $this->get($this->url('/Results'))->assertOk()->assertSee('Devoir du groupe')->assertSee('15,0 / 20');
+        $this->get($this->url('/Results'))->assertOk()->assertSee('Devoir du groupe')->assertSee('15,0');
         $this->get($this->url('/Programs&Courses'))->assertOk()->assertDontSee('Cours visible');
         $this->get($this->url('/Homework&Corrections'))
             ->assertOk()
@@ -313,7 +330,6 @@ class StudentSpaceTest extends TestCase
         return Evaluation::create([
             'TitreEval' => $title,
             'TypeEval' => 'devoir',
-            'NoteMaxEval' => 20,
             'IdCours' => $course->IdCours,
             'MatProf' => $this->teacher->MatProf,
             'IdGroupe' => $group->IdGroupe,

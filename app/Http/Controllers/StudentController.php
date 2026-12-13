@@ -7,11 +7,9 @@ use App\Http\Requests\FormRenduRequest;
 use App\Models\Cours;
 use App\Models\Etudiant;
 use App\Models\Evaluation;
-use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -160,7 +158,7 @@ class StudentController extends Controller
             ->get();
 
         $average = $this->averageOf($corrected);
-        $best = $corrected->sortByDesc(fn (Rendu $rendu) => $this->scoreOutOfTwenty($rendu))->first();
+        $best = $corrected->sortByDesc(fn (Rendu $rendu) => (float) $rendu->correction->Note)->first();
 
         $averageByModule = $corrected
             ->groupBy(fn (Rendu $rendu) => $rendu->evaluation->cours?->module?->NomMod ?? 'Autre')
@@ -170,7 +168,7 @@ class StudentController extends Controller
         [$rank, $classSize] = $this->rankOf($etudiant);
 
         $trend = $corrected->sortBy('created_at')->values();
-        $firstScore = $trend->isNotEmpty() ? $this->scoreOutOfTwenty($trend->first()) : null;
+        $firstScore = $trend->isNotEmpty() ? (float) $trend->first()->correction->Note : null;
 
         return view('Espace Apprenant.Résultats.index', [
             'corrected' => $corrected,
@@ -231,26 +229,13 @@ class StudentController extends Controller
     }
 
     /**
-     * Cours des professeurs qui gèrent les groupes actuels de l'étudiant,
-     * plus ceux publiés par leurs prédécesseurs avant leur remplacement.
+     * Cours envoyés à au moins un des groupes actuels de l'étudiant.
      *
      * @return Builder<Cours>
      */
     private function coursesOf(Etudiant $etudiant): Builder
     {
-        $professorIds = Professeur::query()
-            ->whereHas('groupes', fn (Builder $query) => $query->whereIn('groupes.IdGroupe', $this->currentGroupIds($etudiant)))
-            ->pluck('MatProf');
-
-        $groupIds = $this->currentGroupIds($etudiant);
-
-        return Cours::query()->where(fn (Builder $query) => $query
-            ->whereIn('MatProf', $professorIds)
-            ->orWhereExists(fn (QueryBuilder $history) => $history
-                ->from('groupe_professeur_historique')
-                ->whereIn('groupe_professeur_historique.IdGroupe', $groupIds)
-                ->whereColumn('groupe_professeur_historique.MatProf', 'cours.MatProf')
-                ->whereColumn('cours.created_at', '<=', 'groupe_professeur_historique.DateFin')));
+        return Cours::query()->whereHas('groupes', fn (Builder $query) => $query->whereIn('groupes.IdGroupe', $this->currentGroupIds($etudiant)));
     }
 
     /**
@@ -268,15 +253,8 @@ class StudentController extends Controller
         return $this->evaluationsOf($etudiant)->whereKey($rendu->CodeEval)->exists();
     }
 
-    private function scoreOutOfTwenty(Rendu $rendu): float
-    {
-        $max = (float) $rendu->evaluation->NoteMaxEval;
-
-        return $max > 0 ? (float) $rendu->correction->Note / $max * 20 : 0.0;
-    }
-
     /**
-     * Moyenne sur 20 des rendus corrigés.
+     * Moyenne des notes des rendus corrigés.
      *
      * @param  iterable<Rendu>  $submissions
      */
@@ -284,7 +262,7 @@ class StudentController extends Controller
     {
         $scores = collect($submissions)
             ->filter(fn (Rendu $rendu) => $rendu->correction !== null)
-            ->map(fn (Rendu $rendu) => $this->scoreOutOfTwenty($rendu));
+            ->map(fn (Rendu $rendu) => (float) $rendu->correction->Note);
 
         return $scores->isEmpty() ? null : $scores->avg();
     }

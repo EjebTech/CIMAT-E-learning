@@ -220,6 +220,7 @@
                             </select>
                             @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        @include('Espace Administrateur.partials.course-groups', ['professeurs' => $professeurs, 'checked' => (array) old('Groupes', [])])
                         <div class="admin_form_group col_full">
                             <label for="course_desc">Description du contenu</label>
                             <textarea id="course_desc" name="DescCours" placeholder="Objectifs pédagogiques, consignes et plan du cours...">{{ old('DescCours') }}</textarea>
@@ -306,7 +307,8 @@
         </div>
     </div>
 
-    @if ($errors->hasAny(['TitreCours', 'DescCours', 'TypeCours', 'FichierCours', 'UrlCours', 'IdMod', 'MatProf']))
+    <script src="{{ asset('Elements/js/course-groups.js') }}"></script>
+    @if ($errors->hasAny(['TitreCours', 'DescCours', 'TypeCours', 'FichierCours', 'UrlCours', 'IdMod', 'MatProf', 'Groupes', 'Groupes.*']))
         <script>
             document.getElementById('quickCourseModal')?.removeAttribute('hidden');
         </script>

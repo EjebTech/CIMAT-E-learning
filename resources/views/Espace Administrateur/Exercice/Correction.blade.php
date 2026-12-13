@@ -57,7 +57,7 @@
                         <a class="submission_file" href="{{ Storage::disk('public')->url($rendu->FichierRendu) }}" target="_blank" rel="noopener"><i class="fa-regular fa-file" aria-hidden="true"></i> Voir le travail</a>
                     </div>
                     @if ($correction)
-                        <span class="submission_status status-corrected">Noté · {{ (float) $correction->Note }}/{{ (float) $evaluation->NoteMaxEval }}</span>
+                        <span class="submission_status status-corrected">Noté · {{ (float) $correction->Note }}</span>
                     @else
                         <span class="submission_status status-pending">À noter</span>
                     @endif

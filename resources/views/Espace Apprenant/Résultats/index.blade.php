@@ -39,7 +39,7 @@
                 <div class="icon"><i class="fa-solid fa-star"></i></div>
                 <div class="info_stat">
                     <p>Moyenne générale</p>
-                    <p class="stat_num">{{ $average !== null ? number_format($average, 1, ',', '').' / 20' : '—' }}</p>
+                    <p class="stat_num">{{ $average !== null ? number_format($average, 1, ',', '') : '—' }}</p>
                     <p class="stat_period neutral">Travaux corrigés</p>
                 </div>
             </article>
@@ -47,7 +47,7 @@
                 <div class="icon"><i class="fa-solid fa-award"></i></div>
                 <div class="info_stat">
                     <p>Meilleure note</p>
-                    <p class="stat_num">{{ $best ? number_format((float) $best->correction->Note, 1, ',', '').' / '.rtrim(rtrim(number_format((float) $best->evaluation->NoteMaxEval, 2, ',', ''), '0'), ',') : '—' }}</p>
+                    <p class="stat_num">{{ $best ? number_format((float) $best->correction->Note, 1, ',', '') : '—' }}</p>
                     <p class="stat_period neutral">{{ $best?->evaluation->TitreEval }}</p>
                 </div>
             </article>
@@ -81,18 +81,15 @@
                 <div class="grade_list">
                     @forelse ($corrected as $rendu)
                         @php
-                            $max = (float) $rendu->evaluation->NoteMaxEval;
-                            $ratio = $max > 0 ? (float) $rendu->correction->Note / $max : 0;
-                            $level = $ratio >= 0.8 ? 'excellent' : ($ratio >= 0.6 ? 'good' : 'average');
                             $isExercise = mb_strtolower($rendu->evaluation->TypeEval) === 'exercice';
                         @endphp
                         <div class="grade_item">
-                            <div class="grade_status {{ $level }}"><i class="fa-solid {{ $level === 'average' ? 'fa-minus' : 'fa-check' }}"></i></div>
+                            <div class="grade_status good"><i class="fa-solid fa-check"></i></div>
                             <div class="grade_info">
                                 <div><h3>{{ $rendu->evaluation->TitreEval }}</h3><span class="grade_type {{ $isExercise ? 'exercice' : 'devoir' }}">{{ $isExercise ? 'Exercice' : 'Devoir' }}</span></div>
                                 <p>{{ $rendu->evaluation->cours?->module?->NomMod }} • Remis le {{ $rendu->created_at?->format('d/m/Y') }}</p>
                             </div>
-                            <div class="grade_score {{ $level }}"><strong>{{ number_format((float) $rendu->correction->Note, 1, ',', '') }}</strong><span>/{{ rtrim(rtrim(number_format($max, 2, ',', ''), '0'), ',') }}</span></div>
+                            <div class="grade_score"><strong>{{ number_format((float) $rendu->correction->Note, 1, ',', '') }}</strong></div>
                         </div>
                     @empty
                         <p style="padding: 16px; color: var(--color-text-muted);">Aucun travail corrigé pour le moment.</p>
@@ -103,13 +100,12 @@
             <div class="results_side">
                 <article class="results_panel subject_panel">
                     <div class="results_panel_header">
-                        <div><h2>Moyennes par matière</h2><p>Sur 20</p></div>
+                        <div><h2>Moyennes par matière</h2><p>Moyenne des notes</p></div>
                     </div>
                     <div class="subject_grades">
                         @forelse ($averageByModule as $moduleName => $moduleAverage)
                             <div class="subject_grade">
                                 <div><span>{{ $moduleName }}</span><strong>{{ number_format($moduleAverage, 1, ',', '') }}</strong></div>
-                                <div class="subject_bar"><span style="width: {{ round($moduleAverage / 20 * 100, 1) }}%"></span></div>
                             </div>
                         @empty
                             <p style="color: var(--color-text-muted);">Aucune moyenne disponible.</p>
@@ -124,7 +120,6 @@
                     <div class="progress_overview">
                         <div class="progress_score">
                             <strong>{{ $average !== null ? number_format($average, 1, ',', '') : '—' }}</strong>
-                            <span>/20</span>
                         </div>
                         @if ($average !== null && $firstScore !== null)
                             @php($gain = $average - $firstScore)

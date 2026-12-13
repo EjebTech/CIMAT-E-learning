@@ -53,7 +53,6 @@ class AdminGroupTeachersTest extends TestCase
         $evaluation = Evaluation::create([
             'TitreEval' => 'Devoir de l’ancien',
             'TypeEval' => 'devoir',
-            'NoteMaxEval' => 20,
             'IdCours' => $course->IdCours,
             'MatProf' => $this->teacher->MatProf,
             'IdGroupe' => $this->group->IdGroupe,
@@ -158,12 +157,15 @@ class AdminGroupTeachersTest extends TestCase
 
     private function createCourse(string $title, Professeur $teacher): Cours
     {
-        return Cours::create([
+        $course = Cours::create([
             'TitreCours' => $title,
             'TypeCours' => 'pdf',
             'IdMod' => $teacher->IdMod,
             'MatProf' => $teacher->MatProf,
         ]);
+        $course->groupes()->attach($teacher->groupes()->pluck('groupes.IdGroupe')->all());
+
+        return $course;
     }
 
     private function createStudent(): Etudiant

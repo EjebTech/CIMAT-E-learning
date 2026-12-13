@@ -29,12 +29,11 @@ class ContenuEnseignementSeeder extends EnseignementSeeder
                 $courses[] = $this->createCourse($professeur, $professeur->specialite, $courseData);
             }
 
-            foreach ($content['evaluations'] as $index => [$titre, $type, $note, $consignes]) {
+            foreach ($content['evaluations'] as $index => [$titre, $type, $consignes]) {
                 Evaluation::firstOrCreate(
                     ['TitreEval' => $titre, 'MatProf' => $professeur->MatProf],
                     [
                         'TypeEval' => $type,
-                        'NoteMaxEval' => $note,
                         'Instructions' => $consignes,
                         'IdCours' => $courses[$index % count($courses)]->IdCours,
                         'IdGroupe' => $groupIds->isEmpty() ? null : $groupIds[$index % $groupIds->count()],
@@ -45,7 +44,7 @@ class ContenuEnseignementSeeder extends EnseignementSeeder
     }
 
     /**
-     * @return array<string, array{cours: array<int, array<string, mixed>>, evaluations: array<int, array{string, string, int, string}>}>
+     * @return array<string, array{cours: array<int, array<string, mixed>>, evaluations: array<int, array{string, string, string}>}>
      */
     private function contents(): array
     {
@@ -58,10 +57,10 @@ class ContenuEnseignementSeeder extends EnseignementSeeder
                     ['titre' => 'Anglais : phrases clés du service client', 'type' => 'pdf', 'description' => 'Expressions utiles pour renseigner et rassurer un passager.'],
                 ],
                 'evaluations' => [
-                    ['Exercice : conjugaison au prétérit', 'exercice', 20, 'Conjuguez les verbes entre parenthèses.'],
-                    ['Devoir : rédiger un e-mail de réclamation', 'devoir', 20, 'Répondez à un passager mécontent en 120 mots.'],
-                    ['Exercice : compréhension orale', 'exercice', 10, 'Répondez aux questions sur l’enregistrement.'],
-                    ['Devoir : jeu de rôle au comptoir', 'devoir', 20, 'Rédigez le dialogue d’un enregistrement de bagages.'],
+                    ['Exercice : conjugaison au prétérit', 'exercice', 'Conjuguez les verbes entre parenthèses.'],
+                    ['Devoir : rédiger un e-mail de réclamation', 'devoir', 'Répondez à un passager mécontent en 120 mots.'],
+                    ['Exercice : compréhension orale', 'exercice', 'Répondez aux questions sur l’enregistrement.'],
+                    ['Devoir : jeu de rôle au comptoir', 'devoir', 'Rédigez le dialogue d’un enregistrement de bagages.'],
                 ],
             ],
             'Informatique' => [
@@ -72,10 +71,10 @@ class ContenuEnseignementSeeder extends EnseignementSeeder
                     ['titre' => 'Informatique : sécurité et bonnes pratiques', 'type' => 'pdf', 'description' => 'Mots de passe, sauvegardes et vigilance face au phishing.'],
                 ],
                 'evaluations' => [
-                    ['Exercice : mise en forme d’un rapport', 'exercice', 20, 'Appliquez les styles demandés au document fourni.'],
-                    ['Devoir : budget avec formules', 'devoir', 20, 'Construisez un budget mensuel avec formules.'],
-                    ['Exercice : diaporama de présentation', 'exercice', 20, 'Créez un diaporama de cinq diapositives.'],
-                    ['Devoir : charte informatique', 'devoir', 20, 'Rédigez dix règles de bonne conduite numérique.'],
+                    ['Exercice : mise en forme d’un rapport', 'exercice', 'Appliquez les styles demandés au document fourni.'],
+                    ['Devoir : budget avec formules', 'devoir', 'Construisez un budget mensuel avec formules.'],
+                    ['Exercice : diaporama de présentation', 'exercice', 'Créez un diaporama de cinq diapositives.'],
+                    ['Devoir : charte informatique', 'devoir', 'Rédigez dix règles de bonne conduite numérique.'],
                 ],
             ],
             'Billetterie' => [
@@ -86,10 +85,10 @@ class ContenuEnseignementSeeder extends EnseignementSeeder
                     ['titre' => 'Billetterie : codes villes et compagnies', 'type' => 'pdf', 'description' => 'Codes IATA des villes, aéroports et compagnies.'],
                 ],
                 'evaluations' => [
-                    ['Exercice : lecture d’un billet', 'exercice', 10, 'Relevez les informations demandées sur le billet.'],
-                    ['Devoir : dossier de remboursement', 'devoir', 20, 'Traitez le remboursement d’un billet non utilisé.'],
-                    ['Exercice : codes villes', 'exercice', 20, 'Associez chaque code à sa ville.'],
-                    ['Devoir : itinéraire multi-villes', 'devoir', 20, 'Proposez un itinéraire et décrivez les étapes d’émission.'],
+                    ['Exercice : lecture d’un billet', 'exercice', 'Relevez les informations demandées sur le billet.'],
+                    ['Devoir : dossier de remboursement', 'devoir', 'Traitez le remboursement d’un billet non utilisé.'],
+                    ['Exercice : codes villes', 'exercice', 'Associez chaque code à sa ville.'],
+                    ['Devoir : itinéraire multi-villes', 'devoir', 'Proposez un itinéraire et décrivez les étapes d’émission.'],
                 ],
             ],
             'PNC' => [
@@ -100,10 +99,10 @@ class ContenuEnseignementSeeder extends EnseignementSeeder
                     ['titre' => 'PNC : service des repas et boissons', 'type' => 'pdf', 'description' => 'Organisation du service et gestion du chariot.'],
                 ],
                 'evaluations' => [
-                    ['Exercice : accueil d’un passager', 'exercice', 20, 'Simulez l’accueil d’un passager à l’embarquement.'],
-                    ['Devoir : fiche de démonstration de sécurité', 'devoir', 20, 'Rédigez les étapes de la démonstration.'],
-                    ['Exercice : posture professionnelle', 'exercice', 10, 'Identifiez les bonnes et mauvaises pratiques.'],
-                    ['Devoir : organisation d’un service repas', 'devoir', 20, 'Planifiez le service pour une cabine de 120 passagers.'],
+                    ['Exercice : accueil d’un passager', 'exercice', 'Simulez l’accueil d’un passager à l’embarquement.'],
+                    ['Devoir : fiche de démonstration de sécurité', 'devoir', 'Rédigez les étapes de la démonstration.'],
+                    ['Exercice : posture professionnelle', 'exercice', 'Identifiez les bonnes et mauvaises pratiques.'],
+                    ['Devoir : organisation d’un service repas', 'devoir', 'Planifiez le service pour une cabine de 120 passagers.'],
                 ],
             ],
             'Tarification' => [
@@ -114,10 +113,10 @@ class ContenuEnseignementSeeder extends EnseignementSeeder
                     ['titre' => 'Tarification : taxes et conversions de devises', 'type' => 'pdf', 'description' => 'Taxes aéroportuaires et taux de change.'],
                 ],
                 'evaluations' => [
-                    ['Exercice : vocabulaire tarifaire', 'exercice', 10, 'Associez chaque terme à sa définition.'],
-                    ['Devoir : tarif aller-retour', 'devoir', 20, 'Calculez le tarif d’un aller-retour avec taxes.'],
-                    ['Exercice : conversion de devises', 'exercice', 20, 'Convertissez les tarifs proposés.'],
-                    ['Devoir : tarif multi-segments', 'devoir', 20, 'Construisez le tarif d’un voyage à trois segments.'],
+                    ['Exercice : vocabulaire tarifaire', 'exercice', 'Associez chaque terme à sa définition.'],
+                    ['Devoir : tarif aller-retour', 'devoir', 'Calculez le tarif d’un aller-retour avec taxes.'],
+                    ['Exercice : conversion de devises', 'exercice', 'Convertissez les tarifs proposés.'],
+                    ['Devoir : tarif multi-segments', 'devoir', 'Construisez le tarif d’un voyage à trois segments.'],
                 ],
             ],
         ];
