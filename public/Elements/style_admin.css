@@ -1784,3 +1784,40 @@ a.page-item:hover {
     font-weight: 600;
     color: #111;
 }
+
+/* Formulaire de création d'un groupe */
+.form_step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--color-primary, #0f4c81);
+    color: #ffffff;
+    font-size: 0.85rem;
+}
+
+.form_step.is_complete {
+    background: #059669;
+}
+
+.group_student_list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.4rem;
+    font-size: 0.88rem;
+}
+
+.group_student_list label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.btn_admin_primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}

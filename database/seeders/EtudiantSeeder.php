@@ -14,13 +14,15 @@ class EtudiantSeeder extends Seeder
      */
     public function run(): void
     {
-        $groupIds = Groupe::query()->orderBy('IdGroupe')->pluck('IdGroupe');
+        $groups = Groupe::query()->orderBy('IdGroupe')->get();
 
-        if ($groupIds->isEmpty()) {
+        if ($groups->isEmpty()) {
             return;
         }
 
         foreach ($this->students() as $index => [$prenom, $nom, $email, $tel]) {
+            $group = $groups[$index % $groups->count()];
+
             $etudiant = Etudiant::firstOrCreate(
                 ['EmailEtud' => $email],
                 [
@@ -28,11 +30,13 @@ class EtudiantSeeder extends Seeder
                     'PrenomEtud' => $prenom,
                     'TelEtud' => $tel,
                     'MdpEtud' => Hash::make('password123'),
+                    'IdForm' => $group->IdForm,
+                    'SessionInscription' => now()->format('Y-m'),
                 ]
             );
 
             if ($etudiant->groupes()->doesntExist()) {
-                $etudiant->groupes()->attach($groupIds[$index % $groupIds->count()], ['DateDebut' => now()->toDateString()]);
+                $etudiant->groupes()->attach($group->IdGroupe, ['DateDebut' => now()->toDateString()]);
             }
         }
     }

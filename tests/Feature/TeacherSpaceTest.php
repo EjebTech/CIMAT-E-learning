@@ -303,7 +303,7 @@ class TeacherSpaceTest extends TestCase
             ->assertDontSee('Devoir test');
     }
 
-    public function test_admin_registers_a_teacher_with_a_specialty_and_groups_and_a_student_with_a_group(): void
+    public function test_admin_registers_a_teacher_with_a_specialty_and_groups_and_a_student_without_a_group(): void
     {
         [, , $group, $module] = $this->createContext();
 
@@ -322,22 +322,23 @@ class TeacherSpaceTest extends TestCase
 
         $this->post(route('Administrateur.creer-professeur'), [
             'NomProf' => 'X', 'PrenomProf' => 'Y', 'EmailProf' => 'y@example.com', 'MdpProf' => 'secret1',
-        ])->assertSessionHasErrors(['IdMod', 'Groupes']);
+        ])->assertSessionHasErrors('IdMod');
 
         $this->post(route('Administrateur.creer-etudiant'), [
             'NomEtud' => 'Sy',
             'PrenomEtud' => 'Moussa',
             'EmailEtud' => 'moussa@example.com',
             'MdpEtud' => 'secret1',
-            'IdGroupe' => $group->IdGroupe,
+            'IdForm' => $group->IdForm,
+            'SessionMois' => '01',
+            'SessionAnnee' => '2026',
         ])->assertRedirect(route('Administrateur.liste-etudiants'));
 
-        $student = Etudiant::where('EmailEtud', 'moussa@example.com')->firstOrFail();
-        $this->assertDatabaseHas('etudiant_groupe', ['MatEtud' => $student->MatEtud, 'IdGroupe' => $group->IdGroupe]);
+        $this->assertDatabaseHas('etudiants', ['EmailEtud' => 'moussa@example.com']);
 
         $this->post(route('Administrateur.creer-etudiant'), [
             'NomEtud' => 'X', 'PrenomEtud' => 'Y', 'EmailEtud' => 'x@example.com', 'MdpEtud' => 'secret1',
-        ])->assertSessionHasErrors('IdGroupe');
+        ])->assertSessionHasErrors(['IdForm', 'SessionInscription']);
     }
 
     /**

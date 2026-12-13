@@ -35,7 +35,7 @@ class FormProfesseurRequest extends FormRequest
             ],
             'TelProf' => ['nullable', 'string'],
             'IdMod' => ['required', 'integer', 'exists:modules,IdMod'],
-            'Groupes' => ['required', 'array', 'min:1'],
+            'Groupes' => ['nullable', 'array'],
             'Groupes.*' => ['integer', 'exists:groupes,IdGroupe'],
             'MdpProf' => [$teacher ? 'nullable' : 'required', 'string'],
         ];
@@ -57,8 +57,7 @@ class FormProfesseurRequest extends FormRequest
             'EmailProf.unique' => 'Cette adresse e-mail est déjà utilisée.',
             'IdMod.required' => 'La spécialité du professeur est obligatoire.',
             'IdMod.exists' => 'La spécialité sélectionnée n’existe pas.',
-            'Groupes.required' => 'Veuillez sélectionner au moins un groupe géré par le professeur.',
-            'Groupes.min' => 'Veuillez sélectionner au moins un groupe géré par le professeur.',
+            'Groupes.array' => 'La sélection des groupes est invalide.',
             'Groupes.*.exists' => 'Un des groupes sélectionnés n’existe pas.',
             'TelProf.string' => 'Le téléphone doit être une chaîne de caractères.',
             'MdpProf.required' => 'Le mot de passe est obligatoire à la création.',

@@ -36,7 +36,8 @@ class Professeur extends Model
 
     public function groupes(): BelongsToMany
     {
-        return $this->belongsToMany(Groupe::class, 'groupe_professeur', 'MatProf', 'IdGroupe');
+        return $this->belongsToMany(Groupe::class, 'groupe_professeur', 'MatProf', 'IdGroupe')
+            ->withPivot('IdMod');
     }
 
     public function cours(): HasMany

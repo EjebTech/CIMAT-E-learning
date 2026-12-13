@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Etudiant;
 use App\Models\Formation;
 use App\Models\Groupe;
 use App\Models\Module;
@@ -65,6 +66,24 @@ class AdminFormationCrudTest extends TestCase
         $formation = Formation::create(['NomForm' => 'Formation avec groupe']);
         Groupe::create([
             'NomGroupe' => 'Promotion 2026',
+            'IdForm' => $formation->IdForm,
+        ]);
+
+        $response = $this->delete(route('Administrateur.supprimer-formation', $formation));
+
+        $response->assertRedirect(route('Administrateur.formations'))
+            ->assertSessionHas('error');
+        $this->assertModelExists($formation);
+    }
+
+    public function test_formation_cannot_be_deleted_while_students_depend_on_it(): void
+    {
+        $formation = Formation::create(['NomForm' => 'Formation avec étudiant']);
+        Etudiant::create([
+            'NomEtud' => 'Koné',
+            'PrenomEtud' => 'Aïcha',
+            'EmailEtud' => 'aicha@example.test',
+            'MdpEtud' => 'not-used-in-this-test',
             'IdForm' => $formation->IdForm,
         ]);
 

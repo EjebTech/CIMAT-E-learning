@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\FormAdministrateurRequest;
 use App\Http\Requests\FormCoursRequest;
+use App\Http\Requests\FormCreationGroupeRequest;
 use App\Http\Requests\FormEtudiantRequest;
 use App\Http\Requests\FormEvaluationRequest;
 use App\Http\Requests\FormFormationRequest;
@@ -21,6 +22,7 @@ use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -304,9 +306,12 @@ class AdminController extends Controller
 
     public function destroyFormation(Formation $formation): RedirectResponse
     {
-        if (Groupe::query()->where('IdForm', $formation->IdForm)->exists()) {
+        if (
+            Groupe::query()->where('IdForm', $formation->IdForm)->exists()
+            || $formation->etudiants()->exists()
+        ) {
             return to_route('Administrateur.formations')
-                ->with('error', 'Impossible de supprimer cette formation : des groupes y sont associés.');
+                ->with('error', 'Impossible de supprimer cette formation : des groupes ou des étudiants y sont associés.');
         }
 
         $name = $formation->NomForm;
@@ -348,19 +353,66 @@ class AdminController extends Controller
     // Groupes
     public function Groups()
     {
-        $group_list = Groupe::query()->orderByDesc('IdGroupe')->paginate(6);
+        $group_list = Groupe::query()->with('formation')->orderByDesc('IdGroupe')->paginate(6);
         $total_group = Groupe::count();
         $formations = Formation::all();
 
         return view('Espace Administrateur.Groupe.liste_groupes', compact('group_list', 'total_group', 'formations'));
     }
 
-    public function InsertGroups(FormGroupeRequest $request): RedirectResponse
+    public function createGroup(): View
+    {
+        $formations = Formation::query()->with('modules')->orderBy('NomForm')->get()
+            ->map(fn (Formation $formation): array => [
+                'IdForm' => $formation->IdForm,
+                'NomForm' => $formation->NomForm,
+                'modules' => $formation->modules->sortBy('NomMod')->pluck('IdMod')->values(),
+            ]);
+        $etudiants = Etudiant::query()->orderBy('NomEtud')->orderBy('PrenomEtud')
+            ->get(['MatEtud', 'NomEtud', 'PrenomEtud', 'IdForm', 'SessionInscription']);
+        $professeurs = Professeur::query()->orderBy('NomProf')->orderBy('PrenomProf')->get()
+            ->map(fn (Professeur $professeur): array => [
+                'MatProf' => $professeur->MatProf,
+                'nom' => $professeur->nom_complet,
+                'IdMod' => $professeur->IdMod,
+            ]);
+        $modules = Module::query()->pluck('NomMod', 'IdMod');
+        $months = collect(range(1, 12))->mapWithKeys(fn (int $month): array => [
+            sprintf('%02d', $month) => ucfirst(Carbon::create(2000, $month, 1)->locale('fr')->monthName),
+        ]);
+        $years = range(now()->year - 2, now()->year + 2);
+
+        return view(
+            'Espace Administrateur.Groupe.creer_groupe',
+            compact('formations', 'etudiants', 'professeurs', 'modules', 'months', 'years')
+        );
+    }
+
+    public function storeGroup(FormCreationGroupeRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $group = Groupe::create($data);
+        $studentIds = $data['Etudiants'];
+        $teacherIds = $data['Professeurs'] ?? [];
+        unset($data['Etudiants'], $data['Professeurs']);
 
-        return to_route('Administrateur.groupes')->with('success', "Le groupe {$group->NomGroupe} a été créé avec succès.");
+        $group = DB::transaction(function () use ($data, $studentIds, $teacherIds): Groupe {
+            $group = Groupe::create($data);
+            $group->etudiants()->attach($studentIds, ['DateDebut' => now()->toDateString()]);
+
+            foreach ($teacherIds as $moduleId => $teacherId) {
+                $group->professeurs()->attach($teacherId, ['IdMod' => $moduleId]);
+            }
+
+            return $group;
+        });
+
+        $studentCount = count($studentIds);
+        $teacherCount = count($teacherIds);
+
+        return to_route('Administrateur.groupes')->with(
+            'success',
+            "Le groupe {$group->NomGroupe} a été créé : {$studentCount} étudiants et {$teacherCount} professeurs affectés."
+        );
     }
 
     public function UpdateGroups(FormGroupeRequest $request, Groupe $group): RedirectResponse
@@ -453,7 +505,7 @@ class AdminController extends Controller
     {
         $data = $request->validated();
         $data['MdpProf'] = Hash::make($data['MdpProf']);
-        $groupIds = $data['Groupes'];
+        $groupIds = $data['Groupes'] ?? [];
         unset($data['Groupes']);
         $professeur = Professeur::create($data);
         $professeur->groupes()->sync($groupIds);
@@ -474,7 +526,7 @@ class AdminController extends Controller
             $data['MdpProf'] = Hash::make($data['MdpProf']);
         }
 
-        $groupIds = $data['Groupes'];
+        $groupIds = $data['Groupes'] ?? [];
         unset($data['Groupes']);
         $teacher->update($data);
         $teacher->groupes()->sync($groupIds);
@@ -528,13 +580,13 @@ class AdminController extends Controller
     // Liste des étudiants
     public function index(): View
     {
-        $etudiants = Etudiant::query()->with('groupes')->orderByDesc('MatEtud')->paginate(6);
+        $etudiants = Etudiant::query()->with(['formation', 'groupes'])->orderByDesc('MatEtud')->paginate(6);
         $total_etudiants = Etudiant::count();
-        $groupes = Groupe::query()->orderBy('NomGroupe')->get();
+        $formations = Formation::query()->orderBy('NomForm')->get();
 
         return view(
             'Espace Administrateur.Utilisateurs.Participant.liste_participant',
-            compact('etudiants', 'total_etudiants', 'groupes')
+            compact('etudiants', 'total_etudiants', 'formations')
         );
     }
 
@@ -542,10 +594,7 @@ class AdminController extends Controller
     {
         $data = $request->validated();
         $data['MdpEtud'] = Hash::make($data['MdpEtud']);
-        $idGroupe = (int) $data['IdGroupe'];
-        unset($data['IdGroupe']);
         $etudiant = Etudiant::create($data);
-        $etudiant->groupes()->attach($idGroupe, ['DateDebut' => now()->toDateString()]);
 
         return to_route('Administrateur.liste-etudiants')->with(
             'success',
@@ -563,13 +612,7 @@ class AdminController extends Controller
             $data['MdpEtud'] = Hash::make($data['MdpEtud']);
         }
 
-        $idGroupe = (int) $data['IdGroupe'];
-        unset($data['IdGroupe']);
         $student->update($data);
-
-        if (! $student->groupes()->where('groupes.IdGroupe', $idGroupe)->exists()) {
-            $student->groupes()->sync([$idGroupe => ['DateDebut' => now()->toDateString()]]);
-        }
 
         return to_route('Administrateur.liste-etudiants')->with(
             'success',

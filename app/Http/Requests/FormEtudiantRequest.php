@@ -17,6 +17,16 @@ class FormEtudiantRequest extends FormRequest
     }
 
     /**
+     * Assemble le mois et l'année saisis au format « YYYY-MM ».
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'SessionInscription' => $this->input('SessionAnnee').'-'.$this->input('SessionMois'),
+        ]);
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -34,7 +44,8 @@ class FormEtudiantRequest extends FormRequest
                 Rule::unique('etudiants', 'EmailEtud')->ignore($student, 'MatEtud'),
             ],
             'TelEtud' => ['nullable', 'string'],
-            'IdGroupe' => ['required', 'integer', 'exists:groupes,IdGroupe'],
+            'IdForm' => ['required', 'integer', 'exists:formations,IdForm'],
+            'SessionInscription' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'MdpEtud' => [$student ? 'nullable' : 'required', 'string'],
         ];
     }
@@ -53,8 +64,11 @@ class FormEtudiantRequest extends FormRequest
             'EmailEtud.string' => 'L’adresse e-mail doit être une chaîne de caractères.',
             'EmailEtud.email' => 'L’adresse e-mail doit être valide.',
             'EmailEtud.unique' => 'Cette adresse e-mail est déjà utilisée.',
-            'IdGroupe.required' => 'Le groupe de l’étudiant est obligatoire.',
-            'IdGroupe.exists' => 'Le groupe sélectionné n’existe pas.',
+            'IdForm.required' => 'Veuillez sélectionner une formation.',
+            'IdForm.integer' => 'La formation sélectionnée est invalide.',
+            'IdForm.exists' => 'La formation sélectionnée n’existe pas.',
+            'SessionInscription.required' => 'La session d’inscription est obligatoire.',
+            'SessionInscription.regex' => 'La session d’inscription est invalide : choisissez un mois et une année.',
             'TelEtud.string' => 'Le téléphone doit être une chaîne de caractères.',
             'MdpEtud.required' => 'Le mot de passe est obligatoire à la création.',
             'MdpEtud.string' => 'Le mot de passe doit être une chaîne de caractères.',

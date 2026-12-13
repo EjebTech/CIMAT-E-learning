@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Etudiant;
 use App\Models\Formation;
 use App\Models\Groupe;
+use App\Models\Module;
+use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -12,25 +15,160 @@ class AdminGroupCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_can_create_update_and_delete_a_group(): void
+    public function test_admin_can_display_the_group_creation_page(): void
     {
-        $formation = Formation::create(['NomForm' => 'Formation PNC']);
-        $createResponse = $this->post(route('Administrateur.creer-groupe'), [
-            'NomGroupe' => 'Promotion 2026',
-            'DescGroupe' => 'Groupe du matin',
-            'IdForm' => $formation->IdForm,
+        [$formation, $safety] = $this->createFormation();
+        $this->createStudent('aicha@example.test', $formation);
+        $this->createTeacher('awa@example.test', $safety);
+
+        $response = $this->get(route('Administrateur.formulaire-creation-groupe'));
+
+        $response->assertOk()
+            ->assertSee('Professeur de chaque module')
+            ->assertSee('Formation PNC')
+            ->assertSee('Janvier')
+            ->assertDontSee('aicha@example.test')
+            ->assertDontSee('awa@example.test');
+    }
+
+    public function test_admin_can_create_a_group_with_its_students_and_teachers(): void
+    {
+        $this->travelTo('2026-02-10');
+        [$formation, $safety, $service] = $this->createFormation();
+        $first = $this->createStudent('one@example.test', $formation);
+        $second = $this->createStudent('two@example.test', $formation);
+        $safetyTeacher = $this->createTeacher('awa@example.test', $safety);
+        $serviceTeacher = $this->createTeacher('ali@example.test', $service);
+
+        $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+            'Etudiants' => [$first->MatEtud, $second->MatEtud],
+            'Professeurs' => [$safety->IdMod => $safetyTeacher->MatProf, $service->IdMod => $serviceTeacher->MatProf],
+        ]));
+
+        $response->assertRedirect(route('Administrateur.groupes'))
+            ->assertSessionHas('success', 'Le groupe PNC – Janvier 2026 a été créé : 2 étudiants et 2 professeurs affectés.');
+        $group = Groupe::sole();
+        $this->assertSame('2026-01', $group->SessionInscription);
+        $this->assertSame($formation->IdForm, $group->IdForm);
+        foreach ([$first, $second] as $student) {
+            $this->assertDatabaseHas('etudiant_groupe', [
+                'IdGroupe' => $group->IdGroupe,
+                'MatEtud' => $student->MatEtud,
+                'DateDebut' => '2026-02-10',
+            ]);
+        }
+        foreach ([[$safetyTeacher, $safety], [$serviceTeacher, $service]] as [$teacher, $module]) {
+            $this->assertDatabaseHas('groupe_professeur', [
+                'IdGroupe' => $group->IdGroupe,
+                'MatProf' => $teacher->MatProf,
+                'IdMod' => $module->IdMod,
+            ]);
+        }
+        $this->get(route('Administrateur.groupes'))
+            ->assertOk()
+            ->assertSee('Formation : Formation PNC · Janvier 2026');
+    }
+
+    public function test_group_is_not_created_when_a_module_has_no_teacher(): void
+    {
+        [$formation, $safety, $service] = $this->createFormation();
+        $student = $this->createStudent('one@example.test', $formation);
+        $teacher = $this->createTeacher('awa@example.test', $safety);
+
+        $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+            'Etudiants' => [$student->MatEtud],
+            'Professeurs' => [$safety->IdMod => $teacher->MatProf, $service->IdMod => ''],
+        ]));
+
+        $response->assertSessionHasErrors([
+            "Professeurs.{$service->IdMod}" => 'Veuillez choisir un professeur pour le module « Service à bord ».',
+        ]);
+        $this->assertDatabaseCount('groupes', 0);
+    }
+
+    public function test_group_is_not_created_with_a_module_outside_the_formation(): void
+    {
+        [$formation, $safety, $service] = $this->createFormation();
+        $foreignModule = Module::create(['NomMod' => 'Fret']);
+        $student = $this->createStudent('one@example.test', $formation);
+
+        $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+            'Etudiants' => [$student->MatEtud],
+            'Professeurs' => [
+                $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
+                $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
+                $foreignModule->IdMod => $this->createTeacher('eve@example.test', $foreignModule)->MatProf,
+            ],
+        ]));
+
+        $response->assertSessionHasErrors(['Professeurs' => 'Un des modules envoyés ne fait pas partie de la formation.']);
+        $this->assertDatabaseCount('groupes', 0);
+    }
+
+    public function test_group_is_not_created_with_a_student_from_another_formation_or_session(): void
+    {
+        [$formation, $safety, $service] = $this->createFormation();
+        $otherFormation = Formation::create(['NomForm' => 'Fret']);
+        $outsiders = [
+            $this->createStudent('other-formation@example.test', $otherFormation),
+            $this->createStudent('other-session@example.test', $formation, '2026-02'),
+        ];
+        $teachers = [
+            $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
+            $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
+        ];
+
+        foreach ($outsiders as $outsider) {
+            $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+                'Etudiants' => [$outsider->MatEtud],
+                'Professeurs' => $teachers,
+            ]));
+
+            $response->assertSessionHasErrors([
+                'Etudiants.0' => 'Un étudiant sélectionné n’est pas inscrit à cette formation pour cette session.',
+            ]);
+        }
+        $this->assertDatabaseCount('groupes', 0);
+        $this->assertDatabaseCount('etudiant_groupe', 0);
+    }
+
+    public function test_group_is_not_created_when_a_teacher_is_chosen_for_two_modules(): void
+    {
+        [$formation, $safety, $service] = $this->createFormation();
+        $student = $this->createStudent('one@example.test', $formation);
+        $teacher = $this->createTeacher('awa@example.test', $safety);
+
+        $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+            'Etudiants' => [$student->MatEtud],
+            'Professeurs' => [$safety->IdMod => $teacher->MatProf, $service->IdMod => $teacher->MatProf],
+        ]));
+
+        $response->assertSessionHasErrors([
+            "Professeurs.{$safety->IdMod}" => 'Un même professeur ne peut pas être choisi pour deux modules.',
+        ]);
+        $this->assertDatabaseCount('groupes', 0);
+    }
+
+    public function test_group_requires_an_existing_formation_and_at_least_one_student(): void
+    {
+        $response = $this->post(route('Administrateur.creer-groupe'), [
+            'NomGroupe' => 'Groupe invalide',
+            'IdForm' => 999,
+            'SessionMois' => '01',
+            'SessionAnnee' => '2026',
         ]);
 
-        $createResponse->assertRedirect(route('Administrateur.groupes'));
-        $group = Groupe::where('NomGroupe', 'Promotion 2026')->firstOrFail();
-        $this->assertDatabaseHas('groupes', [
-            'IdGroupe' => $group->IdGroupe,
-            'IdForm' => $formation->IdForm,
+        $response->assertSessionHasErrors([
+            'IdForm' => 'La formation sélectionnée n’existe pas.',
+            'Etudiants' => 'Veuillez sélectionner au moins un étudiant.',
         ]);
+        $this->assertDatabaseCount('groupes', 0);
+    }
 
-        $indexResponse = $this->get(route('Administrateur.groupes'));
-        $indexResponse->assertOk()
-            ->assertSee('Formation : Formation PNC');
+    public function test_admin_can_update_and_delete_an_empty_group(): void
+    {
+        [$formation] = $this->createFormation();
+        $group = Groupe::create(['NomGroupe' => 'Promotion 2026', 'IdForm' => $formation->IdForm]);
 
         $updateResponse = $this->put(route('Administrateur.modifier-groupe', $group), [
             'NomGroupe' => 'Promotion 2026 modifiée',
@@ -47,20 +185,9 @@ class AdminGroupCrudTest extends TestCase
         $this->assertModelMissing($group);
     }
 
-    public function test_group_requires_an_existing_formation(): void
-    {
-        $response = $this->post(route('Administrateur.creer-groupe'), [
-            'NomGroupe' => 'Groupe invalide',
-            'IdForm' => 999,
-        ]);
-
-        $response->assertSessionHasErrors(['IdForm' => 'La formation sélectionnée n’existe pas.']);
-        $this->assertDatabaseMissing('groupes', ['NomGroupe' => 'Groupe invalide']);
-    }
-
     public function test_group_cannot_be_deleted_while_students_are_assigned(): void
     {
-        $formation = Formation::create(['NomForm' => 'Formation PNC']);
+        [$formation] = $this->createFormation();
         $group = Groupe::create([
             'NomGroupe' => 'Groupe affecté',
             'IdForm' => $formation->IdForm,
@@ -77,5 +204,56 @@ class AdminGroupCrudTest extends TestCase
         $response->assertRedirect(route('Administrateur.groupes'))
             ->assertSessionHas('error');
         $this->assertModelExists($group);
+    }
+
+    /**
+     * @return array{Formation, Module, Module}
+     */
+    private function createFormation(): array
+    {
+        $formation = Formation::create(['NomForm' => 'Formation PNC']);
+        $safety = Module::create(['NomMod' => 'Sécurité cabine']);
+        $service = Module::create(['NomMod' => 'Service à bord']);
+        $formation->modules()->attach([$safety->IdMod, $service->IdMod]);
+
+        return [$formation, $safety, $service];
+    }
+
+    private function createStudent(string $email, Formation $formation, string $session = '2026-01'): Etudiant
+    {
+        return Etudiant::create([
+            'NomEtud' => 'Koné',
+            'PrenomEtud' => 'Aïcha',
+            'EmailEtud' => $email,
+            'MdpEtud' => 'not-used-in-this-test',
+            'IdForm' => $formation->IdForm,
+            'SessionInscription' => $session,
+        ]);
+    }
+
+    private function createTeacher(string $email, Module $module): Professeur
+    {
+        return Professeur::create([
+            'NomProf' => 'Diallo',
+            'PrenomProf' => 'Awa',
+            'EmailProf' => $email,
+            'MdpProf' => 'not-used-in-this-test',
+            'IdMod' => $module->IdMod,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function payload(Formation $formation, array $attributes): array
+    {
+        return [
+            'NomGroupe' => 'PNC – Janvier 2026',
+            'IdForm' => $formation->IdForm,
+            'SessionMois' => '01',
+            'SessionAnnee' => '2026',
+            ...$attributes,
+        ];
     }
 }

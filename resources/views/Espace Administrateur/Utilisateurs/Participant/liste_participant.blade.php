@@ -4,6 +4,12 @@
 @section('content')
     @php
         $editFailed = $errors->any() && old('editing_student_id');
+        $months = [
+            '01' => 'Janvier', '02' => 'Février', '03' => 'Mars', '04' => 'Avril',
+            '05' => 'Mai', '06' => 'Juin', '07' => 'Juillet', '08' => 'Août',
+            '09' => 'Septembre', '10' => 'Octobre', '11' => 'Novembre', '12' => 'Décembre',
+        ];
+        $years = range(now()->year - 2, now()->year + 2);
     @endphp
 
     <div class="admin_page_header">
@@ -45,6 +51,7 @@
                     <tr>
                         <th>Étudiant</th>
                         <th>Téléphone</th>
+                        <th>Formation / Session</th>
                         <th>Groupe</th>
                         <th>Date d'inscription</th>
                         <th style="text-align: right;">Actions</th>
@@ -52,6 +59,10 @@
                 </thead>
                 <tbody>
                     @forelse ($etudiants as $etudiant)
+                        @php
+                            [$sessionYear, $sessionMonth] = array_pad(explode('-', (string) $etudiant->SessionInscription), 2, '');
+                            $sessionLabel = isset($months[$sessionMonth]) ? "{$months[$sessionMonth]} {$sessionYear}" : '—';
+                        @endphp
                         <tr class="student_row">
                             <td>
                                 <div class="table_user_cell">
@@ -65,6 +76,7 @@
                                 </div>
                             </td>
                             <td>{{ $etudiant->TelEtud ?? '—' }}</td>
+                            <td>{{ $etudiant->formation?->NomForm ?? '—' }} · {{ $sessionLabel }}</td>
                             <td>{{ $etudiant->groupes->pluck('NomGroupe')->join(', ') ?: '—' }}</td>
                             <td>{{ $etudiant->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
@@ -78,7 +90,9 @@
                                         data-first-name="{{ $etudiant->PrenomEtud }}"
                                         data-email="{{ $etudiant->EmailEtud }}"
                                         data-phone="{{ $etudiant->TelEtud }}"
-                                        data-group="{{ $etudiant->groupes->first()?->IdGroupe }}"
+                                        data-formation="{{ $etudiant->IdForm }}"
+                                        data-session-month="{{ $sessionMonth }}"
+                                        data-session-year="{{ $sessionYear }}"
                                         title="Modifier">
                                         <i class="fa-regular fa-pen-to-square"></i>
                                     </button>
@@ -95,7 +109,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" style="padding:2rem;text-align:center;color:#64748b;">
+                            <td colspan="6" style="padding:2rem;text-align:center;color:#64748b;">
                                 Aucun étudiant n'a encore été enregistré.
                             </td>
                         </tr>
@@ -147,14 +161,33 @@
                             @error('TelEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
-                            <label for="student_group">Groupe</label>
-                            <select id="student_group" name="IdGroupe" required>
-                                <option value="">-- Choisir un groupe --</option>
-                                @foreach ($groupes as $groupe)
-                                    <option value="{{ $groupe->IdGroupe }}" @selected(old('IdGroupe') == $groupe->IdGroupe)>{{ $groupe->NomGroupe }}</option>
+                            <label for="student_formation">Formation</label>
+                            <select id="student_formation" name="IdForm" required>
+                                <option value="">-- Choisir une formation --</option>
+                                @foreach ($formations as $formation)
+                                    <option value="{{ $formation->IdForm }}" @selected(old('IdForm') == $formation->IdForm)>{{ $formation->NomForm }}</option>
                                 @endforeach
                             </select>
-                            @error('IdGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            @error('IdForm')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="student_session_month">Mois</label>
+                            <select id="student_session_month" name="SessionMois" required>
+                                <option value="">-- Choisir un mois --</option>
+                                @foreach ($months as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('SessionMois') == $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('SessionInscription')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="student_session_year">Année</label>
+                            <select id="student_session_year" name="SessionAnnee" required>
+                                <option value="">-- Choisir une année --</option>
+                                @foreach ($years as $year)
+                                    <option value="{{ $year }}" @selected(old('SessionAnnee') == $year)>{{ $year }}</option>
+                                @endforeach
+                            </select>
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="student_password">Mot de passe</label>
@@ -210,14 +243,33 @@
                             @error('TelEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
-                            <label for="edit_student_group">Groupe</label>
-                            <select id="edit_student_group" name="IdGroupe" required>
-                                <option value="">-- Choisir un groupe --</option>
-                                @foreach ($groupes as $groupe)
-                                    <option value="{{ $groupe->IdGroupe }}">{{ $groupe->NomGroupe }}</option>
+                            <label for="edit_student_formation">Formation</label>
+                            <select id="edit_student_formation" name="IdForm" required>
+                                <option value="">-- Choisir une formation --</option>
+                                @foreach ($formations as $formation)
+                                    <option value="{{ $formation->IdForm }}">{{ $formation->NomForm }}</option>
                                 @endforeach
                             </select>
-                            @error('IdGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            @error('IdForm')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_student_session_month">Mois</label>
+                            <select id="edit_student_session_month" name="SessionMois" required>
+                                <option value="">-- Choisir un mois --</option>
+                                @foreach ($months as $value => $label)
+                                    <option value="{{ $value }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('SessionInscription')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_student_session_year">Année</label>
+                            <select id="edit_student_session_year" name="SessionAnnee" required>
+                                <option value="">-- Choisir une année --</option>
+                                @foreach ($years as $year)
+                                    <option value="{{ $year }}">{{ $year }}</option>
+                                @endforeach
+                            </select>
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_student_password">Nouveau mot de passe (facultatif)</label>
@@ -244,7 +296,9 @@
                 form.querySelector('#edit_student_last_name').value = button.dataset.lastName ?? '';
                 form.querySelector('#edit_student_email').value = button.dataset.email ?? '';
                 form.querySelector('#edit_student_phone').value = button.dataset.phone ?? '';
-                form.querySelector('#edit_student_group').value = button.dataset.group ?? '';
+                form.querySelector('#edit_student_formation').value = button.dataset.formation ?? '';
+                form.querySelector('#edit_student_session_month').value = button.dataset.sessionMonth ?? '';
+                form.querySelector('#edit_student_session_year').value = button.dataset.sessionYear ?? '';
                 form.querySelector('#edit_student_password').value = '';
             });
         });
@@ -257,7 +311,9 @@
                 editStudentForm.querySelector('#edit_student_last_name').value = @json(old('NomEtud', ''));
                 editStudentForm.querySelector('#edit_student_email').value = @json(old('EmailEtud', ''));
                 editStudentForm.querySelector('#edit_student_phone').value = @json(old('TelEtud', ''));
-                editStudentForm.querySelector('#edit_student_group').value = @json(old('IdGroupe', ''));
+                editStudentForm.querySelector('#edit_student_formation').value = @json(old('IdForm', ''));
+                editStudentForm.querySelector('#edit_student_session_month').value = @json(old('SessionMois', ''));
+                editStudentForm.querySelector('#edit_student_session_year').value = @json(old('SessionAnnee', ''));
                 document.getElementById('editStudentModal')?.removeAttribute('hidden');
             @else
                 document.getElementById('createStudentModal')?.removeAttribute('hidden');

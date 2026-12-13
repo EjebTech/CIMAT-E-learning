@@ -6,6 +6,7 @@ use App\Models\Concerns\Trackable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Formation extends Model
 {
@@ -22,6 +23,11 @@ class Formation extends Model
     public function groupes()
     {
         return $this->hasMany(Groupe::class, 'IdForm', 'IdForm');
+    }
+
+    public function etudiants(): HasMany
+    {
+        return $this->hasMany(Etudiant::class, 'IdForm', 'IdForm');
     }
 
     public function modules(): BelongsToMany

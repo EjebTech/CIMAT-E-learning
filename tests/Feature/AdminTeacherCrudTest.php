@@ -39,6 +39,21 @@ class AdminTeacherCrudTest extends TestCase
             ->assertDontSee($professeur->MdpProf);
     }
 
+    public function test_admin_can_create_a_professor_before_any_group_exists(): void
+    {
+        $response = $this->post(route('Administrateur.creer-professeur'), [
+            'NomProf' => 'Diallo',
+            'PrenomProf' => 'Awa',
+            'EmailProf' => 'awa@example.test',
+            'IdMod' => $this->createModule()->IdMod,
+            'MdpProf' => 'clear-password',
+        ]);
+
+        $response->assertRedirect(route('Administrateur.liste-professeurs'));
+        $this->assertDatabaseHas('professeurs', ['EmailProf' => 'awa@example.test']);
+        $this->assertDatabaseCount('groupe_professeur', 0);
+    }
+
     public function test_professor_can_keep_the_same_email_and_password_when_updated(): void
     {
         $professeur = $this->createProfessor('awa@example.test', 'existing-password');

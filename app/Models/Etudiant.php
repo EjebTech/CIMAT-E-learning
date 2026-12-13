@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\Trackable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Etudiant extends Model
@@ -20,11 +21,18 @@ class Etudiant extends Model
         'EmailEtud',
         'TelEtud',
         'MdpEtud',
+        'IdForm',
+        'SessionInscription',
     ];
 
     protected $hidden = [
         'MdpEtud',
     ];
+
+    public function formation(): BelongsTo
+    {
+        return $this->belongsTo(Formation::class, 'IdForm', 'IdForm');
+    }
 
     public function groupes(): BelongsToMany
     {

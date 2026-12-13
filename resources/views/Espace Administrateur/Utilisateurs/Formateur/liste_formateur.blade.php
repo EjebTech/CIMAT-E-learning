@@ -165,7 +165,7 @@
                             @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
-                            <label>Groupe(s) à gérer</label>
+                            <label>Groupe(s) à gérer <small>(facultatif)</small></label>
                             <div class="create_groups" style="display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;">
                                 @foreach ($groupes as $groupe)
                                     <label style="display:flex;align-items:center;gap:.4rem;font-weight:normal;">
@@ -235,7 +235,7 @@
                             @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
-                            <label>Groupe(s) à gérer</label>
+                            <label>Groupe(s) à gérer <small>(facultatif)</small></label>
                             <div class="edit_groups" style="display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;">
                                 @foreach ($groupes as $groupe)
                                     <label style="display:flex;align-items:center;gap:.4rem;font-weight:normal;">

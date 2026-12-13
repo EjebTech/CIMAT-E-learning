@@ -66,7 +66,9 @@ Route::prefix('Admin')->name('Administrateur.')->group(function () {
 
     Route::get('/Groups', [AdminController::class, 'Groups'])->name('groupes');
 
-    Route::post('/Groups', [AdminController::class, 'InsertGroups'])->name('creer-groupe');
+    Route::get('/Groups/Create', [AdminController::class, 'createGroup'])->name('formulaire-creation-groupe');
+
+    Route::post('/Groups', [AdminController::class, 'storeGroup'])->name('creer-groupe');
 
     Route::delete('/Groups/{group}', [AdminController::class, 'DeleteGroups'])->name('supprimer-groupe');
 
