@@ -126,7 +126,7 @@
                         <div>
                             <span class="evaluation_type">{{ ucfirst($evaluation->TypeEval) }}</span>
                             <h3>{{ $evaluation->TitreEval }}</h3>
-                            <p>{{ $evaluation->cours?->TitreCours }}{{ $evaluation->groupe ? ' · '.$evaluation->groupe->NomGroupe : '' }}</p>
+                            <p>{{ $evaluation->module?->NomMod }}{{ $evaluation->groupe ? ' · '.$evaluation->groupe->NomGroupe : '' }}</p>
                         </div>
                         <span class="published_count">{{ $evaluation->rendus_count }} rendu(s)</span>
                         <div class="published_evaluation_actions">
@@ -138,7 +138,7 @@
                                 data-type="{{ $evaluation->TypeEval }}"
                                 data-title="{{ $evaluation->TitreEval }}"
                                 data-instructions="{{ $evaluation->Instructions }}"
-                                data-course="{{ $evaluation->IdCours }}"
+                                data-module="{{ $evaluation->IdMod }}"
                                 data-group="{{ $evaluation->IdGroupe }}"
                                 aria-label="Modifier"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Modifier</span></button>
                             <form action="{{ route('Professeur.evaluations.supprimer', ['evaluation' => $evaluation->CodeEval]) }}" method="POST" onsubmit="return confirm('Supprimer définitivement ?');">
@@ -172,21 +172,18 @@
                 @csrf
                 <input type="hidden" name="TypeEval" value="exercice">
                 <label>Titre de l’exercice<input type="text" name="TitreEval" required></label>
-                <label>Consignes<textarea name="Instructions" rows="4" required></textarea></label>
-                <label>Cours associé
-                    <select name="IdCours" required>
-                        <option value="">-- Choisir un de mes cours --</option>
-                        @foreach ($courses as $course)
-                            <option value="{{ $course->IdCours }}">{{ $course->TitreCours }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <label>Consignes<textarea name="Instructions" rows="4" required></textarea><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Précisez ici le cours concerné (ex. : cours n°3)</small></label>
                 <label>Groupe concerné
                     <select name="IdGroupe" required>
                         <option value="">-- Choisir un de mes groupes --</option>
                         @foreach ($groupes as $groupe)
                             <option value="{{ $groupe->IdGroupe }}" @selected($activeGroupId === $groupe->IdGroupe)>{{ $groupe->NomGroupe }}</option>
                         @endforeach
+                    </select>
+                </label>
+                <label>Module
+                    <select name="IdMod" required>
+                        <option value="">-- Choisir un module --</option>
                     </select>
                 </label>
                 <label>Document de référence<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
@@ -202,21 +199,18 @@
                 @csrf
                 <input type="hidden" name="TypeEval" value="devoir">
                 <label>Titre du devoir<input type="text" name="TitreEval" required></label>
-                <label>Consignes<textarea name="Instructions" rows="4" required></textarea></label>
-                <label>Cours associé
-                    <select name="IdCours" required>
-                        <option value="">-- Choisir un de mes cours --</option>
-                        @foreach ($courses as $course)
-                            <option value="{{ $course->IdCours }}">{{ $course->TitreCours }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <label>Consignes<textarea name="Instructions" rows="4" required></textarea><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Précisez ici le cours concerné (ex. : cours n°3)</small></label>
                 <label>Groupe concerné
                     <select name="IdGroupe" required>
                         <option value="">-- Choisir un de mes groupes --</option>
                         @foreach ($groupes as $groupe)
                             <option value="{{ $groupe->IdGroupe }}" @selected($activeGroupId === $groupe->IdGroupe)>{{ $groupe->NomGroupe }}</option>
                         @endforeach
+                    </select>
+                </label>
+                <label>Module
+                    <select name="IdMod" required>
+                        <option value="">-- Choisir un module --</option>
                     </select>
                 </label>
                 <label>Document de référence<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
@@ -233,14 +227,7 @@
                 @method('PUT')
                 <input type="hidden" name="TypeEval" id="edit_evaluation_type">
                 <label>Titre<input type="text" name="TitreEval" id="edit_evaluation_title" required></label>
-                <label>Consignes<textarea name="Instructions" id="edit_evaluation_instructions" rows="4" required></textarea></label>
-                <label>Cours associé
-                    <select name="IdCours" id="edit_evaluation_course" required>
-                        @foreach ($courses as $course)
-                            <option value="{{ $course->IdCours }}">{{ $course->TitreCours }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <label>Consignes<textarea name="Instructions" id="edit_evaluation_instructions" rows="4" required></textarea><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Précisez ici le cours concerné (ex. : cours n°3)</small></label>
                 <label>Groupe concerné
                     <select name="IdGroupe" id="edit_evaluation_group" required>
                         <option value="">-- Choisir un de mes groupes --</option>
@@ -249,11 +236,19 @@
                         @endforeach
                     </select>
                 </label>
+                <label>Module
+                    <select name="IdMod" required>
+                        <option value="">-- Choisir un module --</option>
+                    </select>
+                </label>
                 <label>Remplacer le document (facultatif)<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="editEvaluationModal">Annuler</button><button class="course_form_submit" type="submit">Enregistrer</button></footer>
             </form>
         </section>
     </div>
+
+    <script type="application/json" data-evaluation-choices>@json($evaluationChoices)</script>
+    <script src="{{ asset('Elements/js/evaluation-choices.js') }}"></script>
 
     <!-- Script JavaScript unifié : Modales + Filtres/Recherche Haut + Filtres/Recherche Bas -->
     <script>
@@ -311,8 +306,8 @@
                     form.querySelector('#edit_evaluation_type').value = button.dataset.type ?? '';
                     form.querySelector('#edit_evaluation_title').value = button.dataset.title ?? '';
                     form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
-                    form.querySelector('#edit_evaluation_course').value = button.dataset.course ?? '';
                     form.querySelector('#edit_evaluation_group').value = button.dataset.group ?? '';
+                    window.refreshEvaluationChoices(form, button.dataset.module);
                 });
             });
 

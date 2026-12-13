@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Cours;
 use App\Models\Evaluation;
 use App\Models\Formation;
 use App\Models\Groupe;
@@ -32,15 +31,15 @@ class AdminEvaluationCrudTest extends TestCase
     public function test_admin_can_create_an_evaluation_with_an_attachment(): void
     {
         Storage::fake('public');
-        [$course, $professeur] = $this->createCourseAndProfessor();
+        [$module, $professeur] = $this->createModuleAndProfessor();
 
         $response = $this->post(route('Administrateur.creer-evaluation'), [
             'TitreEval' => 'Évaluation de sécurité',
             'TypeEval' => 'Examen',
             'Instructions' => 'Répondre aux questions.',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
-            'IdGroupe' => $this->createGroup()->IdGroupe,
+            'IdGroupe' => $this->createGroup($module, $professeur)->IdGroupe,
             'FichierEval' => UploadedFile::fake()->create('sujet.pdf', 100, 'application/pdf'),
         ]);
 
@@ -49,7 +48,7 @@ class AdminEvaluationCrudTest extends TestCase
         $this->assertDatabaseHas('evaluations', [
             'CodeEval' => $evaluation->CodeEval,
             'TypeEval' => 'Examen',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
         ]);
         Storage::disk('public')->assertExists($evaluation->FichierEval);
@@ -59,21 +58,21 @@ class AdminEvaluationCrudTest extends TestCase
     {
         Storage::fake('public');
         Storage::disk('public')->put('evaluations/old.pdf', 'old file');
-        [$course, $professeur] = $this->createCourseAndProfessor();
+        [$module, $professeur] = $this->createModuleAndProfessor();
         $evaluation = Evaluation::create([
             'TitreEval' => 'Ancien titre',
             'TypeEval' => 'Devoir',
             'FichierEval' => 'evaluations/old.pdf',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
         ]);
 
         $response = $this->put(route('Administrateur.modifier-evaluation', $evaluation), [
             'TitreEval' => 'Nouveau titre',
             'TypeEval' => 'Examen',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
-            'IdGroupe' => $this->createGroup()->IdGroupe,
+            'IdGroupe' => $this->createGroup($module, $professeur)->IdGroupe,
             'FichierEval' => UploadedFile::fake()->create('nouveau-sujet.pdf', 100, 'application/pdf'),
         ]);
 
@@ -92,11 +91,11 @@ class AdminEvaluationCrudTest extends TestCase
 
     public function test_evaluation_cannot_be_deleted_while_it_has_rendus(): void
     {
-        [$course, $professeur] = $this->createCourseAndProfessor();
+        [$module, $professeur] = $this->createModuleAndProfessor();
         $evaluation = Evaluation::create([
             'TitreEval' => 'Évaluation avec rendu',
             'TypeEval' => 'Examen',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
         ]);
         Rendu::create([
@@ -112,10 +111,46 @@ class AdminEvaluationCrudTest extends TestCase
         $this->assertModelExists($evaluation);
     }
 
+    public function test_admin_cannot_assign_a_professor_who_does_not_teach_the_module_in_the_group(): void
+    {
+        [$module, $professeur] = $this->createModuleAndProfessor();
+        $group = $this->createGroup($module, $professeur);
+        $otherModule = Module::create(['NomMod' => 'Service']);
+
+        $response = $this->post(route('Administrateur.creer-evaluation'), [
+            'TitreEval' => 'Évaluation refusée',
+            'TypeEval' => 'Examen',
+            'IdGroupe' => $group->IdGroupe,
+            'IdMod' => $otherModule->IdMod,
+            'MatProf' => $professeur->MatProf,
+        ]);
+
+        $response->assertSessionHasErrors(['IdMod' => "Ce professeur n'est pas affecté à ce module dans ce groupe."]);
+        $this->assertDatabaseCount('evaluations', 0);
+    }
+
+    public function test_evaluation_form_offers_the_formation_modules_and_their_professor(): void
+    {
+        [$module, $professeur] = $this->createModuleAndProfessor();
+        $group = $this->createGroup($module, $professeur);
+        $group->formation->modules()->attach($module->IdMod);
+
+        $response = $this->get(route('Administrateur.liste-evaluations'));
+
+        $response->assertOk()
+            ->assertViewHas('evaluationChoices', [
+                $group->IdGroupe => [[
+                    'id' => $module->IdMod,
+                    'name' => 'Sécurité',
+                    'professors' => [['id' => $professeur->MatProf, 'name' => 'Awa Diallo']],
+                ]],
+            ]);
+    }
+
     /**
-     * @return array{0: Cours, 1: Professeur}
+     * @return array{0: Module, 1: Professeur}
      */
-    private function createCourseAndProfessor(): array
+    private function createModuleAndProfessor(): array
     {
         $module = Module::create(['NomMod' => 'Sécurité']);
         $professeur = Professeur::create([
@@ -124,21 +159,16 @@ class AdminEvaluationCrudTest extends TestCase
             'EmailProf' => 'awa@example.test',
             'MdpProf' => 'password',
         ]);
-        $course = Cours::create([
-            'TitreCours' => 'Cours de sécurité',
-            'DescCours' => null,
-            'TypeCours' => 'pdf',
-            'IdMod' => $module->IdMod,
-            'MatProf' => $professeur->MatProf,
-        ]);
 
-        return [$course, $professeur];
+        return [$module, $professeur];
     }
 
-    private function createGroup(): Groupe
+    private function createGroup(Module $module, Professeur $professeur): Groupe
     {
         $formation = Formation::create(['NomForm' => 'PNC']);
+        $group = Groupe::create(['NomGroupe' => 'Groupe '.Groupe::count(), 'IdForm' => $formation->IdForm]);
+        $group->professeurs()->attach($professeur->MatProf, ['IdMod' => $module->IdMod]);
 
-        return Groupe::create(['NomGroupe' => 'Groupe '.Groupe::count(), 'IdForm' => $formation->IdForm]);
+        return $group;
     }
 }

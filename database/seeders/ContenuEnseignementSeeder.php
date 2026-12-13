@@ -23,10 +23,9 @@ class ContenuEnseignementSeeder extends EnseignementSeeder
             }
 
             $groupIds = $professeur->groupes->pluck('IdGroupe')->values();
-            $courses = [];
 
             foreach ($content['cours'] as $courseData) {
-                $courses[] = $this->createCourse($professeur, $professeur->specialite, $courseData);
+                $this->createCourse($professeur, $professeur->specialite, $courseData);
             }
 
             foreach ($content['evaluations'] as $index => [$titre, $type, $consignes]) {
@@ -35,7 +34,7 @@ class ContenuEnseignementSeeder extends EnseignementSeeder
                     [
                         'TypeEval' => $type,
                         'Instructions' => $consignes,
-                        'IdCours' => $courses[$index % count($courses)]->IdCours,
+                        'IdMod' => $professeur->IdMod,
                         'IdGroupe' => $groupIds->isEmpty() ? null : $groupIds[$index % $groupIds->count()],
                     ]
                 );

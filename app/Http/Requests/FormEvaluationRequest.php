@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Models\Professeur;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class FormEvaluationRequest extends FormRequest
@@ -36,7 +38,7 @@ class FormEvaluationRequest extends FormRequest
             'TypeEval' => ['required', 'string'],
             'Instructions' => ['nullable', 'string'],
             'FichierEval' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,txt,zip', 'max:5120'],
-            'IdCours' => ['required', 'integer', $this->courseRule()],
+            'IdMod' => ['bail', 'required', 'integer', 'exists:modules,IdMod', $this->assignmentRule()],
             'MatProf' => ['required', 'integer', 'exists:professeurs,MatProf'],
             'IdGroupe' => ['required', 'integer', $this->groupRule()],
         ];
@@ -58,9 +60,9 @@ class FormEvaluationRequest extends FormRequest
             'FichierEval.file' => 'Le fichier de l’évaluation doit être un fichier valide.',
             'FichierEval.mimes' => 'Le fichier de l’évaluation doit être un document pris en charge.',
             'FichierEval.max' => 'Le fichier de l’évaluation ne peut pas dépasser 5 Mo.',
-            'IdCours.required' => 'Veuillez sélectionner un cours.',
-            'IdCours.integer' => 'Le cours sélectionné est invalide.',
-            'IdCours.exists' => 'Le cours sélectionné n’existe pas.',
+            'IdMod.required' => 'Veuillez sélectionner un module.',
+            'IdMod.integer' => 'Le module sélectionné est invalide.',
+            'IdMod.exists' => 'Le module sélectionné n’existe pas.',
             'MatProf.required' => 'Veuillez sélectionner un professeur.',
             'MatProf.integer' => 'Le professeur sélectionné est invalide.',
             'IdGroupe.required' => 'Veuillez sélectionner le groupe concerné par le devoir.',
@@ -71,17 +73,21 @@ class FormEvaluationRequest extends FormRequest
     }
 
     /**
-     * Un professeur ne peut rattacher un devoir qu'à l'un de ses cours.
+     * Le professeur doit être affecté au module choisi dans le groupe choisi.
      */
-    private function courseRule(): mixed
+    private function assignmentRule(): Closure
     {
-        $professeur = $this->route('professeur');
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $isAssigned = DB::table('groupe_professeur')
+                ->where('IdGroupe', $this->integer('IdGroupe'))
+                ->where('IdMod', (int) $value)
+                ->where('MatProf', $this->integer('MatProf'))
+                ->exists();
 
-        if ($professeur instanceof Professeur) {
-            return Rule::exists('cours', 'IdCours')->where('MatProf', $professeur->MatProf);
-        }
-
-        return 'exists:cours,IdCours';
+            if (! $isAssigned) {
+                $fail("Ce professeur n'est pas affecté à ce module dans ce groupe.");
+            }
+        };
     }
 
     /**

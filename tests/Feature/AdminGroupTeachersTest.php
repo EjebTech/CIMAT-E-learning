@@ -53,7 +53,7 @@ class AdminGroupTeachersTest extends TestCase
         $evaluation = Evaluation::create([
             'TitreEval' => 'Devoir de l’ancien',
             'TypeEval' => 'devoir',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $course->IdMod,
             'MatProf' => $this->teacher->MatProf,
             'IdGroupe' => $this->group->IdGroupe,
         ]);

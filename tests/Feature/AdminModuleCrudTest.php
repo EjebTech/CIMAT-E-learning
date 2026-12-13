@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Cours;
+use App\Models\Evaluation;
 use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,7 +88,18 @@ class AdminModuleCrudTest extends TestCase
 
         $page = $this->followingRedirects()->delete(route('Administrateur.supprimer-module', $module));
 
-        $page->assertSee('Impossible de supprimer ce module : des cours ou des formations y sont associés.');
+        $page->assertSee('Impossible de supprimer ce module : des cours, des évaluations ou des formations y sont associés.');
         $this->assertSame(1, substr_count($page->getContent(), 'class="session_alert"'));
+    }
+
+    public function test_module_with_evaluations_cannot_be_deleted(): void
+    {
+        $evaluation = Evaluation::factory()->create();
+
+        $response = $this->delete(route('Administrateur.supprimer-module', $evaluation->module));
+
+        $response->assertRedirect(route('Administrateur.modules'))
+            ->assertSessionHas('error');
+        $this->assertModelExists($evaluation->module);
     }
 }

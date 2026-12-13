@@ -52,7 +52,7 @@
                     </div>
                     <div class="submission_assignment">
                         <strong>{{ $evaluation->TitreEval }}</strong>
-                        <span>{{ $evaluation->cours?->module?->NomMod }}</span>
+                        <span>{{ $evaluation->module?->NomMod }}</span>
                         <span>Rendu le {{ $rendu->created_at?->format('d/m/Y à H\hi') }}</span>
                         <a class="submission_file" href="{{ Storage::disk('public')->url($rendu->FichierRendu) }}" target="_blank" rel="noopener"><i class="fa-regular fa-file" aria-hidden="true"></i> Voir le travail</a>
                     </div>

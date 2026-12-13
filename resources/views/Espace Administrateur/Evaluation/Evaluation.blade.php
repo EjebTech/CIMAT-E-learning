@@ -9,7 +9,7 @@
     <div class="admin_page_header">
         <div class="admin_page_header_info">
             <h1>Gestion des évaluations</h1>
-            <p>Créez et gérez les évaluations associées aux cours du CIMAT.</p>
+            <p>Créez et gérez les évaluations associées aux modules du CIMAT.</p>
         </div>
         <div class="admin_page_actions">
             <a href="{{ route('Administrateur.liste-corrections') }}" class="btn_admin_secondary">
@@ -48,7 +48,7 @@
                     <tr>
                         <th>Intitulé</th>
                         <th>Type</th>
-                        <th>Cours</th>
+                        <th>Module</th>
                         <th>Professeur</th>
                         <th>Groupe</th>
                         <th style="text-align: right;">Actions</th>
@@ -71,7 +71,7 @@
                                 </div>
                             </td>
                             <td><span class="badge_status badge_info">{{ $evaluation->TypeEval }}</span></td>
-                            <td>{{ $evaluation->cours?->TitreCours ?? '—' }}</td>
+                            <td>{{ $evaluation->module?->NomMod ?? '—' }}</td>
                             <td>{{ $evaluation->professeur?->nom_complet ?? '—' }}</td>
                             <td>{{ $evaluation->groupe?->NomGroupe ?? '—' }}</td>
                             <td>
@@ -91,7 +91,7 @@
                                         data-title="{{ $evaluation->TitreEval }}"
                                         data-type="{{ $evaluation->TypeEval }}"
                                         data-instructions="{{ $evaluation->Instructions }}"
-                                        data-course="{{ $evaluation->IdCours }}"
+                                        data-module="{{ $evaluation->IdMod }}"
                                         data-professor="{{ $evaluation->MatProf }}"
                                         data-group="{{ $evaluation->IdGroupe }}"
                                         title="Modifier">
@@ -129,7 +129,7 @@
                     <i class="fa-solid fa-clipboard-question"></i>
                     <div>
                         <h2>Créer une évaluation</h2>
-                        <p>Associez l’évaluation à un cours et à un professeur.</p>
+                        <p>Associez l’évaluation à un groupe, un module et un professeur.</p>
                     </div>
                 </div>
                 <button type="button" class="admin_modal_close" data-modal-close="createEvaluationModal"
@@ -152,30 +152,6 @@
                             @error('TypeEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
-                            <label for="create_evaluation_course">Cours</label>
-                            <select id="create_evaluation_course" name="IdCours" required>
-                                <option value="">-- Choisir un cours --</option>
-                                @foreach ($cours as $course)
-                                    <option value="{{ $course->IdCours }}" @selected(old('IdCours') == $course->IdCours)>
-                                        {{ $course->TitreCours }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('IdCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
-                            <label for="create_evaluation_professor">Professeur</label>
-                            <select id="create_evaluation_professor" name="MatProf" required>
-                                <option value="">-- Choisir un professeur --</option>
-                                @foreach ($professeurs as $professeur)
-                                    <option value="{{ $professeur->MatProf }}" @selected(old('MatProf') == $professeur->MatProf)>
-                                        {{ $professeur->PrenomProf }} {{ $professeur->NomProf }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
                             <label for="create_evaluation_group">Groupe concerné</label>
                             <select id="create_evaluation_group" name="IdGroupe" required>
                                 <option value="">-- Choisir un groupe --</option>
@@ -185,9 +161,24 @@
                             </select>
                             @error('IdGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        <div class="admin_form_group">
+                            <label for="create_evaluation_module">Module</label>
+                            <select id="create_evaluation_module" name="IdMod" data-selected="{{ $editFailed ? '' : old('IdMod') }}" required>
+                                <option value="">-- Choisir un module --</option>
+                            </select>
+                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="create_evaluation_professor">Professeur</label>
+                            <select id="create_evaluation_professor" name="MatProf" data-selected="{{ $editFailed ? '' : old('MatProf') }}" required>
+                                <option value="">-- Choisir un professeur --</option>
+                            </select>
+                            @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
                         <div class="admin_form_group col_full">
                             <label for="create_evaluation_instructions">Instructions</label>
                             <textarea id="create_evaluation_instructions" name="Instructions" rows="3">{{ old('Instructions') }}</textarea>
+                            <small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Précisez ici le cours concerné (ex. : cours n°3)</small>
                             @error('Instructions')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
@@ -236,26 +227,6 @@
                             @error('TypeEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
-                            <label for="edit_evaluation_course">Cours</label>
-                            <select id="edit_evaluation_course" name="IdCours" required>
-                                @foreach ($cours as $course)
-                                    <option value="{{ $course->IdCours }}">{{ $course->TitreCours }}</option>
-                                @endforeach
-                            </select>
-                            @error('IdCours')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
-                            <label for="edit_evaluation_professor">Professeur</label>
-                            <select id="edit_evaluation_professor" name="MatProf" required>
-                                @foreach ($professeurs as $professeur)
-                                    <option value="{{ $professeur->MatProf }}">
-                                        {{ $professeur->PrenomProf }} {{ $professeur->NomProf }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
                             <label for="edit_evaluation_group">Groupe concerné</label>
                             <select id="edit_evaluation_group" name="IdGroupe" required>
                                 <option value="">-- Choisir un groupe --</option>
@@ -265,9 +236,24 @@
                             </select>
                             @error('IdGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        <div class="admin_form_group">
+                            <label for="edit_evaluation_module">Module</label>
+                            <select id="edit_evaluation_module" name="IdMod" required>
+                                <option value="">-- Choisir un module --</option>
+                            </select>
+                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_evaluation_professor">Professeur</label>
+                            <select id="edit_evaluation_professor" name="MatProf" required>
+                                <option value="">-- Choisir un professeur --</option>
+                            </select>
+                            @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_evaluation_instructions">Instructions</label>
                             <textarea id="edit_evaluation_instructions" name="Instructions" rows="3"></textarea>
+                            <small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Précisez ici le cours concerné (ex. : cours n°3)</small>
                             @error('Instructions')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
@@ -286,6 +272,8 @@
         </div>
     </div>
 
+    <script type="application/json" data-evaluation-choices>@json($evaluationChoices)</script>
+    <script src="{{ asset('Elements/js/evaluation-choices.js') }}"></script>
     <script>
         document.querySelectorAll('.btn_edit_evaluation').forEach((button) => {
             button.addEventListener('click', () => {
@@ -295,9 +283,8 @@
                 form.querySelector('#edit_evaluation_title').value = button.dataset.title ?? '';
                 form.querySelector('#edit_evaluation_type').value = button.dataset.type ?? '';
                 form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
-                form.querySelector('#edit_evaluation_course').value = button.dataset.course ?? '';
-                form.querySelector('#edit_evaluation_professor').value = button.dataset.professor ?? '';
                 form.querySelector('#edit_evaluation_group').value = button.dataset.group ?? '';
+                window.refreshEvaluationChoices(form, button.dataset.module, button.dataset.professor);
             });
         });
         @if ($errors->any())
@@ -308,9 +295,8 @@
                 editEvaluationForm.querySelector('#edit_evaluation_title').value = @json(old('TitreEval', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_type').value = @json(old('TypeEval', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_instructions').value = @json(old('Instructions', ''));
-                editEvaluationForm.querySelector('#edit_evaluation_course').value = @json(old('IdCours', ''));
-                editEvaluationForm.querySelector('#edit_evaluation_professor').value = @json(old('MatProf', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_group').value = @json(old('IdGroupe', ''));
+                window.refreshEvaluationChoices(editEvaluationForm, @json(old('IdMod', '')), @json(old('MatProf', '')));
                 document.getElementById('editEvaluationModal')?.removeAttribute('hidden');
             @else
                 document.getElementById('createEvaluationModal')?.removeAttribute('hidden');

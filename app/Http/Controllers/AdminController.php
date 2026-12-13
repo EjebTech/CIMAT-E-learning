@@ -24,6 +24,7 @@ use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -69,15 +70,14 @@ class AdminController extends Controller
     // Évaluations
     public function ListEvaluation(): View
     {
-        $evaluations = Evaluation::query()->with(['cours', 'professeur', 'groupe'])->orderByDesc('CodeEval')->paginate(10);
-        $cours = Cours::all();
-        $professeurs = Professeur::all();
-        $groupes = Groupe::query()->orderBy('NomGroupe')->get();
+        $evaluations = Evaluation::query()->with(['module', 'professeur', 'groupe'])->orderByDesc('CodeEval')->paginate(10);
+        $groupes = Groupe::query()->with(['formation.modules', 'professeurs'])->orderBy('NomGroupe')->get();
+        $evaluationChoices = $this->evaluationChoices($groupes);
         $total_evaluations = Evaluation::count();
 
         return view(
             'Espace Administrateur.Evaluation.Evaluation',
-            compact('evaluations', 'cours', 'professeurs', 'groupes', 'total_evaluations')
+            compact('evaluations', 'groupes', 'evaluationChoices', 'total_evaluations')
         );
     }
 
@@ -137,7 +137,7 @@ class AdminController extends Controller
     public function ListCorrection()
     {
         $submissions = Rendu::query()
-            ->with(['etudiant.groupesActuels', 'evaluation.cours.module', 'evaluation.groupe', 'correction'])
+            ->with(['etudiant.groupesActuels', 'evaluation.module', 'evaluation.groupe', 'correction'])
             ->latest()
             ->get();
 
@@ -227,11 +227,6 @@ class AdminController extends Controller
 
     public function destroyCourse(Cours $course): RedirectResponse
     {
-        if (Evaluation::query()->where('IdCours', $course->IdCours)->exists()) {
-            return to_route('Administrateur.cours')
-                ->with('error', 'Impossible de supprimer ce cours : des évaluations y sont associées.');
-        }
-
         if ($course->FichierCours && Storage::disk('public')->exists($course->FichierCours)) {
             Storage::disk('public')->delete($course->FichierCours);
         }
@@ -339,10 +334,11 @@ class AdminController extends Controller
     {
         if (
             Cours::query()->where('IdMod', $module->IdMod)->exists()
+            || Evaluation::query()->where('IdMod', $module->IdMod)->exists()
             || DB::table('formation_module')->where('IdMod', $module->IdMod)->exists()
         ) {
             return to_route('Administrateur.modules')
-                ->with('error', 'Impossible de supprimer ce module : des cours ou des formations y sont associés.');
+                ->with('error', 'Impossible de supprimer ce module : des cours, des évaluations ou des formations y sont associés.');
         }
 
         $module->delete();
@@ -822,5 +818,26 @@ class AdminController extends Controller
         $student->delete();
 
         return to_route('Administrateur.liste-etudiants')->with('success', "L’étudiant {$name} a été supprimé avec succès.");
+    }
+
+    /**
+     * Pour chaque groupe, les modules de sa formation et les professeurs qui y sont affectés.
+     *
+     * @param  Collection<int, Groupe>  $groupes
+     * @return array<int, list<array{id: int, name: string, professors: list<array{id: int, name: string}>}>>
+     */
+    private function evaluationChoices(Collection $groupes): array
+    {
+        return $groupes->mapWithKeys(fn (Groupe $groupe) => [
+            $groupe->IdGroupe => $groupe->formation?->modules->sortBy('NomMod')->map(fn (Module $module) => [
+                'id' => $module->IdMod,
+                'name' => $module->NomMod,
+                'professors' => $groupe->professeurs
+                    ->filter(fn (Professeur $professeur) => (int) $professeur->pivot->IdMod === $module->IdMod)
+                    ->map(fn (Professeur $professeur) => ['id' => $professeur->MatProf, 'name' => $professeur->nom_complet])
+                    ->values()
+                    ->all(),
+            ])->values()->all() ?? [],
+        ])->all();
     }
 }

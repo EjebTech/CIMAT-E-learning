@@ -187,7 +187,7 @@
                                 <h4>{{ $evaluation->TitreEval }}</h4>
                                 <span class="deadline"><i class="fa-regular fa-clock"></i> {{ $evaluation->TypeEval }}</span>
                             </div>
-                            <p class="subject">Matière : {{ $evaluation->cours?->module?->NomMod ?? $evaluation->cours?->TitreCours }}</p>
+                            <p class="subject">Matière : {{ $evaluation->module?->NomMod }}</p>
                             <a href="{{ route('Etudiant.evaluations-et-corrections') }}" class="btn_submit_hw"><i class="fa-solid fa-upload"></i> Soumettre</a>
                         </div>
                     @empty

@@ -23,14 +23,14 @@ class Evaluation extends Model
         'TypeEval',
         'Instructions',
         'FichierEval',
-        'IdCours',
+        'IdMod',
         'MatProf',
         'IdGroupe',
     ];
 
-    public function cours(): BelongsTo
+    public function module(): BelongsTo
     {
-        return $this->belongsTo(Cours::class, 'IdCours', 'IdCours');
+        return $this->belongsTo(Module::class, 'IdMod', 'IdMod');
     }
 
     public function groupe(): BelongsTo

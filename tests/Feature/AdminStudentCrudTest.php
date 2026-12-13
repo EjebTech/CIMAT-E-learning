@@ -183,7 +183,7 @@ class AdminStudentCrudTest extends TestCase
         $evaluation = Evaluation::create([
             'TitreEval' => 'Évaluation',
             'TypeEval' => 'Examen',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $course->IdMod,
             'MatProf' => $professeur->MatProf,
         ]);
         Rendu::create([

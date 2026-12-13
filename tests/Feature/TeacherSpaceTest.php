@@ -59,7 +59,7 @@ class TeacherSpaceTest extends TestCase
         $this->post(route('Administrateur.creer-evaluation'), [
             'TitreEval' => 'Devoir sur les issues de secours',
             'TypeEval' => 'devoir',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $course->IdMod,
             'MatProf' => $teacher->MatProf,
             'IdGroupe' => $group->IdGroupe,
         ])->assertRedirect(route('Administrateur.liste-evaluations'));
@@ -76,7 +76,7 @@ class TeacherSpaceTest extends TestCase
         $this->createEvaluation($teacher, $course);
 
         $this->get(route('Administrateur.cours'))->assertSee('Sécurité')->assertSee('Awa Diallo');
-        $this->get(route('Administrateur.liste-evaluations'))->assertSee('Cours de Diallo')->assertSee('Awa Diallo');
+        $this->get(route('Administrateur.liste-evaluations'))->assertSee('Sécurité')->assertSee('Awa Diallo');
     }
 
     public function test_unknown_teacher_identifier_returns_not_found(): void
@@ -165,13 +165,13 @@ class TeacherSpaceTest extends TestCase
             'TypeCours' => 'pdf',
             'IdMod' => $module->IdMod,
         ])->assertRedirect("/Teacher/{$teacher->MatProf}/Cours-et-ressources");
-        $this->assertDatabaseHas('cours', ['IdCours' => $course->IdCours, 'TitreCours' => 'Titre modifié']);
+        $this->assertDatabaseHas('cours', ['IdMod' => $course->IdMod, 'TitreCours' => 'Titre modifié']);
 
         $this->put("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations/{$evaluation->CodeEval}", [
             'TitreEval' => 'Devoir modifié',
             'TypeEval' => 'devoir',
             'Instructions' => 'Nouvelles consignes',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $course->IdMod,
             'IdGroupe' => $teacher->groupes()->first()->IdGroupe,
         ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
         $this->assertDatabaseHas('evaluations', ['CodeEval' => $evaluation->CodeEval, 'TitreEval' => 'Devoir modifié']);
@@ -215,7 +215,7 @@ class TeacherSpaceTest extends TestCase
         ])->assertSessionHasErrors('IdMod');
     }
 
-    public function test_teacher_cannot_delete_another_teachers_course_or_use_a_foreign_course(): void
+    public function test_teacher_cannot_delete_another_teachers_course_or_use_an_unassigned_module(): void
     {
         [$teacher, $otherTeacher, , $module] = $this->createContext();
         $foreignCourse = $this->createCourse($otherTeacher, $module);
@@ -226,12 +226,13 @@ class TeacherSpaceTest extends TestCase
         $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", [
             'TitreEval' => 'Intrus',
             'TypeEval' => 'devoir',
-            'IdCours' => $foreignCourse->IdCours,
+            'IdMod' => Module::create(['NomMod' => 'Anglais'])->IdMod,
             'IdGroupe' => $teacher->groupes()->first()->IdGroupe,
-        ])->assertSessionHasErrors('IdCours');
+        ])->assertSessionHasErrors(['IdMod' => "Ce professeur n'est pas affecté à ce module dans ce groupe."]);
+        $this->assertDatabaseMissing('evaluations', ['TitreEval' => 'Intrus']);
     }
 
-    public function test_teacher_can_create_an_evaluation_for_own_course_and_update_profile(): void
+    public function test_teacher_can_create_an_evaluation_for_an_assigned_module_and_update_profile(): void
     {
         [$teacher, , , $module] = $this->createContext();
         $course = $this->createCourse($teacher, $module);
@@ -240,11 +241,11 @@ class TeacherSpaceTest extends TestCase
             'TitreEval' => 'Quiz secours',
             'TypeEval' => 'exercice',
             'Instructions' => 'Répondez.',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $course->IdMod,
             'IdGroupe' => $teacher->groupes()->first()->IdGroupe,
         ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
 
-        $this->assertDatabaseHas('evaluations', ['TitreEval' => 'Quiz secours', 'MatProf' => $teacher->MatProf]);
+        $this->assertDatabaseHas('evaluations', ['TitreEval' => 'Quiz secours', 'MatProf' => $teacher->MatProf, 'IdMod' => $module->IdMod]);
 
         $this->put("/Teacher/{$teacher->MatProf}/Profil", [
             'PrenomProf' => 'Awa',
@@ -298,7 +299,7 @@ class TeacherSpaceTest extends TestCase
         [$teacher, $otherTeacher, , $module] = $this->createContext();
         $course = $this->createCourse($teacher, $module);
         $foreignGroup = $otherTeacher->groupes()->first();
-        $payload = ['TitreEval' => 'Test', 'TypeEval' => 'devoir', 'Instructions' => 'x', 'IdCours' => $course->IdCours];
+        $payload = ['TitreEval' => 'Test', 'TypeEval' => 'devoir', 'Instructions' => 'x', 'IdMod' => $course->IdMod];
 
         $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", $payload)
             ->assertSessionHasErrors('IdGroupe');
@@ -314,13 +315,13 @@ class TeacherSpaceTest extends TestCase
     {
         [$teacher, , $group, $module] = $this->createContext();
         $secondGroup = Groupe::create(['NomGroupe' => 'Promo B', 'IdForm' => $group->IdForm]);
-        $teacher->groupes()->attach($secondGroup->IdGroupe);
+        $teacher->groupes()->attach($secondGroup->IdGroupe, ['IdMod' => $module->IdMod]);
         $course = $this->createCourse($teacher, $module);
         $this->createEvaluation($teacher, $course);
         Evaluation::create([
             'TitreEval' => 'Devoir promo B',
             'TypeEval' => 'devoir',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $course->IdMod,
             'MatProf' => $teacher->MatProf,
             'IdGroupe' => $secondGroup->IdGroupe,
         ]);
@@ -380,8 +381,8 @@ class TeacherSpaceTest extends TestCase
         $module = Module::create(['NomMod' => 'Sécurité']);
         $teacher = $this->createTeacher('Awa', 'Diallo', 'awa.diallo@example.com', $module);
         $otherTeacher = $this->createTeacher('Paul', 'Kouassi', 'paul.kouassi@example.com', $module);
-        $teacher->groupes()->attach($group->IdGroupe);
-        $otherTeacher->groupes()->attach($otherGroup->IdGroupe);
+        $teacher->groupes()->attach($group->IdGroupe, ['IdMod' => $module->IdMod]);
+        $otherTeacher->groupes()->attach($otherGroup->IdGroupe, ['IdMod' => $module->IdMod]);
 
         return [$teacher, $otherTeacher, $group, $module];
     }
@@ -412,7 +413,7 @@ class TeacherSpaceTest extends TestCase
         return Evaluation::create([
             'TitreEval' => 'Devoir test',
             'TypeEval' => 'devoir',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $course->IdMod,
             'MatProf' => $teacher->MatProf,
             'IdGroupe' => $teacher->groupes()->first()?->IdGroupe,
         ]);

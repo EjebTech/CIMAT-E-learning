@@ -51,7 +51,7 @@ class AdminDashboardTest extends TestCase
         ]);
         Evaluation::factory()->create([
             'TitreEval' => 'Évaluation sécurité',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $course->IdMod,
             'MatProf' => $professeur->MatProf,
         ]);
 
@@ -72,7 +72,7 @@ class AdminDashboardTest extends TestCase
         );
     }
 
-    public function test_admin_evaluation_list_displays_course_and_professor_identifiers(): void
+    public function test_admin_evaluation_list_displays_module_and_professor(): void
     {
         $professeur = Professeur::create([
             'NomProf' => 'Diallo',
@@ -90,7 +90,7 @@ class AdminDashboardTest extends TestCase
         Evaluation::create([
             'TitreEval' => 'Évaluation de sécurité',
             'TypeEval' => 'Examen',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $course->IdMod,
             'MatProf' => $professeur->MatProf,
         ]);
 
@@ -98,7 +98,7 @@ class AdminDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Évaluation de sécurité')
-            ->assertSee((string) $course->IdCours)
+            ->assertSee('Sécurité')
             ->assertSee((string) $professeur->MatProf);
     }
 }

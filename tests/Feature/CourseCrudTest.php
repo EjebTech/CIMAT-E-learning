@@ -181,23 +181,24 @@ class CourseCrudTest extends TestCase
         $this->assertEqualsCanonicalizing([$former->IdGroupe, $added->IdGroupe], $course->groupes()->pluck('groupes.IdGroupe')->all());
     }
 
-    public function test_course_cannot_be_deleted_while_it_has_evaluations(): void
+    public function test_course_can_be_deleted_even_when_its_module_has_evaluations(): void
     {
         $module = Module::create(['NomMod' => 'Évaluation']);
         $professeur = $this->createProfessor();
         $course = $this->createCourse($module, $professeur);
-        Evaluation::create([
-            'TitreEval' => 'Évaluation liée',
+        $evaluation = Evaluation::create([
+            'TitreEval' => 'Évaluation du module',
             'TypeEval' => 'QCM',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
         ]);
 
         $response = $this->delete(route('Administrateur.supprimer-cours', $course));
 
         $response->assertRedirect(route('Administrateur.cours'))
-            ->assertSessionHas('error');
-        $this->assertModelExists($course);
+            ->assertSessionHas('success');
+        $this->assertModelMissing($course);
+        $this->assertModelExists($evaluation);
     }
 
     public function test_course_requires_existing_module_and_professor(): void

@@ -76,7 +76,7 @@ class TeacherController extends Controller
         $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
 
         $evaluations = $professeur->evaluations()
-            ->with(['cours', 'groupe'])
+            ->with(['module', 'groupe'])
             ->withCount('rendus')
             ->when($activeGroupId, fn (Builder $query) => $query->where('IdGroupe', $activeGroupId))
             ->latest()
@@ -91,14 +91,18 @@ class TeacherController extends Controller
             ->latest()
             ->get();
 
-        $courses = $professeur->cours()->orderBy('TitreCours')->get();
+        $evaluationChoices = DB::table('groupe_professeur')
+            ->join('modules', 'modules.IdMod', '=', 'groupe_professeur.IdMod')
+            ->where('groupe_professeur.MatProf', $professeur->MatProf)
+            ->get(['groupe_professeur.IdGroupe', 'modules.IdMod as id', 'modules.NomMod as name'])
+            ->groupBy('IdGroupe');
 
         return view('Espace Formateur.Evaluation.Exercice', compact(
             'groupes',
             'activeGroupId',
             'evaluations',
             'submissions',
-            'courses'
+            'evaluationChoices'
         ));
     }
 
@@ -225,11 +229,6 @@ class TeacherController extends Controller
     public function destroyCourse(Professeur $professeur, Cours $course): RedirectResponse
     {
         abort_unless($course->MatProf === $professeur->MatProf, 404);
-
-        if (Evaluation::query()->where('IdCours', $course->IdCours)->exists()) {
-            return to_route('Professeur.cours-et-ressources', $professeur)
-                ->with('error', 'Impossible de supprimer ce cours : des devoirs y sont associés.');
-        }
 
         if ($course->FichierCours && Storage::disk('public')->exists($course->FichierCours)) {
             Storage::disk('public')->delete($course->FichierCours);

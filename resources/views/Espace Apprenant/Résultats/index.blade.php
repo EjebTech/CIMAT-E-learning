@@ -87,7 +87,7 @@
                             <div class="grade_status good"><i class="fa-solid fa-check"></i></div>
                             <div class="grade_info">
                                 <div><h3>{{ $rendu->evaluation->TitreEval }}</h3><span class="grade_type {{ $isExercise ? 'exercice' : 'devoir' }}">{{ $isExercise ? 'Exercice' : 'Devoir' }}</span></div>
-                                <p>{{ $rendu->evaluation->cours?->module?->NomMod }} • Remis le {{ $rendu->created_at?->format('d/m/Y') }}</p>
+                                <p>{{ $rendu->evaluation->module?->NomMod }} • Remis le {{ $rendu->created_at?->format('d/m/Y') }}</p>
                             </div>
                             <div class="grade_score"><strong>{{ number_format((float) $rendu->correction->Note, 1, ',', '') }}</strong></div>
                         </div>

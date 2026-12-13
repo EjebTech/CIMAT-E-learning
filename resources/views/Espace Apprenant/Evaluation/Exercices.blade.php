@@ -59,7 +59,7 @@
                     $rendu = $submissions->get($evaluation->CodeEval);
                     $correction = $rendu?->correction;
                     $isExercise = mb_strtolower($evaluation->TypeEval) === 'exercice';
-                    $moduleName = $evaluation->cours?->module?->NomMod ?? 'Autre';
+                    $moduleName = $evaluation->module?->NomMod ?? 'Autre';
                     $isReadOnly = ! $currentGroupIds->contains($evaluation->IdGroupe);
                 @endphp
                 <div class="homework_item" data-category="{{ $moduleName }}">

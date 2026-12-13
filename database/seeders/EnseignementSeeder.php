@@ -39,11 +39,11 @@ class EnseignementSeeder extends Seeder
             );
 
             foreach ($teacherData['cours'] as $courseData) {
-                $course = $this->createCourse($professeur, $module, $courseData);
+                $this->createCourse($professeur, $module, $courseData);
 
                 foreach ($courseData['evaluations'] as $evaluationData) {
                     Evaluation::firstOrCreate(
-                        ['TitreEval' => $evaluationData['titre'], 'IdCours' => $course->IdCours],
+                        ['TitreEval' => $evaluationData['titre'], 'IdMod' => $module->IdMod],
                         [
                             'TypeEval' => $evaluationData['type'],
                             'Instructions' => $evaluationData['consignes'],

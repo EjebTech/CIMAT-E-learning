@@ -330,7 +330,7 @@ class StudentSpaceTest extends TestCase
         return Evaluation::create([
             'TitreEval' => $title,
             'TypeEval' => 'devoir',
-            'IdCours' => $course->IdCours,
+            'IdMod' => $course->IdMod,
             'MatProf' => $this->teacher->MatProf,
             'IdGroupe' => $group->IdGroupe,
         ]);

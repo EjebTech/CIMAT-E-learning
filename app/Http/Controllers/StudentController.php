@@ -20,7 +20,7 @@ class StudentController extends Controller
     // Dashboard
     public function Dashboard(Etudiant $etudiant): View
     {
-        $evaluations = $this->evaluationsOf($etudiant)->with(['cours', 'groupe'])->latest()->get();
+        $evaluations = $this->evaluationsOf($etudiant)->with(['module', 'groupe'])->latest()->get();
         $submissions = $this->submissionsOf($etudiant)->with(['evaluation', 'correction'])->get();
         $submittedIds = $submissions->pluck('CodeEval');
 
@@ -54,13 +54,13 @@ class StudentController extends Controller
             ->where(fn (Builder $query) => $query
                 ->whereIn('IdGroupe', $this->currentGroupIds($etudiant))
                 ->orWhereIn('CodeEval', $this->submissionsOf($etudiant)->select('CodeEval')))
-            ->with(['cours.module', 'professeur', 'groupe'])
+            ->with(['module', 'professeur', 'groupe'])
             ->latest()
             ->get();
         $currentGroupIds = $this->currentGroupIds($etudiant);
 
         $submissions = $this->submissionsOf($etudiant)->with('correction')->get()->keyBy('CodeEval');
-        $modules = $evaluations->pluck('cours.module')->filter()->unique('IdMod')->sortBy('NomMod')->values();
+        $modules = $evaluations->pluck('module')->filter()->unique('IdMod')->sortBy('NomMod')->values();
 
         return view('Espace Apprenant.Evaluation.Exercices', compact('evaluations', 'submissions', 'modules', 'currentGroupIds'));
     }
@@ -135,7 +135,7 @@ class StudentController extends Controller
     {
         $corrected = $this->submissionsOf($etudiant)
             ->has('correction')
-            ->with(['evaluation.cours.module', 'evaluation.professeur', 'correction'])
+            ->with(['evaluation.module', 'evaluation.professeur', 'correction'])
             ->latest()
             ->get();
 
@@ -153,7 +153,7 @@ class StudentController extends Controller
     {
         $corrected = $this->submissionsOf($etudiant)
             ->has('correction')
-            ->with(['evaluation.cours.module', 'correction'])
+            ->with(['evaluation.module', 'correction'])
             ->latest()
             ->get();
 
@@ -161,7 +161,7 @@ class StudentController extends Controller
         $best = $corrected->sortByDesc(fn (Rendu $rendu) => (float) $rendu->correction->Note)->first();
 
         $averageByModule = $corrected
-            ->groupBy(fn (Rendu $rendu) => $rendu->evaluation->cours?->module?->NomMod ?? 'Autre')
+            ->groupBy(fn (Rendu $rendu) => $rendu->evaluation->module?->NomMod ?? 'Autre')
             ->map(fn (Collection|\Illuminate\Support\Collection $group) => $this->averageOf($group))
             ->sortDesc();
 
