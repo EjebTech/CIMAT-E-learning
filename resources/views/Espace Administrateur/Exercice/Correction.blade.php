@@ -17,6 +17,14 @@
         </div>
     </div>
 
+    @if ($errors->any())
+        <div role="alert" style="margin-bottom:1rem;color:#dc2626;">
+            @foreach ($errors->all() as $error)
+                <p style="margin:0;">{{ $error }}</p>
+            @endforeach
+        </div>
+    @endif
+
     <!-- Barre de filtrage -->
     <div class="admin_filter_bar">
         <div class="admin_filter_group">
@@ -54,6 +62,9 @@
                         <strong>{{ $evaluation->TitreEval }}</strong>
                         <span>{{ $evaluation->module?->NomMod }}</span>
                         <span>Rendu le {{ $rendu->created_at?->format('d/m/Y à H\hi') }}</span>
+                        @if ($correction)
+                            <span>Corrigé par {{ $correction->professeur?->nom_complet ?? 'l’administration' }}</span>
+                        @endif
                         <a class="submission_file" href="{{ Storage::disk('public')->url($rendu->FichierRendu) }}" target="_blank" rel="noopener"><i class="fa-regular fa-file" aria-hidden="true"></i> Voir le travail</a>
                     </div>
                     @if ($correction)
@@ -62,12 +73,15 @@
                         <span class="submission_status status-pending">À noter</span>
                     @endif
                     <a class="submission_view_button" href="{{ Storage::disk('public')->url($rendu->FichierRendu) }}" target="_blank" rel="noopener" aria-label="Consulter la copie de {{ $student->PrenomEtud }} {{ $student->NomEtud }}"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
-                    @if ($correction?->Commentaire)
-                        <details class="grading_disclosure">
-                            <summary><i class="fa-regular fa-comment" aria-hidden="true"></i> Voir le commentaire</summary>
-                            <p>{{ $correction->Commentaire }}</p>
-                        </details>
-                    @endif
+                    <details class="grading_disclosure">
+                        <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ $correction ? 'Voir la correction' : 'Corriger & commenter' }}</summary>
+                        <form class="grading_form" method="POST" action="{{ route('Administrateur.enregistrer-correction', ['rendu' => $rendu->CodeRendu]) }}">
+                            @csrf
+                            <label>Note<input type="number" name="Note" min="0" max="999.99" step="0.25" value="{{ $correction?->Note }}" required></label>
+                            <label>Commentaire<textarea name="Commentaire" rows="3" placeholder="Votre retour à l’apprenant...">{{ $correction?->Commentaire }}</textarea></label>
+                            <button class="grading_submit" type="submit">{{ $correction ? 'Modifier la note' : 'Noter' }}</button>
+                        </form>
+                    </details>
                 </article>
             @empty
                 <p style="padding: 24px;">Aucun travail n'a encore été rendu.</p>

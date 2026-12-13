@@ -64,6 +64,9 @@
                                     </span>
                                     <div>
                                         <strong>{{ $evaluation->TitreEval }}</strong>
+                                        @if ($evaluation->FichierCorrection)
+                                            <span class="badge_status badge_success">Correction publiée</span>
+                                        @endif
                                         @if ($evaluation->Instructions)
                                             <small>{{ Str::limit($evaluation->Instructions, 70) }}</small>
                                         @endif
@@ -92,6 +95,7 @@
                                         data-type="{{ $evaluation->TypeEval }}"
                                         data-instructions="{{ $evaluation->Instructions }}"
                                         data-module="{{ $evaluation->IdMod }}"
+                                        data-correction="{{ $evaluation->FichierCorrection ? Storage::disk('public')->url($evaluation->FichierCorrection) : '' }}"
                                         data-professor="{{ $evaluation->MatProf }}"
                                         data-group="{{ $evaluation->IdGroupe }}"
                                         title="Modifier">
@@ -187,6 +191,11 @@
                                 accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small>
                             @error('FichierEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        <div class="admin_form_group col_full">
+                            <label for="create_evaluation_correction">Fichier de correction (PDF ou Word, 5 Mo max)</label>
+                            <input type="file" id="create_evaluation_correction" name="FichierCorrection" accept=".pdf,.doc,.docx" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou Word · Taille maximale : 5 Mo</small>
+                            @error('FichierCorrection')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
@@ -262,6 +271,18 @@
                                 accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small>
                             @error('FichierEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        <div class="admin_form_group col_full">
+                            <label for="edit_evaluation_correction">Fichier de correction (PDF ou Word, 5 Mo max)</label>
+                            <input type="file" id="edit_evaluation_correction" name="FichierCorrection" accept=".pdf,.doc,.docx" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou Word · Taille maximale : 5 Mo</small>
+                            @error('FichierCorrection')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            <div data-current-correction hidden>
+                                <a href="#" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Fichier de correction actuel</a>
+                                <label style="display:flex;align-items:center;gap:.4rem;margin-top:.3rem;font-weight:normal;">
+                                    <input type="checkbox" name="SupprimerFichierCorrection" value="1" style="width:auto;">
+                                    Retirer le fichier de correction
+                                </label>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
@@ -285,6 +306,10 @@
                 form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
                 form.querySelector('#edit_evaluation_group').value = button.dataset.group ?? '';
                 window.refreshEvaluationChoices(form, button.dataset.module, button.dataset.professor);
+                const currentCorrection = form.querySelector('[data-current-correction]');
+                currentCorrection.hidden = ! button.dataset.correction;
+                currentCorrection.querySelector('a').href = button.dataset.correction || '#';
+                currentCorrection.querySelector('input').checked = false;
             });
         });
         @if ($errors->any())
@@ -297,6 +322,12 @@
                 editEvaluationForm.querySelector('#edit_evaluation_instructions').value = @json(old('Instructions', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_group').value = @json(old('IdGroupe', ''));
                 window.refreshEvaluationChoices(editEvaluationForm, @json(old('IdMod', '')), @json(old('MatProf', '')));
+                const failedButton = document.querySelector(`.btn_edit_evaluation[data-id="${editEvaluationForm.querySelector('#edit_evaluation_id').value}"]`);
+                const currentCorrection = editEvaluationForm.querySelector('[data-current-correction]');
+                currentCorrection.hidden = ! failedButton?.dataset.correction;
+                currentCorrection.querySelector('a').href = failedButton?.dataset.correction || '#';
+                currentCorrection.querySelector('input').checked = false;
+                editEvaluationForm.querySelector('[name="SupprimerFichierCorrection"]').checked = @json((bool) old('SupprimerFichierCorrection'));
                 document.getElementById('editEvaluationModal')?.removeAttribute('hidden');
             @else
                 document.getElementById('createEvaluationModal')?.removeAttribute('hidden');

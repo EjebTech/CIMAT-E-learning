@@ -91,6 +91,11 @@
                                 <i class="fa-solid fa-file-arrow-down"></i> Sujet
                             </a>
                         @endif
+                        @if ($evaluation->FichierCorrection)
+                            <a class="btn_action btn_pdf" href="{{ Storage::disk('public')->url($evaluation->FichierCorrection) }}" target="_blank" rel="noopener">
+                                <i class="fa-solid fa-file-circle-check"></i> Voir le corrigé
+                            </a>
+                        @endif
                         @if ($rendu)
                             <a class="btn_action btn_pdf" href="{{ Storage::disk('public')->url($rendu->FichierRendu) }}" target="_blank" rel="noopener">
                                 <i class="fa-solid fa-eye"></i> Mon rendu

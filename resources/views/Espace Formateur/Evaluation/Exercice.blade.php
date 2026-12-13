@@ -126,6 +126,9 @@
                         <div>
                             <span class="evaluation_type">{{ ucfirst($evaluation->TypeEval) }}</span>
                             <h3>{{ $evaluation->TitreEval }}</h3>
+                            @if ($evaluation->FichierCorrection)
+                                <span class="submission_status status-corrected">Correction publiée</span>
+                            @endif
                             <p>{{ $evaluation->module?->NomMod }}{{ $evaluation->groupe ? ' · '.$evaluation->groupe->NomGroupe : '' }}</p>
                         </div>
                         <span class="published_count">{{ $evaluation->rendus_count }} rendu(s)</span>
@@ -139,6 +142,7 @@
                                 data-title="{{ $evaluation->TitreEval }}"
                                 data-instructions="{{ $evaluation->Instructions }}"
                                 data-module="{{ $evaluation->IdMod }}"
+                                data-correction="{{ $evaluation->FichierCorrection ? Storage::disk('public')->url($evaluation->FichierCorrection) : '' }}"
                                 data-group="{{ $evaluation->IdGroupe }}"
                                 aria-label="Modifier"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Modifier</span></button>
                             <form action="{{ route('Professeur.evaluations.supprimer', ['evaluation' => $evaluation->CodeEval]) }}" method="POST" onsubmit="return confirm('Supprimer définitivement ?');">
@@ -187,6 +191,7 @@
                     </select>
                 </label>
                 <label>Document de référence<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
+                <label>Fichier de correction (PDF ou Word, 5 Mo max)<input type="file" name="FichierCorrection" accept=".pdf,.doc,.docx" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou Word · Taille maximale : 5 Mo</small></label>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="exerciseModal">Annuler</button><button class="course_form_submit" type="submit">Créer l’exercice</button></footer>
             </form>
         </section>
@@ -214,6 +219,7 @@
                     </select>
                 </label>
                 <label>Document de référence<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
+                <label>Fichier de correction (PDF ou Word, 5 Mo max)<input type="file" name="FichierCorrection" accept=".pdf,.doc,.docx" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou Word · Taille maximale : 5 Mo</small></label>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="homeworkModal">Annuler</button><button class="course_form_submit" type="submit">Créer le devoir</button></footer>
             </form>
         </section>
@@ -242,6 +248,14 @@
                     </select>
                 </label>
                 <label>Remplacer le document (facultatif)<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
+                <label>Fichier de correction (PDF ou Word, 5 Mo max)<input type="file" name="FichierCorrection" accept=".pdf,.doc,.docx" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou Word · Taille maximale : 5 Mo</small></label>
+                <div data-current-correction hidden>
+                    <a href="#" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Fichier de correction actuel</a>
+                    <label style="display:flex;align-items:center;gap:.4rem;margin-top:.3rem;font-weight:normal;">
+                        <input type="checkbox" name="SupprimerFichierCorrection" value="1" style="width:auto;">
+                        Retirer le fichier de correction
+                    </label>
+                </div>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="editEvaluationModal">Annuler</button><button class="course_form_submit" type="submit">Enregistrer</button></footer>
             </form>
         </section>
@@ -308,6 +322,10 @@
                     form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
                     form.querySelector('#edit_evaluation_group').value = button.dataset.group ?? '';
                     window.refreshEvaluationChoices(form, button.dataset.module);
+                    const currentCorrection = form.querySelector('[data-current-correction]');
+                    currentCorrection.hidden = ! button.dataset.correction;
+                    currentCorrection.querySelector('a').href = button.dataset.correction || '#';
+                    currentCorrection.querySelector('input').checked = false;
                 });
             });
 

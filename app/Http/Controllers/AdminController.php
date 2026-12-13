@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\FormAdministrateurRequest;
 use App\Http\Requests\FormAjoutEtudiantsGroupeRequest;
+use App\Http\Requests\FormCorrectionRequest;
 use App\Http\Requests\FormCoursRequest;
 use App\Http\Requests\FormCreationGroupeRequest;
 use App\Http\Requests\FormDeplacementEtudiantRequest;
@@ -83,7 +84,7 @@ class AdminController extends Controller
 
     public function storeEvaluation(FormEvaluationRequest $request): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $this->withCorrectionFile($request, $request->validated());
 
         if ($request->hasFile('FichierEval')) {
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
@@ -96,14 +97,19 @@ class AdminController extends Controller
 
     public function updateEvaluation(FormEvaluationRequest $request, Evaluation $exercise): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $this->withCorrectionFile($request, $request->validated());
         $previousFile = $exercise->FichierEval;
+        $previousCorrection = $exercise->FichierCorrection;
 
         if ($request->hasFile('FichierEval')) {
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
         }
 
         $exercise->update($data);
+
+        if ($previousCorrection !== $exercise->FichierCorrection) {
+            $this->deletePublicFile($previousCorrection);
+        }
 
         if ($request->hasFile('FichierEval') && $previousFile && Storage::disk('public')->exists($previousFile)) {
             Storage::disk('public')->delete($previousFile);
@@ -123,6 +129,8 @@ class AdminController extends Controller
             Storage::disk('public')->delete($exercise->FichierEval);
         }
 
+        $this->deletePublicFile($exercise->FichierCorrection);
+
         $title = $exercise->TitreEval;
         $exercise->delete();
 
@@ -137,11 +145,21 @@ class AdminController extends Controller
     public function ListCorrection()
     {
         $submissions = Rendu::query()
-            ->with(['etudiant.groupesActuels', 'evaluation.module', 'evaluation.groupe', 'correction'])
+            ->with(['etudiant.groupesActuels', 'evaluation.module', 'evaluation.groupe', 'correction.professeur'])
             ->latest()
             ->get();
 
         return view('Espace Administrateur.Exercice.Correction', compact('submissions'));
+    }
+
+    public function storeCorrection(FormCorrectionRequest $request, Rendu $rendu): RedirectResponse
+    {
+        Correction::updateOrCreate(
+            ['CodeRendu' => $rendu->CodeRendu],
+            [...$request->validated(), 'MatProf' => null, 'MatAdmin' => $this->administrateurCourant()]
+        );
+
+        return to_route('Administrateur.liste-corrections')->with('success', 'La correction a été enregistrée.');
     }
 
     public function InsertCorrection()
@@ -818,6 +836,12 @@ class AdminController extends Controller
         $student->delete();
 
         return to_route('Administrateur.liste-etudiants')->with('success', "L’étudiant {$name} a été supprimé avec succès.");
+    }
+
+    private function administrateurCourant(): int
+    {
+        // provisoire : sera remplacé par l'administrateur connecté quand l'authentification existera
+        return 1;
     }
 
     /**

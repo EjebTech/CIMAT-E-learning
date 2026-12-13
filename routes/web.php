@@ -36,6 +36,8 @@ Route::prefix('Admin')->name('Administrateur.')->group(function () {
 
     Route::get('/List-correction', [AdminController::class, 'ListCorrection'])->name('liste-corrections');
 
+    Route::post('/Rendus/{rendu}/Correction', [AdminController::class, 'storeCorrection'])->name('enregistrer-correction');
+
     // Formation et cours
 
     Route::get('/Courses', [AdminController::class, 'indexCourse'])->name('cours');

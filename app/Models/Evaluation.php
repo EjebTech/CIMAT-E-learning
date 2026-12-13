@@ -23,6 +23,7 @@ class Evaluation extends Model
         'TypeEval',
         'Instructions',
         'FichierEval',
+        'FichierCorrection',
         'IdMod',
         'MatProf',
         'IdGroupe',

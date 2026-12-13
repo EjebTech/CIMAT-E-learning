@@ -108,7 +108,7 @@ class TeacherController extends Controller
 
     public function storeEvaluation(FormEvaluationRequest $request, Professeur $professeur): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $this->withCorrectionFile($request, $request->validated());
 
         if ($request->hasFile('FichierEval')) {
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
@@ -124,14 +124,19 @@ class TeacherController extends Controller
     {
         abort_unless($evaluation->MatProf === $professeur->MatProf, 404);
 
-        $data = $request->validated();
+        $data = $this->withCorrectionFile($request, $request->validated());
         $previousFile = $evaluation->FichierEval;
+        $previousCorrection = $evaluation->FichierCorrection;
 
         if ($request->hasFile('FichierEval')) {
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
         }
 
         $evaluation->update($data);
+
+        if ($previousCorrection !== $evaluation->FichierCorrection) {
+            $this->deletePublicFile($previousCorrection);
+        }
 
         if ($request->hasFile('FichierEval') && $previousFile && Storage::disk('public')->exists($previousFile)) {
             Storage::disk('public')->delete($previousFile);
@@ -154,6 +159,8 @@ class TeacherController extends Controller
             Storage::disk('public')->delete($evaluation->FichierEval);
         }
 
+        $this->deletePublicFile($evaluation->FichierCorrection);
+
         $title = $evaluation->TitreEval;
         $evaluation->delete();
 
@@ -166,7 +173,7 @@ class TeacherController extends Controller
 
         Correction::updateOrCreate(
             ['CodeRendu' => $rendu->CodeRendu],
-            [...$request->validated(), 'MatProf' => $professeur->MatProf]
+            [...$request->validated(), 'MatProf' => $professeur->MatProf, 'MatAdmin' => null]
         );
 
         return to_route('Professeur.evaluations', $professeur)->with('success', 'La correction a été enregistrée.');

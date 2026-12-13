@@ -135,11 +135,13 @@ class StudentController extends Controller
     {
         $corrected = $this->submissionsOf($etudiant)
             ->has('correction')
-            ->with(['evaluation.module', 'evaluation.professeur', 'correction'])
+            ->with(['evaluation.module', 'correction.professeur'])
             ->latest()
             ->get();
 
-        return view('Espace Apprenant.Evaluation.Corrections', compact('corrected'));
+        $corriges = $this->evaluationsOf($etudiant)->whereNotNull('FichierCorrection')->with('module')->latest()->get();
+
+        return view('Espace Apprenant.Evaluation.Corrections', compact('corrected', 'corriges'));
     }
 
     // Visioconférence
