@@ -60,6 +60,7 @@
                     $correction = $rendu?->correction;
                     $isExercise = mb_strtolower($evaluation->TypeEval) === 'exercice';
                     $moduleName = $evaluation->cours?->module?->NomMod ?? 'Autre';
+                    $isReadOnly = ! $currentGroupIds->contains($evaluation->IdGroupe);
                 @endphp
                 <div class="homework_item" data-category="{{ $moduleName }}">
                     <div class="hw_type_icon {{ $isExercise ? 'exercice' : 'devoir' }}">
@@ -77,6 +78,9 @@
                             @else
                                 <span class="deadline_badge urgent"><i class="fa-regular fa-clock"></i> À rendre</span>
                             @endif
+                            @if ($isReadOnly)
+                                <span class="deadline_badge normal"><i class="fa-solid fa-lock"></i> Ancien groupe · lecture seule</span>
+                            @endif
                         </div>
                         <h4 class="hw_title">{{ $evaluation->TitreEval }}</h4>
                         <p>{{ $evaluation->Instructions }}</p>
@@ -93,13 +97,13 @@
                                 <i class="fa-solid fa-eye"></i> Mon rendu
                             </a>
                         @endif
-                        @if (! $correction)
+                        @if (! $correction && ! $isReadOnly)
                             <button type="button" class="btn_action btn_video"
                                 onclick="openSubmissionForm(@js($evaluation->TitreEval), @js($rendu ? route('Etudiant.rendus.modifier', $rendu) : route('Etudiant.rendus.creer', $evaluation)), {{ $rendu ? 'true' : 'false' }})">
                                 <i class="fa-solid fa-upload"></i> {{ $rendu ? 'Remplacer' : 'Soumettre' }}
                             </button>
                         @endif
-                        @if ($rendu && ! $correction)
+                        @if ($rendu && ! $correction && ! $isReadOnly)
                             <form method="POST" action="{{ route('Etudiant.rendus.supprimer', $rendu) }}" onsubmit="return confirm('Supprimer votre rendu ?');" style="display:inline;">
                                 @csrf
                                 @method('DELETE')

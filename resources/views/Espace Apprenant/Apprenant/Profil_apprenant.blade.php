@@ -38,7 +38,7 @@
                 </div>
                 <div class="student_profile_identity_text">
                     <h2>{{ $etudiant->PrenomEtud }} {{ $etudiant->NomEtud }}</h2>
-                    <p>Apprenant — {{ $etudiant->groupes->pluck('NomGroupe')->join(', ') ?: 'Aucun groupe' }}</p>
+                    <p>Apprenant — {{ $etudiant->groupesActuels->pluck('NomGroupe')->join(', ') ?: 'Aucun groupe' }}</p>
                 </div>
             </section>
 

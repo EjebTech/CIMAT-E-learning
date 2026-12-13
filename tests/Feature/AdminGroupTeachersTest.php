@@ -1,0 +1,181 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Cours;
+use App\Models\Etudiant;
+use App\Models\Evaluation;
+use App\Models\Formation;
+use App\Models\Groupe;
+use App\Models\Module;
+use App\Models\Professeur;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AdminGroupTeachersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Groupe $group;
+
+    private Module $safety;
+
+    private Module $service;
+
+    private Professeur $teacher;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->travelTo('2026-03-01 10:00:00');
+        $formation = Formation::create(['NomForm' => 'PNC']);
+        $this->safety = Module::create(['NomMod' => 'Sécurité']);
+        $this->service = Module::create(['NomMod' => 'Service']);
+        $formation->modules()->attach([$this->safety->IdMod, $this->service->IdMod]);
+        $this->group = Groupe::create(['NomGroupe' => 'PNC A', 'IdForm' => $formation->IdForm]);
+        $this->teacher = $this->createTeacher('Ancien', $this->safety);
+        $this->group->professeurs()->attach($this->teacher->MatProf, ['IdMod' => $this->safety->IdMod]);
+    }
+
+    public function test_page_lists_each_module_with_its_current_teacher(): void
+    {
+        $response = $this->get(route('Administrateur.professeurs-du-groupe', $this->group));
+
+        $response->assertOk()
+            ->assertSeeInOrder(['Sécurité', 'Awa Ancien', 'Service', 'Non affecté']);
+        $this->get(route('Administrateur.groupes'))->assertOk()->assertSee('Gérer les professeurs');
+    }
+
+    public function test_replacing_a_teacher_updates_the_row_and_keeps_their_content(): void
+    {
+        $course = $this->createCourse('Cours de l’ancien', $this->teacher);
+        $evaluation = Evaluation::create([
+            'TitreEval' => 'Devoir de l’ancien',
+            'TypeEval' => 'devoir',
+            'NoteMaxEval' => 20,
+            'IdCours' => $course->IdCours,
+            'MatProf' => $this->teacher->MatProf,
+            'IdGroupe' => $this->group->IdGroupe,
+        ]);
+        $before = [$course->fresh()->getAttributes(), $evaluation->fresh()->getAttributes()];
+        $student = $this->createStudent();
+        $replacement = $this->createTeacher('Nouveau', $this->safety);
+        $this->travel(1)->days();
+
+        $response = $this->changeTeacher($this->safety, $replacement);
+
+        $response->assertRedirect(route('Administrateur.professeurs-du-groupe', $this->group))
+            ->assertSessionHas('success');
+        $this->assertDatabaseCount('groupe_professeur', 1);
+        $this->assertDatabaseHas('groupe_professeur', [
+            'IdGroupe' => $this->group->IdGroupe,
+            'IdMod' => $this->safety->IdMod,
+            'MatProf' => $replacement->MatProf,
+        ]);
+        $this->assertSame($before, [$course->fresh()->getAttributes(), $evaluation->fresh()->getAttributes()]);
+
+        $this->travel(1)->days();
+        $this->createCourse('Cours publié après le départ', $this->teacher);
+        $this->createCourse('Cours du remplaçant', $replacement);
+        $this->get("/Student/{$student->MatEtud}/Programs&Courses")
+            ->assertOk()
+            ->assertSee('Cours de l’ancien')
+            ->assertSee('Cours du remplaçant')
+            ->assertDontSee('Cours publié après le départ');
+        $this->get("/Student/{$student->MatEtud}/Homework&Corrections")->assertOk()->assertSee('Devoir de l’ancien');
+
+        $this->assertCount(0, $this->get("/Teacher/{$this->teacher->MatProf}/Mes-groupes")->viewData('groupes'));
+        $evaluationsPage = $this->get("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations");
+        $this->assertCount(0, $evaluationsPage->viewData('groupes'));
+        $evaluationsPage->assertSee('Devoir de l’ancien');
+        $this->get("/Teacher/{$this->teacher->MatProf}/Cours-et-ressources")->assertSee('Cours de l’ancien');
+    }
+
+    public function test_a_module_without_a_teacher_can_be_assigned_one(): void
+    {
+        $newcomer = $this->createTeacher('Nouveau', $this->service);
+
+        $response = $this->changeTeacher($this->service, $newcomer);
+
+        $response->assertSessionHas('success');
+        $this->assertDatabaseCount('groupe_professeur', 2);
+        $this->assertDatabaseHas('groupe_professeur', [
+            'IdGroupe' => $this->group->IdGroupe,
+            'IdMod' => $this->service->IdMod,
+            'MatProf' => $newcomer->MatProf,
+        ]);
+    }
+
+    public function test_same_teacher_cannot_teach_two_modules_of_a_group(): void
+    {
+        $response = $this->changeTeacher($this->service, $this->teacher);
+
+        $response->assertRedirect(route('Administrateur.professeurs-du-groupe', $this->group))
+            ->assertSessionHas('error');
+        $this->assertDatabaseCount('groupe_professeur', 1);
+        $this->assertDatabaseHas('groupe_professeur', ['MatProf' => $this->teacher->MatProf, 'IdMod' => $this->safety->IdMod]);
+    }
+
+    public function test_module_outside_the_formation_cannot_be_assigned(): void
+    {
+        $response = $this->changeTeacher(Module::create(['NomMod' => 'Fret']), $this->teacher);
+
+        $response->assertNotFound();
+        $this->assertDatabaseCount('groupe_professeur', 1);
+    }
+
+    public function test_only_a_teacher_without_a_formation_module_can_be_removed(): void
+    {
+        $unassigned = $this->createTeacher('Libre', $this->safety);
+        $this->group->professeurs()->attach($unassigned->MatProf);
+
+        $this->delete(route('Administrateur.retirer-professeur-du-groupe', [$this->group, $this->teacher]))
+            ->assertSessionHas('error');
+        $this->delete(route('Administrateur.retirer-professeur-du-groupe', [$this->group, $unassigned]))
+            ->assertSessionHas('success');
+
+        $this->assertSame([$this->teacher->MatProf], $this->group->professeurs()->pluck('professeurs.MatProf')->all());
+    }
+
+    private function changeTeacher(Module $module, Professeur $teacher): mixed
+    {
+        return $this->post(route('Administrateur.changer-professeur-module', [$this->group, $module]), [
+            'MatProf' => $teacher->MatProf,
+        ]);
+    }
+
+    private function createTeacher(string $lastName, Module $module): Professeur
+    {
+        return Professeur::create([
+            'NomProf' => $lastName,
+            'PrenomProf' => 'Awa',
+            'EmailProf' => strtolower($lastName).'@example.test',
+            'MdpProf' => 'not-used-in-this-test',
+            'IdMod' => $module->IdMod,
+        ]);
+    }
+
+    private function createCourse(string $title, Professeur $teacher): Cours
+    {
+        return Cours::create([
+            'TitreCours' => $title,
+            'TypeCours' => 'pdf',
+            'IdMod' => $teacher->IdMod,
+            'MatProf' => $teacher->MatProf,
+        ]);
+    }
+
+    private function createStudent(): Etudiant
+    {
+        $student = Etudiant::create([
+            'NomEtud' => 'Koné',
+            'PrenomEtud' => 'Aïcha',
+            'EmailEtud' => 'aicha@example.test',
+            'MdpEtud' => 'not-used-in-this-test',
+        ]);
+        $student->groupes()->attach($this->group->IdGroupe, ['DateDebut' => '2026-01-05']);
+
+        return $student;
+    }
+}

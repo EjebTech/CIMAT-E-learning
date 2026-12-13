@@ -98,6 +98,21 @@ class TeacherSpaceTest extends TestCase
         $this->get("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations")->assertSee('Jean Dupont');
     }
 
+    public function test_teacher_pages_only_count_current_group_members(): void
+    {
+        [$teacher, , $group, $module] = $this->createContext();
+        $rendu = $this->createSubmission($this->createEvaluation($teacher, $this->createCourse($teacher, $module)), $group);
+        $group->etudiants()->updateExistingPivot($rendu->MatEtud, ['DateFin' => now()->toDateString()]);
+
+        $dashboard = $this->get("/Teacher/{$teacher->MatProf}");
+        $groupsPage = $this->get("/Teacher/{$teacher->MatProf}/Mes-groupes");
+
+        $dashboard->assertOk()->assertViewHas('effectif', 0);
+        $this->assertSame(0, $dashboard->viewData('groupes')->first()->etudiants_count);
+        $groupsPage->assertOk();
+        $this->assertCount(0, $groupsPage->viewData('students'));
+    }
+
     public function test_teacher_can_create_and_delete_own_course(): void
     {
         Storage::fake('public');
@@ -303,7 +318,7 @@ class TeacherSpaceTest extends TestCase
             ->assertDontSee('Devoir test');
     }
 
-    public function test_admin_registers_a_teacher_with_a_specialty_and_groups_and_a_student_without_a_group(): void
+    public function test_admin_registers_a_teacher_with_a_specialty_and_a_student_without_a_group(): void
     {
         [, , $group, $module] = $this->createContext();
 
@@ -313,12 +328,11 @@ class TeacherSpaceTest extends TestCase
             'EmailProf' => 'ali@example.com',
             'MdpProf' => 'secret1',
             'IdMod' => $module->IdMod,
-            'Groupes' => [$group->IdGroupe],
         ])->assertRedirect(route('Administrateur.liste-professeurs'));
 
         $ali = Professeur::where('EmailProf', 'ali@example.com')->firstOrFail();
         $this->assertSame($module->IdMod, $ali->IdMod);
-        $this->assertDatabaseHas('groupe_professeur', ['MatProf' => $ali->MatProf, 'IdGroupe' => $group->IdGroupe]);
+        $this->assertDatabaseMissing('groupe_professeur', ['MatProf' => $ali->MatProf]);
 
         $this->post(route('Administrateur.creer-professeur'), [
             'NomProf' => 'X', 'PrenomProf' => 'Y', 'EmailProf' => 'y@example.com', 'MdpProf' => 'secret1',

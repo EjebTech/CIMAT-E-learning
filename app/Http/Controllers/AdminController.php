@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\FormAdministrateurRequest;
+use App\Http\Requests\FormAjoutEtudiantsGroupeRequest;
 use App\Http\Requests\FormCoursRequest;
 use App\Http\Requests\FormCreationGroupeRequest;
+use App\Http\Requests\FormDeplacementEtudiantRequest;
 use App\Http\Requests\FormEtudiantRequest;
 use App\Http\Requests\FormEvaluationRequest;
 use App\Http\Requests\FormFormationRequest;
 use App\Http\Requests\FormGroupeRequest;
 use App\Http\Requests\FormModuleRequest;
+use App\Http\Requests\FormProfesseurModuleRequest;
 use App\Http\Requests\FormProfesseurRequest;
 use App\Models\Administrateur;
 use App\Models\Correction;
@@ -26,6 +29,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AdminController extends Controller
@@ -88,8 +92,7 @@ class AdminController extends Controller
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
         }
 
-        $evaluation = Evaluation::create($data);
-        $evaluation->professeur->rattacherAuGroupe($evaluation->IdGroupe);
+        Evaluation::create($data);
 
         return to_route('Administrateur.liste-evaluations')->with('success', "L’évaluation \"{$request->TitreEval}\" a été créée.");
     }
@@ -108,7 +111,6 @@ class AdminController extends Controller
         }
 
         $exercise->update($data);
-        $exercise->professeur->rattacherAuGroupe($exercise->IdGroupe);
 
         if ($request->hasFile('FichierEval') && $previousFile && Storage::disk('public')->exists($previousFile)) {
             Storage::disk('public')->delete($previousFile);
@@ -142,7 +144,7 @@ class AdminController extends Controller
     public function ListCorrection()
     {
         $submissions = Rendu::query()
-            ->with(['etudiant.groupes', 'evaluation.cours.module', 'evaluation.groupe', 'correction'])
+            ->with(['etudiant.groupesActuels', 'evaluation.cours.module', 'evaluation.groupe', 'correction'])
             ->latest()
             ->get();
 
@@ -353,7 +355,7 @@ class AdminController extends Controller
     // Groupes
     public function Groups()
     {
-        $group_list = Groupe::query()->with('formation')->orderByDesc('IdGroupe')->paginate(6);
+        $group_list = Groupe::query()->with('formation')->withCount('etudiantsActuels')->orderByDesc('IdGroupe')->paginate(6);
         $total_group = Groupe::count();
         $formations = Formation::all();
 
@@ -438,6 +440,195 @@ class AdminController extends Controller
         return to_route('Administrateur.groupes')->with('success', "Le groupe {$name} a été supprimé avec succès.");
     }
 
+    // Étudiants d'un groupe
+    public function groupStudents(Groupe $group): View
+    {
+        $group->load('formation');
+        $members = $group->etudiantsActuels()->orderBy('NomEtud')->orderBy('PrenomEtud')->get();
+        $formerMembers = $group->etudiants()->wherePivotNotNull('DateFin')->orderByPivot('DateFin', 'desc')->get();
+        $eligibleStudents = Etudiant::query()
+            ->where('IdForm', $group->IdForm)
+            ->when($group->SessionInscription, fn ($query, string $session) => $query->where('SessionInscription', $session))
+            ->whereDoesntHave('groupesActuels')
+            ->orderBy('NomEtud')
+            ->orderBy('PrenomEtud')
+            ->get();
+        $otherGroups = Groupe::query()
+            ->where('IdForm', $group->IdForm)
+            ->whereKeyNot($group->IdGroupe)
+            ->orderBy('NomGroupe')
+            ->get();
+
+        return view(
+            'Espace Administrateur.Groupe.etudiants_groupe',
+            compact('group', 'members', 'formerMembers', 'eligibleStudents', 'otherGroups')
+        );
+    }
+
+    public function addStudentsToGroup(FormAjoutEtudiantsGroupeRequest $request, Groupe $group): RedirectResponse
+    {
+        $studentIds = $request->validated('Etudiants');
+
+        DB::transaction(function () use ($group, $studentIds): void {
+            foreach ($studentIds as $studentId) {
+                $this->joinGroup($group, (int) $studentId);
+            }
+        });
+
+        $studentCount = count($studentIds);
+
+        return to_route('Administrateur.etudiants-du-groupe', $group)
+            ->with('success', "{$studentCount} étudiant(s) ajouté(s) au groupe {$group->NomGroupe}.");
+    }
+
+    public function moveStudent(FormDeplacementEtudiantRequest $request, Groupe $group, Etudiant $student): RedirectResponse
+    {
+        $target = Groupe::findOrFail($request->validated('IdGroupeCible'));
+
+        DB::transaction(function () use ($group, $target, $student): void {
+            $this->leaveGroup($group, $student->MatEtud);
+            $this->joinGroup($target, $student->MatEtud);
+        });
+
+        return to_route('Administrateur.etudiants-du-groupe', $group)
+            ->with('success', "{$student->PrenomEtud} {$student->NomEtud} a été déplacé vers le groupe {$target->NomGroupe}.");
+    }
+
+    public function removeStudent(Groupe $group, Etudiant $student): RedirectResponse
+    {
+        $removed = DB::transaction(function () use ($group, $student): bool {
+            if (! $group->etudiantsActuels()->whereKey($student->MatEtud)->exists()) {
+                return false;
+            }
+
+            $this->leaveGroup($group, $student->MatEtud);
+
+            return true;
+        });
+
+        if (! $removed) {
+            return to_route('Administrateur.etudiants-du-groupe', $group)
+                ->with('error', 'Cet étudiant n’est pas membre actuel de ce groupe.');
+        }
+
+        return to_route('Administrateur.etudiants-du-groupe', $group)
+            ->with('success', "{$student->PrenomEtud} {$student->NomEtud} a été retiré du groupe.");
+    }
+
+    /**
+     * Réactive l'ancienne appartenance si elle existe (clé primaire composite), sinon la crée.
+     */
+    private function joinGroup(Groupe $group, int $studentId): void
+    {
+        $membership = ['DateDebut' => now()->toDateString(), 'DateFin' => null];
+
+        if ($group->etudiants()->whereKey($studentId)->exists()) {
+            $group->etudiants()->updateExistingPivot($studentId, $membership);
+        } else {
+            $group->etudiants()->attach($studentId, $membership);
+        }
+    }
+
+    private function leaveGroup(Groupe $group, int $studentId): void
+    {
+        $group->etudiants()->updateExistingPivot($studentId, ['DateFin' => now()->toDateString()]);
+    }
+
+    // Professeurs d'un groupe
+    public function groupTeachers(Groupe $group): View
+    {
+        $group->load('formation.modules');
+        $modules = $group->formation?->modules->sortBy(fn (Module $module): string => Str::ascii($module->NomMod)) ?? collect();
+        $assigned = $group->professeurs()->orderBy('NomProf')->get();
+        $teachersByModule = $assigned->whereIn('pivot.IdMod', $modules->modelKeys())->keyBy('pivot.IdMod');
+        $otherTeachers = $assigned->diff($teachersByModule->values());
+        $teachers = Professeur::query()->with('specialite')->orderBy('NomProf')->orderBy('PrenomProf')->get();
+
+        return view(
+            'Espace Administrateur.Groupe.professeurs_groupe',
+            compact('group', 'modules', 'teachersByModule', 'otherTeachers', 'teachers')
+        );
+    }
+
+    public function changeModuleTeacher(FormProfesseurModuleRequest $request, Groupe $group, Module $module): RedirectResponse
+    {
+        abort_unless($group->formation?->modules()->whereKey($module->IdMod)->exists(), 404);
+
+        $teacher = Professeur::findOrFail($request->validated('MatProf'));
+        $moduleIds = $group->formation->modules()->pluck('modules.IdMod');
+        $redirect = to_route('Administrateur.professeurs-du-groupe', $group);
+
+        $teachesAnotherModule = $group->professeurs()
+            ->whereKey($teacher->MatProf)
+            ->wherePivotIn('IdMod', $moduleIds->reject(fn (int $id): bool => $id === $module->IdMod))
+            ->exists();
+
+        if ($teachesAnotherModule) {
+            return $redirect->with(
+                'error',
+                "{$teacher->nom_complet} enseigne déjà un autre module dans ce groupe : un professeur ne peut pas avoir deux modules du même groupe."
+            );
+        }
+
+        DB::transaction(function () use ($group, $module, $teacher): void {
+            $previousId = $group->professeurs()->wherePivot('IdMod', $module->IdMod)->first()?->MatProf;
+
+            if ($previousId === $teacher->MatProf) {
+                return;
+            }
+
+            // Le professeur peut déjà être rattaché sans module : cette ligne doublerait la clé primaire.
+            $group->professeurs()->detach($teacher->MatProf);
+
+            if ($previousId === null) {
+                $group->professeurs()->attach($teacher->MatProf, ['IdMod' => $module->IdMod]);
+
+                return;
+            }
+
+            $this->recordFormerTeacher($group, $previousId);
+            DB::table('groupe_professeur')
+                ->where('IdGroupe', $group->IdGroupe)
+                ->where('IdMod', $module->IdMod)
+                ->update(['MatProf' => $teacher->MatProf]);
+        });
+
+        return $redirect->with('success', "{$teacher->nom_complet} enseigne le module {$module->NomMod} dans ce groupe.");
+    }
+
+    /**
+     * Retire un rattachement qui ne correspond à aucun module de la formation.
+     */
+    public function removeGroupTeacher(Groupe $group, Professeur $teacher): RedirectResponse
+    {
+        $moduleIds = $group->formation?->modules()->pluck('modules.IdMod') ?? collect();
+        $assignment = $group->professeurs()->whereKey($teacher->MatProf)->first();
+        $redirect = to_route('Administrateur.professeurs-du-groupe', $group);
+
+        if ($assignment === null || $moduleIds->contains($assignment->pivot->IdMod)) {
+            return $redirect->with('error', 'Ce professeur ne peut pas être retiré : remplacez-le depuis la liste des modules.');
+        }
+
+        DB::transaction(function () use ($group, $teacher): void {
+            $this->recordFormerTeacher($group, $teacher->MatProf);
+            $group->professeurs()->detach($teacher->MatProf);
+        });
+
+        return $redirect->with('success', "{$teacher->nom_complet} a été retiré du groupe.");
+    }
+
+    /**
+     * Conserve la trace du départ pour que les cours déjà publiés restent visibles par le groupe.
+     */
+    private function recordFormerTeacher(Groupe $group, int $teacherId): void
+    {
+        DB::table('groupe_professeur_historique')->insert([
+            'IdGroupe' => $group->IdGroupe,
+            'MatProf' => $teacherId,
+            'DateFin' => now(),
+        ]);
+    }
+
     // Utilisateurs : Administrateurs
     public function ListAdmin()
     {
@@ -493,11 +684,10 @@ class AdminController extends Controller
         $professeurs = Professeur::query()->with(['specialite', 'groupes'])->orderByDesc('MatProf')->paginate(6);
         $total_professeurs = Professeur::count();
         $modules = Module::query()->orderBy('NomMod')->get();
-        $groupes = Groupe::query()->orderBy('NomGroupe')->get();
 
         return view(
             'Espace Administrateur.Utilisateurs.Formateur.liste_formateur',
-            compact('professeurs', 'total_professeurs', 'modules', 'groupes')
+            compact('professeurs', 'total_professeurs', 'modules')
         );
     }
 
@@ -505,10 +695,7 @@ class AdminController extends Controller
     {
         $data = $request->validated();
         $data['MdpProf'] = Hash::make($data['MdpProf']);
-        $groupIds = $data['Groupes'] ?? [];
-        unset($data['Groupes']);
         $professeur = Professeur::create($data);
-        $professeur->groupes()->sync($groupIds);
 
         return to_route('Administrateur.liste-professeurs')->with(
             'success',
@@ -526,10 +713,7 @@ class AdminController extends Controller
             $data['MdpProf'] = Hash::make($data['MdpProf']);
         }
 
-        $groupIds = $data['Groupes'] ?? [];
-        unset($data['Groupes']);
         $teacher->update($data);
-        $teacher->groupes()->sync($groupIds);
 
         return to_route('Administrateur.liste-professeurs')->with(
             'success',
@@ -548,8 +732,13 @@ class AdminController extends Controller
                 ->with('error', 'Impossible de supprimer ce professeur : des cours, évaluations ou corrections lui sont associés.');
         }
 
+        if ($teacher->groupes()->exists()) {
+            return to_route('Administrateur.liste-professeurs')
+                ->with('error', 'Ce professeur est encore affecté à un ou plusieurs groupes. Retirez-le d’abord depuis la section Groupes.');
+        }
+
         $name = "{$teacher->PrenomProf} {$teacher->NomProf}";
-        $teacher->groupes()->detach();
+        DB::table('groupe_professeur_historique')->where('MatProf', $teacher->MatProf)->delete();
         $teacher->delete();
 
         return to_route('Administrateur.liste-professeurs')->with('success', "Le professeur {$name} a été supprimé avec succès.");
@@ -580,7 +769,7 @@ class AdminController extends Controller
     // Liste des étudiants
     public function index(): View
     {
-        $etudiants = Etudiant::query()->with(['formation', 'groupes'])->orderByDesc('MatEtud')->paginate(6);
+        $etudiants = Etudiant::query()->with(['formation', 'groupesActuels'])->orderByDesc('MatEtud')->paginate(6);
         $total_etudiants = Etudiant::count();
         $formations = Formation::query()->orderBy('NomForm')->get();
 

@@ -45,9 +45,18 @@
                         <p style="color: #64748b; font-size: 0.84rem; margin-top: 6px;">
                             Formation : {{ $group->formation->NomForm ?? 'Aucune formation associée.' }}{{ $group->session_libelle ? ' · '.$group->session_libelle : '' }}
                         </p>
+                        <p style="color: #64748b; font-size: 0.84rem; margin-top: 6px;">
+                            Effectif : {{ $group->etudiants_actuels_count }} étudiant(s)
+                        </p>
                     </div>
                 </div>
-                <div class="content_card_footer" style="margin-top: 14px;">
+                <div class="content_card_footer" style="margin-top: 14px; flex-wrap: wrap;">
+                    <a class="btn_admin_secondary" href="{{ route('Administrateur.etudiants-du-groupe', $group) }}">
+                        <i class="fa-solid fa-user-gear" aria-hidden="true"></i> Gérer les étudiants
+                    </a>
+                    <a class="btn_admin_secondary" href="{{ route('Administrateur.professeurs-du-groupe', $group) }}">
+                        <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i> Gérer les professeurs
+                    </a>
                     <div class="table_actions">
                         <button
                             type="button"

@@ -74,6 +74,20 @@ Route::prefix('Admin')->name('Administrateur.')->group(function () {
 
     Route::put('/Groups/{group}', [AdminController::class, 'UpdateGroups'])->name('modifier-groupe');
 
+    Route::get('/Groups/{group}/Students', [AdminController::class, 'groupStudents'])->name('etudiants-du-groupe');
+
+    Route::post('/Groups/{group}/Students', [AdminController::class, 'addStudentsToGroup'])->name('ajouter-etudiants');
+
+    Route::post('/Groups/{group}/Students/{student}/Move', [AdminController::class, 'moveStudent'])->name('deplacer-etudiant');
+
+    Route::delete('/Groups/{group}/Students/{student}', [AdminController::class, 'removeStudent'])->name('retirer-etudiant');
+
+    Route::get('/Groups/{group}/Teachers', [AdminController::class, 'groupTeachers'])->name('professeurs-du-groupe');
+
+    Route::post('/Groups/{group}/Teachers/{module}', [AdminController::class, 'changeModuleTeacher'])->name('changer-professeur-module');
+
+    Route::delete('/Groups/{group}/Teachers/{teacher}', [AdminController::class, 'removeGroupTeacher'])->name('retirer-professeur-du-groupe');
+
     // Utilisateurs
 
     Route::post('/Insert-admin', [AdminController::class, 'InsertAdmin'])->name('creer-administrateur');

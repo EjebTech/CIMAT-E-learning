@@ -23,7 +23,6 @@ class AdminTeacherCrudTest extends TestCase
             'EmailProf' => 'awa@example.test',
             'TelProf' => '+22500000000',
             'IdMod' => $this->createModule()->IdMod,
-            'Groupes' => [$this->createGroup()->IdGroupe],
             'MdpProf' => 'clear-password',
         ]);
 
@@ -31,27 +30,13 @@ class AdminTeacherCrudTest extends TestCase
         $professeur = Professeur::where('EmailProf', 'awa@example.test')->firstOrFail();
         $this->assertNotSame('clear-password', $professeur->MdpProf);
         $this->assertTrue(Hash::check('clear-password', $professeur->MdpProf));
+        $this->assertDatabaseCount('groupe_professeur', 0);
 
         $listResponse = $this->get(route('Administrateur.liste-professeurs'));
         $listResponse->assertOk()
             ->assertSee('Awa Diallo')
             ->assertDontSee('clear-password')
             ->assertDontSee($professeur->MdpProf);
-    }
-
-    public function test_admin_can_create_a_professor_before_any_group_exists(): void
-    {
-        $response = $this->post(route('Administrateur.creer-professeur'), [
-            'NomProf' => 'Diallo',
-            'PrenomProf' => 'Awa',
-            'EmailProf' => 'awa@example.test',
-            'IdMod' => $this->createModule()->IdMod,
-            'MdpProf' => 'clear-password',
-        ]);
-
-        $response->assertRedirect(route('Administrateur.liste-professeurs'));
-        $this->assertDatabaseHas('professeurs', ['EmailProf' => 'awa@example.test']);
-        $this->assertDatabaseCount('groupe_professeur', 0);
     }
 
     public function test_professor_can_keep_the_same_email_and_password_when_updated(): void
@@ -64,7 +49,6 @@ class AdminTeacherCrudTest extends TestCase
             'EmailProf' => 'awa@example.test',
             'TelProf' => null,
             'IdMod' => $this->createModule()->IdMod,
-            'Groupes' => [$this->createGroup()->IdGroupe],
             'MdpProf' => '',
         ]);
 
@@ -72,6 +56,7 @@ class AdminTeacherCrudTest extends TestCase
         $professeur->refresh();
         $this->assertSame('Awa Marie', $professeur->PrenomProf);
         $this->assertTrue(Hash::check('existing-password', $professeur->MdpProf));
+        $this->assertDatabaseCount('groupe_professeur', 0);
     }
 
     public function test_professor_email_must_be_unique(): void
@@ -84,7 +69,6 @@ class AdminTeacherCrudTest extends TestCase
             'PrenomProf' => 'Awa',
             'EmailProf' => 'one@example.test',
             'IdMod' => $this->createModule()->IdMod,
-            'Groupes' => [$this->createGroup()->IdGroupe],
             'MdpProf' => '',
         ]);
 
@@ -107,6 +91,19 @@ class AdminTeacherCrudTest extends TestCase
         $response->assertRedirect(route('Administrateur.liste-professeurs'))
             ->assertSessionHas('error');
         $this->assertModelExists($professeur);
+    }
+
+    public function test_professor_cannot_be_deleted_while_assigned_to_a_group(): void
+    {
+        $professeur = $this->createProfessor('awa@example.test');
+        $this->createGroup()->professeurs()->attach($professeur->MatProf);
+
+        $response = $this->delete(route('Administrateur.supprimer-professeur', $professeur));
+
+        $response->assertRedirect(route('Administrateur.liste-professeurs'))
+            ->assertSessionHas('error', 'Ce professeur est encore affecté à un ou plusieurs groupes. Retirez-le d’abord depuis la section Groupes.');
+        $this->assertModelExists($professeur);
+        $this->assertDatabaseCount('groupe_professeur', 1);
     }
 
     private function createProfessor(string $email, string $password = 'existing-password'): Professeur

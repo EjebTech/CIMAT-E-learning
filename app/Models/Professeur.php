@@ -50,16 +50,6 @@ class Professeur extends Model
         return $this->hasMany(Evaluation::class, 'MatProf', 'MatProf');
     }
 
-    /**
-     * Rattache le professeur à un groupe sans retirer ses autres groupes.
-     */
-    public function rattacherAuGroupe(?int $idGroupe): void
-    {
-        if ($idGroupe !== null) {
-            $this->groupes()->syncWithoutDetaching([$idGroupe]);
-        }
-    }
-
     public function getNomCompletAttribute(): string
     {
         return "{$this->PrenomProf} {$this->NomProf}";

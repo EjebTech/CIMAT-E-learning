@@ -11,6 +11,7 @@ use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -50,15 +51,20 @@ class StudentController extends Controller
     // Devoirs et exercices
     public function Homeworks(Etudiant $etudiant): View
     {
-        $evaluations = $this->evaluationsOf($etudiant)
+        // Évaluations des groupes actuels, plus celles déjà rendues dans un ancien groupe.
+        $evaluations = Evaluation::query()
+            ->where(fn (Builder $query) => $query
+                ->whereIn('IdGroupe', $this->currentGroupIds($etudiant))
+                ->orWhereIn('CodeEval', $this->submissionsOf($etudiant)->select('CodeEval')))
             ->with(['cours.module', 'professeur', 'groupe'])
             ->latest()
             ->get();
+        $currentGroupIds = $this->currentGroupIds($etudiant);
 
         $submissions = $this->submissionsOf($etudiant)->with('correction')->get()->keyBy('CodeEval');
         $modules = $evaluations->pluck('cours.module')->filter()->unique('IdMod')->sortBy('NomMod')->values();
 
-        return view('Espace Apprenant.Evaluation.Exercices', compact('evaluations', 'submissions', 'modules'));
+        return view('Espace Apprenant.Evaluation.Exercices', compact('evaluations', 'submissions', 'modules', 'currentGroupIds'));
     }
 
     public function storeSubmission(FormRenduRequest $request, Etudiant $etudiant, Evaluation $evaluation): RedirectResponse
@@ -84,6 +90,11 @@ class StudentController extends Controller
     {
         abort_unless($this->submissionsOf($etudiant)->whereKey($rendu->getKey())->exists(), 404);
 
+        if (! $this->belongsToCurrentGroup($etudiant, $rendu)) {
+            return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+                ->with('error', 'Ce travail appartient à un ancien groupe : il ne peut plus être modifié.');
+        }
+
         if ($rendu->correction()->exists()) {
             return to_route('Etudiant.evaluations-et-corrections', $etudiant)
                 ->with('error', 'Ce travail est déjà corrigé : il ne peut plus être modifié.');
@@ -102,6 +113,11 @@ class StudentController extends Controller
     public function destroySubmission(Etudiant $etudiant, Rendu $rendu): RedirectResponse
     {
         abort_unless($this->submissionsOf($etudiant)->whereKey($rendu->getKey())->exists(), 404);
+
+        if (! $this->belongsToCurrentGroup($etudiant, $rendu)) {
+            return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+                ->with('error', 'Ce travail appartient à un ancien groupe : il ne peut plus être supprimé.');
+        }
 
         if ($rendu->correction()->exists()) {
             return to_route('Etudiant.evaluations-et-corrections', $etudiant)
@@ -151,7 +167,7 @@ class StudentController extends Controller
             ->map(fn (Collection|\Illuminate\Support\Collection $group) => $this->averageOf($group))
             ->sortDesc();
 
-        [$rank, $classSize] = $this->rankOf($etudiant, $average);
+        [$rank, $classSize] = $this->rankOf($etudiant);
 
         $trend = $corrected->sortBy('created_at')->values();
         $firstScore = $trend->isNotEmpty() ? $this->scoreOutOfTwenty($trend->first()) : null;
@@ -197,39 +213,59 @@ class StudentController extends Controller
     }
 
     /**
-     * Devoirs et exercices destinés aux groupes de l'étudiant.
+     * @return \Illuminate\Support\Collection<int, int>
+     */
+    private function currentGroupIds(Etudiant $etudiant): \Illuminate\Support\Collection
+    {
+        return $etudiant->groupesActuels()->pluck('groupes.IdGroupe');
+    }
+
+    /**
+     * Devoirs et exercices destinés aux groupes actuels de l'étudiant.
      *
      * @return Builder<Evaluation>
      */
     private function evaluationsOf(Etudiant $etudiant): Builder
     {
-        return Evaluation::query()->whereIn('IdGroupe', $etudiant->groupes()->pluck('groupes.IdGroupe'));
+        return Evaluation::query()->whereIn('IdGroupe', $this->currentGroupIds($etudiant));
     }
 
     /**
-     * Cours des professeurs qui gèrent les groupes de l'étudiant.
+     * Cours des professeurs qui gèrent les groupes actuels de l'étudiant,
+     * plus ceux publiés par leurs prédécesseurs avant leur remplacement.
      *
      * @return Builder<Cours>
      */
     private function coursesOf(Etudiant $etudiant): Builder
     {
         $professorIds = Professeur::query()
-            ->whereHas('groupes', fn (Builder $query) => $query->whereIn('groupes.IdGroupe', $etudiant->groupes()->pluck('groupes.IdGroupe')))
+            ->whereHas('groupes', fn (Builder $query) => $query->whereIn('groupes.IdGroupe', $this->currentGroupIds($etudiant)))
             ->pluck('MatProf');
 
-        return Cours::query()->whereIn('MatProf', $professorIds);
+        $groupIds = $this->currentGroupIds($etudiant);
+
+        return Cours::query()->where(fn (Builder $query) => $query
+            ->whereIn('MatProf', $professorIds)
+            ->orWhereExists(fn (QueryBuilder $history) => $history
+                ->from('groupe_professeur_historique')
+                ->whereIn('groupe_professeur_historique.IdGroupe', $groupIds)
+                ->whereColumn('groupe_professeur_historique.MatProf', 'cours.MatProf')
+                ->whereColumn('cours.created_at', '<=', 'groupe_professeur_historique.DateFin')));
     }
 
     /**
-     * Rendus de l'étudiant pour les évaluations de ses groupes actuels.
+     * Tous les rendus de l'étudiant, y compris ceux d'anciens groupes.
      *
      * @return Builder<Rendu>
      */
     private function submissionsOf(Etudiant $etudiant): Builder
     {
-        return Rendu::query()
-            ->where('MatEtud', $etudiant->MatEtud)
-            ->whereIn('CodeEval', $this->evaluationsOf($etudiant)->select('CodeEval'));
+        return Rendu::query()->where('MatEtud', $etudiant->MatEtud);
+    }
+
+    private function belongsToCurrentGroup(Etudiant $etudiant, Rendu $rendu): bool
+    {
+        return $this->evaluationsOf($etudiant)->whereKey($rendu->CodeEval)->exists();
     }
 
     private function scoreOutOfTwenty(Rendu $rendu): float
@@ -254,19 +290,15 @@ class StudentController extends Controller
     }
 
     /**
-     * Rang de l'étudiant parmi les étudiants de ses groupes.
+     * Rang de l'étudiant parmi les membres actuels de ses groupes, sur les évaluations de ces groupes.
      *
      * @return array{?int, int}
      */
-    private function rankOf(Etudiant $etudiant, ?float $average): array
+    private function rankOf(Etudiant $etudiant): array
     {
         $classmateIds = Etudiant::query()
-            ->whereHas('groupes', fn (Builder $query) => $query->whereIn('groupes.IdGroupe', $etudiant->groupes()->pluck('groupes.IdGroupe')))
+            ->whereHas('groupesActuels', fn (Builder $query) => $query->whereIn('groupes.IdGroupe', $this->currentGroupIds($etudiant)))
             ->pluck('MatEtud');
-
-        if ($average === null) {
-            return [null, $classmateIds->count()];
-        }
 
         $averages = Rendu::query()
             ->whereIn('MatEtud', $classmateIds)
@@ -276,6 +308,12 @@ class StudentController extends Controller
             ->get()
             ->groupBy('MatEtud')
             ->map(fn ($group) => $this->averageOf($group));
+
+        $average = $averages->get($etudiant->MatEtud);
+
+        if ($average === null) {
+            return [null, $classmateIds->count()];
+        }
 
         return [1 + $averages->filter(fn ($other) => $other > $average)->count(), $classmateIds->count()];
     }

@@ -34,7 +34,7 @@
                     <p>Consultez les cours dispensés par les formateurs de votre groupe : supports PDF à consulter ou vidéos à visionner.</p>
                 </div>
                 <div class="badge_pnc">
-                    <i class="fa-solid fa-plane-departure"></i> {{ $etudiant->groupes->pluck('NomGroupe')->join(', ') ?: 'Aucun groupe' }}
+                    <i class="fa-solid fa-plane-departure"></i> {{ $etudiant->groupesActuels->pluck('NomGroupe')->join(', ') ?: 'Aucun groupe' }}
                 </div>
             </section>
 

@@ -25,10 +25,10 @@ class TeacherController extends Controller
     // Dashboard
     public function DashboardTeacher(Professeur $professeur): View
     {
-        $groupes = $professeur->groupes()->withCount('etudiants')->orderBy('NomGroupe')->get();
+        $groupes = $professeur->groupes()->withCount('etudiantsActuels as etudiants_count')->orderBy('NomGroupe')->get();
 
         $submissions = $this->submissionsOf($professeur)
-            ->with(['etudiant.groupes', 'evaluation', 'correction'])
+            ->with(['etudiant.groupesActuels', 'evaluation', 'correction'])
             ->latest()
             ->get();
 
@@ -48,6 +48,7 @@ class TeacherController extends Controller
 
         $effectif = DB::table('etudiant_groupe')
             ->whereIn('IdGroupe', $groupes->pluck('IdGroupe'))
+            ->whereNull('DateFin')
             ->distinct()
             ->count('MatEtud');
 
@@ -81,7 +82,7 @@ class TeacherController extends Controller
             ->get();
 
         $submissions = $this->submissionsOf($professeur)
-            ->with(['etudiant.groupes', 'evaluation', 'correction'])
+            ->with(['etudiant.groupesActuels', 'evaluation', 'correction'])
             ->when($activeGroupId, fn (Builder $query) => $query->whereHas(
                 'evaluation',
                 fn (Builder $evaluationQuery) => $evaluationQuery->where('IdGroupe', $activeGroupId)
@@ -256,7 +257,7 @@ class TeacherController extends Controller
             $evaluations = $professeur->evaluations()->where('IdGroupe', $activeGroup->IdGroupe)->latest()->get();
             $evaluationIds = $evaluations->pluck('CodeEval');
 
-            $students = $activeGroup->etudiants()->orderBy('NomEtud')->get()->map(function ($student) use ($evaluationIds) {
+            $students = $activeGroup->etudiantsActuels()->orderBy('NomEtud')->get()->map(function ($student) use ($evaluationIds) {
                 $submissions = Rendu::query()
                     ->where('MatEtud', $student->MatEtud)
                     ->whereIn('CodeEval', $evaluationIds)

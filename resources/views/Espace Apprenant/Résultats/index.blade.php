@@ -30,7 +30,7 @@
                 <p>Consultez vos notes, suivez votre progression et analysez vos performances par matière tout au long de la session.</p>
             </div>
             <div class="badge_pnc">
-                <i class="fa-solid fa-plane-departure"></i> {{ $etudiant->groupes->pluck('NomGroupe')->join(', ') }}
+                <i class="fa-solid fa-plane-departure"></i> {{ $etudiant->groupesActuels->pluck('NomGroupe')->join(', ') }}
             </div>
         </section>
 

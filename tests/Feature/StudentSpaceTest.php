@@ -209,23 +209,58 @@ class StudentSpaceTest extends TestCase
             ->assertSee('15,0 / 20');
     }
 
-    public function test_grades_of_a_previous_group_are_hidden_but_kept_for_the_admin(): void
+    public function test_moved_student_keeps_past_grades_but_loses_the_courses_of_the_old_group(): void
     {
         $rendu = $this->createSubmission();
         Correction::create(['Note' => 15, 'Commentaire' => 'Ancienne correction', 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->teacher->MatProf]);
 
-        $this->student->groupes()->sync([$this->otherGroup->IdGroupe => ['DateDebut' => now()->toDateString()]]);
+        $this->moveStudentToOtherGroup();
 
-        $this->get($this->url('/Corrections'))->assertOk()->assertDontSee('Ancienne correction');
-        $this->get($this->url('/Results'))->assertOk()->assertDontSee('Devoir du groupe')->assertDontSee('15,0 / 20');
-        $this->delete($this->url("/Submissions/{$rendu->CodeRendu}"))->assertNotFound();
-
-        $this->assertModelExists($rendu);
+        $this->get($this->url('/Corrections'))->assertOk()->assertSee('Ancienne correction');
+        $this->get($this->url('/Results'))->assertOk()->assertSee('Devoir du groupe')->assertSee('15,0 / 20');
+        $this->get($this->url('/Programs&Courses'))->assertOk()->assertDontSee('Cours visible');
+        $this->get($this->url('/Homework&Corrections'))
+            ->assertOk()
+            ->assertSee('Devoir autre groupe')
+            ->assertSee('Devoir du groupe')
+            ->assertSee('lecture seule');
         $this->get(route('Administrateur.liste-corrections'))
             ->assertOk()
-            ->assertSee('Devoir du groupe')
             ->assertSee('ancien groupe')
             ->assertSee('Ancienne correction');
+    }
+
+    public function test_submission_of_a_previous_group_is_read_only(): void
+    {
+        $rendu = $this->createSubmission();
+        $this->moveStudentToOtherGroup();
+
+        $this->put($this->url("/Submissions/{$rendu->CodeRendu}"), [
+            'FichierRendu' => UploadedFile::fake()->create('nouveau.pdf', 100, 'application/pdf'),
+        ])->assertSessionHas('error');
+        $this->delete($this->url("/Submissions/{$rendu->CodeRendu}"))->assertSessionHas('error');
+
+        $this->assertSame('rendus/ancien.pdf', $rendu->fresh()->FichierRendu);
+        Storage::disk('public')->assertExists('rendus/ancien.pdf');
+    }
+
+    public function test_unsubmitted_evaluation_of_a_previous_group_disappears(): void
+    {
+        $this->moveStudentToOtherGroup();
+
+        $this->get($this->url('/Homework&Corrections'))->assertOk()->assertDontSee('Devoir du groupe');
+        $this->post($this->submissionUrl($this->evaluation), [
+            'FichierRendu' => UploadedFile::fake()->create('travail.pdf', 100, 'application/pdf'),
+        ])->assertNotFound();
+        $this->assertSame(0, Rendu::count());
+    }
+
+    public function test_rank_only_counts_current_members(): void
+    {
+        $leaver = $this->createStudent('parti@example.com', $this->group);
+        $this->group->etudiants()->updateExistingPivot($leaver->MatEtud, ['DateFin' => now()->toDateString()]);
+
+        $this->get($this->url('/Results'))->assertOk()->assertViewHas('classSize', 1);
     }
 
     public function test_student_can_update_profile_and_password(): void
@@ -296,6 +331,13 @@ class StudentSpaceTest extends TestCase
         $student->groupes()->attach($group->IdGroupe, ['DateDebut' => now()->toDateString()]);
 
         return $student;
+    }
+
+    private function moveStudentToOtherGroup(): void
+    {
+        $this->post(route('Administrateur.deplacer-etudiant', [$this->group, $this->student]), [
+            'IdGroupeCible' => $this->otherGroup->IdGroupe,
+        ])->assertSessionHas('success');
     }
 
     private function createSubmission(): Rendu

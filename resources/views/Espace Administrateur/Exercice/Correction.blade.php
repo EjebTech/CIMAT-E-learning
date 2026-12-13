@@ -42,7 +42,7 @@
                     $student = $rendu->etudiant;
                     $evaluation = $rendu->evaluation;
                     $correction = $rendu->correction;
-                    $isPreviousGroup = ! $student->groupes->contains('IdGroupe', $evaluation->IdGroupe);
+                    $isPreviousGroup = ! $student->groupesActuels->contains('IdGroupe', $evaluation->IdGroupe);
                 @endphp
                 <article class="submission_row" data-category="{{ $correction ? 'graded' : 'pending' }}">
                     <span class="submission_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student->PrenomEtud, 0, 1).mb_substr($student->NomEtud, 0, 1)) }}</span>

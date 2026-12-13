@@ -39,4 +39,12 @@ class Etudiant extends Model
         return $this->belongsToMany(Groupe::class, 'etudiant_groupe', 'MatEtud', 'IdGroupe')
             ->withPivot(['DateDebut', 'DateFin']);
     }
+
+    /**
+     * Groupes que l'étudiant n'a pas quittés.
+     */
+    public function groupesActuels(): BelongsToMany
+    {
+        return $this->groupes()->wherePivotNull('DateFin');
+    }
 }

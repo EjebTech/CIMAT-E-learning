@@ -77,7 +77,7 @@
                             </td>
                             <td>{{ $etudiant->TelEtud ?? '—' }}</td>
                             <td>{{ $etudiant->formation?->NomForm ?? '—' }} · {{ $sessionLabel }}</td>
-                            <td>{{ $etudiant->groupes->pluck('NomGroupe')->join(', ') ?: '—' }}</td>
+                            <td>{{ $etudiant->groupesActuels->pluck('NomGroupe')->join(', ') ?: '—' }}</td>
                             <td>{{ $etudiant->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">

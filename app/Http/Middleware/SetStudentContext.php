@@ -21,7 +21,7 @@ class SetStudentContext
 
         if ($etudiant instanceof Etudiant) {
             URL::defaults(['etudiant' => $etudiant->getKey()]);
-            View::share('etudiant', $etudiant->loadMissing('groupes'));
+            View::share('etudiant', $etudiant->loadMissing('groupesActuels'));
         }
 
         return $next($request);

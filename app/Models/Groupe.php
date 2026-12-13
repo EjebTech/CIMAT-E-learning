@@ -47,6 +47,14 @@ class Groupe extends Model
     }
 
     /**
+     * Étudiants qui n'ont pas quitté le groupe.
+     */
+    public function etudiantsActuels(): BelongsToMany
+    {
+        return $this->etudiants()->wherePivotNull('DateFin');
+    }
+
+    /**
      * Session en toutes lettres, par exemple « Janvier 2026 ».
      */
     public function getSessionLibelleAttribute(): ?string
