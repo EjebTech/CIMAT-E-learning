@@ -369,7 +369,8 @@ class AdminController extends Controller
     // Groupes
     public function Groups()
     {
-        $group_list = Groupe::query()->with(['formation.modules', 'professeurs'])->withCount('etudiantsActuels')->orderByDesc('IdGroupe')->paginate(6);
+        $group_list = Groupe::query()->with(['formation.modules', 'professeurs'])->withCount(['etudiantsActuels', 'etudiants', 'professeurs', 'cours', 'evaluations'])
+            ->orderByDesc('IdGroupe')->paginate(6);
         $total_group = Groupe::count();
         $formations = Formation::all();
 
@@ -446,21 +447,35 @@ class AdminController extends Controller
         return to_route('Administrateur.groupes')->with('success', "Le groupe {$group->NomGroupe} a été modifié avec succès.");
     }
 
+    /**
+     * Seules les évaluations bloquent la suppression, car des notes y sont attachées.
+     * Étudiants, professeurs et cours sont conservés : seul leur lien avec le groupe disparaît.
+     */
     public function DeleteGroups(Groupe $group): RedirectResponse
     {
-        if (
-            DB::table('etudiant_groupe')->where('IdGroupe', $group->IdGroupe)->exists()
-            || DB::table('groupe_professeur')->where('IdGroupe', $group->IdGroupe)->exists()
-        ) {
+        $isDeleted = DB::transaction(function () use ($group): bool {
+            // Le verrou retient la création d'une évaluation entre la vérification et la suppression.
+            $lockedGroup = Groupe::query()->lockForUpdate()->findOrFail($group->IdGroupe);
+
+            if ($lockedGroup->evaluations()->exists()) {
+                return false;
+            }
+
+            $lockedGroup->professeurs()->detach();
+            DB::table('groupe_professeur_historique')->where('IdGroupe', $lockedGroup->IdGroupe)->delete();
+            $lockedGroup->cours()->detach();
+            $lockedGroup->etudiants()->detach();
+            $lockedGroup->delete();
+
+            return true;
+        });
+
+        if (! $isDeleted) {
             return to_route('Administrateur.groupes')
-                ->with('error', 'Impossible de supprimer ce groupe : des étudiants ou des professeurs y sont associés.');
+                ->with('error', 'Ce groupe a des évaluations, il ne peut pas être supprimé car des notes y sont attachées.');
         }
 
-        $name = $group->NomGroupe;
-        $group->cours()->detach();
-        $group->delete();
-
-        return to_route('Administrateur.groupes')->with('success', "Le groupe {$name} a été supprimé avec succès.");
+        return to_route('Administrateur.groupes')->with('success', "Le groupe {$group->NomGroupe} a été supprimé avec succès.");
     }
 
     // Étudiants d'un groupe

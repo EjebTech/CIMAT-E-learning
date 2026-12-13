@@ -93,7 +93,7 @@
                             <td><span class="badge_status badge_info">{{ strtoupper($course->TypeCours) }}</span></td>
                             <td>{{ $course->module?->NomMod ?? '—' }}</td>
                             <td>{{ $course->professeur?->nom_complet ?? '—' }}</td>
-                            <td>{{ $course->groupes->pluck('NomGroupe')->implode(', ') ?: '—' }}</td>
+                            <td>{{ $course->groupes->pluck('NomGroupe')->implode(', ') ?: 'Aucun groupe' }}</td>
                             <td>{{ $course->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">

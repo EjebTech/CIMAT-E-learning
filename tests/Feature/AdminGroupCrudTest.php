@@ -2,13 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Cours;
 use App\Models\Etudiant;
+use App\Models\Evaluation;
 use App\Models\Formation;
 use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AdminGroupCrudTest extends TestCase
@@ -228,25 +229,88 @@ class AdminGroupCrudTest extends TestCase
         $this->assertModelMissing($group);
     }
 
-    public function test_group_cannot_be_deleted_while_students_are_assigned(): void
+    public function test_deleting_a_group_removes_its_links_and_keeps_students_teachers_and_courses(): void
     {
-        [$formation] = $this->createFormation();
-        $group = Groupe::create([
-            'NomGroupe' => 'Groupe affecté',
-            'IdForm' => $formation->IdForm,
-        ]);
-        DB::table('etudiant_groupe')->insert([
-            'MatEtud' => 123,
-            'IdGroupe' => $group->IdGroupe,
-            'DateDebut' => today()->toDateString(),
-            'DateFin' => null,
-        ]);
+        [$group, $student, $teacher, $course] = $this->createPopulatedGroup();
 
+        $this->get(route('Administrateur.groupes'))
+            ->assertSee('Professeurs affect', false)
+            ->assertSee('seul leur lien avec ce groupe dispara', false);
         $response = $this->delete(route('Administrateur.supprimer-groupe', $group));
 
-        $response->assertRedirect(route('Administrateur.groupes'))
-            ->assertSessionHas('error');
+        $response->assertRedirect(route('Administrateur.groupes'))->assertSessionHas('success');
+        $this->assertModelMissing($group);
+        $this->assertDatabaseCount('groupe_professeur', 0);
+        $this->assertDatabaseCount('cours_groupe', 0);
+        $this->assertDatabaseCount('etudiant_groupe', 0);
+        $this->assertModelExists($student);
+        $this->assertModelExists($teacher);
+        $this->assertModelExists($course);
+    }
+
+    public function test_group_with_an_evaluation_cannot_be_deleted(): void
+    {
+        [$group, , $teacher] = $this->createPopulatedGroup();
+        Evaluation::create([
+            'TitreEval' => 'Devoir noté',
+            'TypeEval' => 'devoir',
+            'IdMod' => $teacher->IdMod,
+            'MatProf' => $teacher->MatProf,
+            'IdGroupe' => $group->IdGroupe,
+        ]);
+
+        $page = $this->get(route('Administrateur.groupes'));
+        $response = $this->delete(route('Administrateur.supprimer-groupe', $group));
+
+        $page->assertSee('Suppression impossible')->assertDontSee('seul leur lien avec ce groupe', false);
+        $response->assertSessionHas('error', 'Ce groupe a des évaluations, il ne peut pas être supprimé car des notes y sont attachées.');
         $this->assertModelExists($group);
+        $this->assertDatabaseCount('groupe_professeur', 1);
+        $this->assertDatabaseCount('cours_groupe', 1);
+        $this->assertDatabaseCount('etudiant_groupe', 1);
+    }
+
+    public function test_course_left_without_a_group_is_shown_and_can_be_linked_again(): void
+    {
+        [$group, , $teacher, $course] = $this->createPopulatedGroup();
+        $other = Groupe::create(['NomGroupe' => 'PNC B', 'IdForm' => $group->IdForm]);
+        $other->professeurs()->attach($teacher->MatProf, ['IdMod' => $teacher->IdMod]);
+
+        $this->delete(route('Administrateur.supprimer-groupe', $group));
+
+        $space = "/Teacher/{$teacher->MatProf}/Cours-et-ressources";
+        $this->get($space)->assertSee('Cours conservé')->assertSee('Aucun groupe')->assertSee('Modifier Cours conservé');
+        $this->get(route('Administrateur.cours'))->assertSee('Cours conservé')->assertSee('Aucun groupe');
+
+        $this->put("{$space}/{$course->IdCours}", [
+            'TitreCours' => 'Cours conservé',
+            'TypeCours' => 'pdf',
+            'Groupes' => [$other->IdGroupe],
+        ])->assertSessionHas('success');
+
+        $this->assertSame([$other->IdGroupe], $course->groupes()->pluck('groupes.IdGroupe')->all());
+    }
+
+    /**
+     * @return array{Groupe, Etudiant, Professeur, Cours}
+     */
+    private function createPopulatedGroup(): array
+    {
+        [$formation, $safety] = $this->createFormation();
+        $group = Groupe::create(['NomGroupe' => 'PNC A', 'IdForm' => $formation->IdForm]);
+        $student = $this->createStudent('one@example.test', $formation);
+        $teacher = $this->createTeacher('awa@example.test', $safety);
+        $course = Cours::create([
+            'TitreCours' => 'Cours conservé',
+            'TypeCours' => 'pdf',
+            'IdMod' => $safety->IdMod,
+            'MatProf' => $teacher->MatProf,
+        ]);
+        $group->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-01-05']);
+        $group->professeurs()->attach($teacher->MatProf, ['IdMod' => $safety->IdMod]);
+        $group->cours()->attach($course->IdCours);
+
+        return [$group, $student, $teacher, $course];
     }
 
     /**

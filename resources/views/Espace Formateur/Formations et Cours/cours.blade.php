@@ -78,7 +78,7 @@
                                     <h3>{{ $course->TitreCours }}</h3>
                                     <p>{{ $course->DescCours ? Str::limit($course->DescCours, 90) : ($course->module?->NomMod ?? '') }}
                                     </p>
-                                    <small>Groupes : {{ $course->groupes->pluck('NomGroupe')->implode(', ') ?: '—' }}</small>
+                                    <small>Groupes : {{ $course->groupes->pluck('NomGroupe')->implode(', ') ?: 'Aucun groupe' }}</small>
                                 </div>
                             </div>
                             <div class="course_row_type" role="cell"><span class="course_type_badge">{{ $course->TypeCours === 'pdf' ? 'PDF' : 'Vidéo' }}</span></div>

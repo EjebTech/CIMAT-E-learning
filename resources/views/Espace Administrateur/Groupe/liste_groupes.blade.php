@@ -76,14 +76,21 @@
                             title="Modifier le groupe">
                             <i class="fa-regular fa-pen-to-square"></i>
                         </button>
-                        <form action="{{ route('Administrateur.supprimer-groupe', $group) }}" method="POST"
-                            onsubmit="return confirm('Voulez-vous vraiment supprimer ce groupe ?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="action_icon_btn btn_delete" title="Supprimer">
+                        @if ($group->evaluations_count > 0)
+                            <button type="button" class="action_icon_btn btn_delete" title="Suppression impossible"
+                                onclick="alert(@js('Ce groupe a des évaluations, il ne peut pas être supprimé car des notes y sont attachées.'));">
                                 <i class="fa-regular fa-trash-can"></i>
                             </button>
-                        </form>
+                        @else
+                            <form action="{{ route('Administrateur.supprimer-groupe', $group) }}" method="POST"
+                                onsubmit="return confirm(@js("Supprimer le groupe {$group->NomGroupe} ?\n\nÉtudiants (actuels et anciens) : {$group->etudiants_count}\nProfesseurs affectés : {$group->professeurs_count}\nCours liés : {$group->cours_count}\n\nLes étudiants, les professeurs et les cours seront conservés ; seul leur lien avec ce groupe disparaît."));">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="action_icon_btn btn_delete" title="Supprimer">
+                                    <i class="fa-regular fa-trash-can"></i>
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 </div>
             </article>
