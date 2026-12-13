@@ -42,6 +42,9 @@
                         <p style="color: #64748b; font-size: 0.84rem; margin: 0;">
                             {{ $formation->DescForm ?? 'Aucune description renseignée.' }}
                         </p>
+                        <p style="color: #475569; font-size: 0.8rem; margin: 8px 0 0;">
+                            <strong>Modules :</strong> {{ $formation->modules->pluck('NomMod')->join(', ') ?: '—' }}
+                        </p>
                     </div>
                 </div>
                 <div class="content_card_footer" style="margin-top: 14px;">
@@ -56,6 +59,7 @@
                             data-id="{{ $formation->IdForm }}"
                             data-name="{{ $formation->NomForm }}"
                             data-desc="{{ $formation->DescForm }}"
+                            data-modules="{{ $formation->modules->pluck('IdMod')->join(',') }}"
                             title="Modifier">
                             <i class="fa-regular fa-pen-to-square"></i>
                         </button>
@@ -107,6 +111,18 @@
                             <textarea id="program_desc" name="DescForm" rows="4">{{ old('DescForm') }}</textarea>
                             @error('DescForm')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
+                        <div class="admin_form_group col_full">
+                            <label>Modules de la formation</label>
+                            <div class="create_modules" style="display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;">
+                                @foreach ($modules as $module)
+                                    <label style="display:flex;align-items:center;gap:.4rem;font-weight:normal;">
+                                        <input type="checkbox" name="Modules[]" value="{{ $module->IdMod }}" @checked(in_array($module->IdMod, (array) old('Modules', [])))>
+                                        {{ $module->NomMod }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('Modules')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">
@@ -126,7 +142,7 @@
                     <i class="fa-regular fa-pen-to-square"></i>
                     <div>
                         <h2>Modifier la formation</h2>
-                        <p>Mettre à jour l'intitulé et la description.</p>
+                        <p>Mettre à jour l'intitulé, la description et les modules.</p>
                     </div>
                 </div>
                 <button type="button" class="admin_modal_close" data-modal-close="editProgramModal"
@@ -146,6 +162,18 @@
                             <label for="edit_program_desc">Description</label>
                             <textarea id="edit_program_desc" name="DescForm" rows="4"></textarea>
                             @error('DescForm')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group col_full">
+                            <label>Modules de la formation</label>
+                            <div class="edit_modules" style="display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;">
+                                @foreach ($modules as $module)
+                                    <label style="display:flex;align-items:center;gap:.4rem;font-weight:normal;">
+                                        <input type="checkbox" name="Modules[]" value="{{ $module->IdMod }}">
+                                        {{ $module->NomMod }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('Modules')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
                 </div>
@@ -167,6 +195,10 @@
                 form.querySelector('#edit_formation_id').value = button.dataset.id ?? '';
                 form.querySelector('#edit_program_name').value = button.dataset.name ?? '';
                 form.querySelector('#edit_program_desc').value = button.dataset.desc ?? '';
+                const selectedModules = (button.dataset.modules ?? '').split(',');
+                form.querySelectorAll('.edit_modules input[type=checkbox]').forEach((box) => {
+                    box.checked = selectedModules.includes(box.value);
+                });
             });
         });
         @if ($errors->any())
@@ -176,6 +208,10 @@
                 editProgramForm.querySelector('#edit_formation_id').value = @json(old('editing_formation_id'));
                 editProgramForm.querySelector('#edit_program_name').value = @json(old('NomForm', ''));
                 editProgramForm.querySelector('#edit_program_desc').value = @json(old('DescForm', ''));
+                const failedModules = @json(array_map('strval', (array) old('Modules', [])));
+                editProgramForm.querySelectorAll('.edit_modules input[type=checkbox]').forEach((box) => {
+                    box.checked = failedModules.includes(box.value);
+                });
                 document.getElementById('editProgramModal')?.removeAttribute('hidden');
             @else
                 document.getElementById('createProgramModal')?.removeAttribute('hidden');

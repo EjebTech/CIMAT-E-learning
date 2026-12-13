@@ -25,6 +25,8 @@ class FormFormationRequest extends FormRequest
         return [
             'NomForm' => ['required', 'string', 'max:255'],
             'DescForm' => ['nullable', 'string'],
+            'Modules' => ['required', 'array', 'min:1'],
+            'Modules.*' => ['integer', 'exists:modules,IdMod'],
         ];
     }
 
@@ -38,6 +40,11 @@ class FormFormationRequest extends FormRequest
             'NomForm.string' => 'Le nom de la formation doit être une chaîne de caractères.',
             'NomForm.max' => 'Le nom de la formation ne peut pas dépasser 255 caractères.',
             'DescForm.string' => 'La description doit être une chaîne de caractères.',
+            'Modules.required' => 'Veuillez sélectionner au moins un module.',
+            'Modules.array' => 'La sélection des modules est invalide.',
+            'Modules.min' => 'Veuillez sélectionner au moins un module.',
+            'Modules.*.integer' => 'Un module sélectionné est invalide.',
+            'Modules.*.exists' => 'Un module sélectionné n’existe pas.',
         ];
     }
 }

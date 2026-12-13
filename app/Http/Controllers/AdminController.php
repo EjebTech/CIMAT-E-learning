@@ -259,12 +259,13 @@ class AdminController extends Controller
     // CRUD réel Formation
     public function indexFormation(): View
     {
-        $formations = Formation::query()->orderByDesc('IdForm')->paginate(9);
+        $formations = Formation::query()->with('modules')->orderByDesc('IdForm')->paginate(9);
         $total_formations = Formation::count();
+        $modules = Module::query()->orderBy('NomMod')->get();
 
         return view(
             'Espace Administrateur.Formation et cours.Formation',
-            compact('formations', 'total_formations')
+            compact('formations', 'total_formations', 'modules')
         );
     }
 
@@ -281,29 +282,35 @@ class AdminController extends Controller
 
     public function storeFormation(FormFormationRequest $request): RedirectResponse
     {
-        Formation::create($request->validated());
+        $data = $request->validated();
+        $moduleIds = $data['Modules'];
+        unset($data['Modules']);
+        $formation = Formation::create($data);
+        $formation->modules()->sync($moduleIds);
 
         return to_route('Administrateur.formations')->with('success', "La formation \"{$request->NomForm}\" a été créée avec succès.");
     }
 
     public function updateFormation(FormFormationRequest $request, Formation $formation): RedirectResponse
     {
-        $formation->update($request->validated());
+        $data = $request->validated();
+        $moduleIds = $data['Modules'];
+        unset($data['Modules']);
+        $formation->update($data);
+        $formation->modules()->sync($moduleIds);
 
         return to_route('Administrateur.formations')->with('success', "La formation \"{$formation->NomForm}\" a été modifiée avec succès.");
     }
 
     public function destroyFormation(Formation $formation): RedirectResponse
     {
-        if (
-            Groupe::query()->where('IdForm', $formation->IdForm)->exists()
-            || DB::table('formation_module')->where('IdForm', $formation->IdForm)->exists()
-        ) {
+        if (Groupe::query()->where('IdForm', $formation->IdForm)->exists()) {
             return to_route('Administrateur.formations')
-                ->with('error', 'Impossible de supprimer cette formation : des groupes ou des modules y sont associés.');
+                ->with('error', 'Impossible de supprimer cette formation : des groupes y sont associés.');
         }
 
         $name = $formation->NomForm;
+        $formation->modules()->detach();
         $formation->delete();
 
         return to_route('Administrateur.formations')->with('success', "La formation \"{$name}\" a été supprimée avec succès.");
