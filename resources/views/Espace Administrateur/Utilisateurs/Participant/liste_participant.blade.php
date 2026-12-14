@@ -81,6 +81,9 @@
                             <td>{{ $etudiant->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">
+                                    <a class="btn_admin_secondary" href="{{ route('Administrateur.parcours-etudiant', $etudiant) }}">
+                                        <i class="fa-solid fa-route" aria-hidden="true"></i> Parcours
+                                    </a>
                                     <button
                                         type="button"
                                         class="action_icon_btn btn_edit_student"

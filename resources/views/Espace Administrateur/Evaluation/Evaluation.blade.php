@@ -169,18 +169,12 @@
                             @error('IdGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
-                            <label for="create_evaluation_module">Module</label>
-                            <select id="create_evaluation_module" name="IdMod" data-selected="{{ $editFailed ? '' : old('IdMod') }}" required>
-                                <option value="">-- Choisir un module --</option>
-                            </select>
-                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
                             <label for="create_evaluation_professor">Professeur</label>
                             <select id="create_evaluation_professor" name="MatProf" data-selected="{{ $editFailed ? '' : old('MatProf') }}" required>
                                 <option value="">-- Choisir un professeur --</option>
                             </select>
                             @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="create_evaluation_instructions">Instructions</label>
@@ -253,18 +247,12 @@
                             @error('IdGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
-                            <label for="edit_evaluation_module">Module</label>
-                            <select id="edit_evaluation_module" name="IdMod" required>
-                                <option value="">-- Choisir un module --</option>
-                            </select>
-                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
                             <label for="edit_evaluation_professor">Professeur</label>
                             <select id="edit_evaluation_professor" name="MatProf" required>
                                 <option value="">-- Choisir un professeur --</option>
                             </select>
                             @error('MatProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            @error('IdMod')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_evaluation_instructions">Instructions</label>

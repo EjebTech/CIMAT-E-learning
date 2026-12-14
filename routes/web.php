@@ -114,6 +114,8 @@ Route::prefix('Admin')->name('Administrateur.')->group(function () {
 
     Route::get('/Insert-student', [AdminController::class, 'InsertStudent'])->name('formulaire-etudiant');
 
+    Route::get('/Student/{student}/Path', [AdminController::class, 'studentPath'])->name('parcours-etudiant');
+
     Route::get('/List-student', [AdminController::class, 'index'])->name('liste-etudiants'); // afficher les etudiants
 
     Route::post('/List-student', [AdminController::class, 'store'])->name('creer-etudiant'); // créer un etudiant

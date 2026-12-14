@@ -111,22 +111,38 @@ class AdminEvaluationCrudTest extends TestCase
         $this->assertModelExists($evaluation);
     }
 
-    public function test_admin_cannot_assign_a_professor_who_does_not_teach_the_module_in_the_group(): void
+    public function test_admin_cannot_assign_a_professor_who_does_not_teach_in_the_group(): void
     {
         [$module, $professeur] = $this->createModuleAndProfessor();
         $group = $this->createGroup($module, $professeur);
-        $otherModule = Module::create(['NomMod' => 'Service']);
+        $group->professeurs()->detach();
 
         $response = $this->post(route('Administrateur.creer-evaluation'), [
             'TitreEval' => 'Évaluation refusée',
             'TypeEval' => 'devoir',
             'IdGroupe' => $group->IdGroupe,
-            'IdMod' => $otherModule->IdMod,
             'MatProf' => $professeur->MatProf,
         ]);
 
-        $response->assertSessionHasErrors(['IdMod' => "Ce professeur n'est pas affecté à ce module dans ce groupe."]);
+        $response->assertSessionHasErrors(['MatProf' => 'Ce professeur n’est affecté à aucun module dans ce groupe.']);
         $this->assertDatabaseCount('evaluations', 0);
+    }
+
+    public function test_the_module_is_the_one_the_professor_teaches_in_the_group(): void
+    {
+        [$module, $professeur] = $this->createModuleAndProfessor();
+        $group = $this->createGroup($module, $professeur);
+        $page = $this->get(route('Administrateur.liste-evaluations'))->assertDontSee('name="IdMod"', false);
+
+        $this->post(route('Administrateur.creer-evaluation'), [
+            'TitreEval' => 'Sans choisir le module',
+            'TypeEval' => 'devoir',
+            'IdGroupe' => $group->IdGroupe,
+            'MatProf' => $professeur->MatProf,
+            'IdMod' => Module::create(['NomMod' => 'Service'])->IdMod,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('evaluations', ['TitreEval' => 'Sans choisir le module', 'IdMod' => $module->IdMod]);
     }
 
     public function test_evaluation_form_offers_the_formation_modules_and_their_professor(): void

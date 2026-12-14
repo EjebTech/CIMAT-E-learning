@@ -12,6 +12,7 @@ use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AdminGroupStudentsTest extends TestCase
@@ -194,6 +195,25 @@ class AdminGroupStudentsTest extends TestCase
         $this->assertMembership($student, $foreignGroup, '2026-03-10', null);
         $this->assertSame($submissionBefore, Rendu::sole()->getAttributes());
         $this->assertSame($correctionBefore, Correction::sole()->getAttributes());
+    }
+
+    public function test_moving_to_another_session_of_the_same_formation_updates_the_student_and_keeps_grades(): void
+    {
+        $this->travelTo('2026-12-10');
+        $group = $this->group;
+        $group->update(['SessionInscription' => '2026-12']);
+        $target = $this->createGroup('PNC Mars', $this->formation, '2027-03');
+        $student = $this->createStudent('Membre', $group, session: '2026-12');
+        $this->createCorrectedSubmission($student);
+        $rowsBefore = [DB::table('rendus')->get()->all(), DB::table('corrections')->get()->all()];
+
+        $this->post(route('Administrateur.deplacer-etudiant', [$group, $student]), ['IdGroupeCible' => $target->IdGroupe])
+            ->assertSessionHas('success');
+
+        $this->assertEnrollment($student, $this->formation, '2027-03');
+        $this->assertMembership($student, $group, '2026-01-05', '2026-12-10');
+        $this->assertMembership($student, $target, '2026-12-10', null);
+        $this->assertEquals($rowsBefore, [DB::table('rendus')->get()->all(), DB::table('corrections')->get()->all()]);
     }
 
     public function test_student_of_another_formation_can_be_added_when_all_students_are_shown(): void

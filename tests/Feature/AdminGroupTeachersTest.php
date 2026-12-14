@@ -205,12 +205,11 @@ class AdminGroupTeachersTest extends TestCase
         $response = $this->post(route('Administrateur.creer-evaluation'), [
             'TitreEval' => 'Devoir sans professeur',
             'TypeEval' => 'devoir',
-            'IdMod' => $this->safety->IdMod,
             'MatProf' => $this->teacher->MatProf,
             'IdGroupe' => $this->group->IdGroupe,
         ]);
 
-        $response->assertSessionHasErrors('IdMod');
+        $response->assertSessionHasErrors('MatProf');
         $this->assertDatabaseCount('evaluations', 0);
     }
 

@@ -550,7 +550,8 @@ class AdminController extends Controller
             $this->leaveGroup($group, $student->MatEtud);
             $this->joinGroup($target, $student->MatEtud);
 
-            if ($student->IdForm !== $target->IdForm) {
+            if ($student->IdForm !== $target->IdForm
+                || ($target->SessionInscription !== null && $student->SessionInscription !== $target->SessionInscription)) {
                 $this->alignEnrollment($student, $target);
             }
         });
@@ -937,6 +938,30 @@ class AdminController extends Controller
         return view(
             'Espace Administrateur.Utilisateurs.Participant.liste_participant',
             compact('etudiants', 'total_etudiants', 'formations')
+        );
+    }
+
+    /**
+     * Parcours de l'étudiant : toutes ses appartenances, en consultation seule.
+     */
+    public function studentPath(Etudiant $student): View
+    {
+        $student->load('formation');
+        $groups = $student->groupes()->with('formation')
+            ->orderByPivot('DateDebut', 'desc')
+            ->orderByPivot('DateFin')
+            ->get();
+        $averages = Rendu::query()
+            ->where('MatEtud', $student->MatEtud)
+            ->has('correction')
+            ->with(['evaluation', 'correction'])
+            ->get()
+            ->groupBy(fn (Rendu $submission) => $submission->evaluation?->IdGroupe)
+            ->map(fn (Collection $submissions) => $submissions->avg('correction.Note'));
+
+        return view(
+            'Espace Administrateur.Utilisateurs.Participant.parcours_etudiant',
+            compact('student', 'groups', 'averages')
         );
     }
 

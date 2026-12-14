@@ -7,6 +7,7 @@ use App\Http\Requests\FormRenduRequest;
 use App\Models\Cours;
 use App\Models\Etudiant;
 use App\Models\Evaluation;
+use App\Models\Groupe;
 use App\Models\Rendu;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -162,11 +163,25 @@ class StudentController extends Controller
     // Résultats
     public function Results(Etudiant $etudiant): View
     {
-        $corrected = $this->submissionsOf($etudiant)
+        $allCorrected = $this->submissionsOf($etudiant)
             ->has('correction')
             ->with(['evaluation.module', 'correction'])
             ->latest()
             ->get();
+        // Les indicateurs ne portent que sur les groupes actuels.
+        $currentEvaluationIds = $this->evaluationsOf($etudiant)->pluck('CodeEval');
+        $corrected = $allCorrected->whereIn('CodeEval', $currentEvaluationIds)->values();
+
+        $formerGroups = $etudiant->groupes()->wherePivotNotNull('DateFin')->with('formation')->orderByPivot('DateFin', 'desc')->get();
+        $formerResults = $formerGroups->map(function (Groupe $group) use ($allCorrected): array {
+            $submissions = $allCorrected->where('evaluation.IdGroupe', $group->IdGroupe)->values();
+
+            return [
+                'group' => $group,
+                'submissions' => $submissions,
+                'average' => $this->averageOf($submissions),
+            ];
+        });
 
         $average = $this->averageOf($corrected);
         $best = $corrected->sortByDesc(fn (Rendu $rendu) => (float) $rendu->correction->Note)->first();
@@ -183,6 +198,8 @@ class StudentController extends Controller
 
         return view('Espace Apprenant.Résultats.index', [
             'corrected' => $corrected,
+            'hasCurrentGroup' => $etudiant->groupesActuels()->exists(),
+            'formerResults' => $formerResults,
             'average' => $average,
             'best' => $best,
             'averageByModule' => $averageByModule,

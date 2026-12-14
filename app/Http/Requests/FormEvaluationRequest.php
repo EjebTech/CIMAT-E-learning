@@ -20,7 +20,8 @@ class FormEvaluationRequest extends FormRequest
     }
 
     /**
-     * Dans l'espace professeur, le professeur est celui de l'URL.
+     * Dans l'espace formateur, le professeur est celui de l'URL. Dans l'espace administrateur,
+     * le module se déduit du professeur et de son groupe.
      */
     protected function prepareForValidation(): void
     {
@@ -28,7 +29,14 @@ class FormEvaluationRequest extends FormRequest
 
         if ($professeur instanceof Professeur) {
             $this->merge(['MatProf' => $professeur->MatProf]);
+
+            return;
         }
+
+        $this->merge(['IdMod' => DB::table('groupe_professeur')
+            ->where('IdGroupe', $this->integer('IdGroupe'))
+            ->where('MatProf', $this->integer('MatProf'))
+            ->value('IdMod')]);
     }
 
     /**
@@ -36,8 +44,8 @@ class FormEvaluationRequest extends FormRequest
      */
     public function rules(): array
     {
-        $isTeacherCreating = $this->route('professeur') instanceof Professeur
-            && $this->route('evaluation') === null;
+        $isTeacherSpace = $this->route('professeur') instanceof Professeur;
+        $isTeacherCreating = $isTeacherSpace && $this->route('evaluation') === null;
 
         return [
             'TitreEval' => ['required', 'string', 'max:255'],
@@ -46,8 +54,10 @@ class FormEvaluationRequest extends FormRequest
             'FichierEval' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,txt,zip', 'max:5120'],
             'FichierCorrection' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
             'SupprimerFichierCorrection' => ['nullable', 'boolean'],
-            'IdMod' => ['bail', 'required', 'integer', 'exists:modules,IdMod', $this->assignmentRule()],
-            'MatProf' => ['required', 'integer', 'exists:professeurs,MatProf'],
+            'IdMod' => $isTeacherSpace
+                ? ['bail', 'required', 'integer', 'exists:modules,IdMod', $this->assignmentRule()]
+                : ['nullable', 'integer'],
+            'MatProf' => ['bail', 'required', 'integer', 'exists:professeurs,MatProf', ...($isTeacherSpace ? [] : [$this->moduleInGroupRule()])],
             'IdGroupe' => ['required', 'integer', $this->groupRule(), ...($isTeacherCreating ? [$this->currentGroupRule()] : [])],
         ];
     }
@@ -68,7 +78,7 @@ class FormEvaluationRequest extends FormRequest
                 }
 
                 foreach (['IdGroupe' => 'le groupe', 'IdMod' => 'le module'] as $field => $label) {
-                    if ($evaluation->{$field} !== null && $this->integer($field) !== (int) $evaluation->{$field}) {
+                    if ($evaluation->{$field} !== null && $this->input($field) !== null && $this->integer($field) !== (int) $evaluation->{$field}) {
                         $validator->errors()->add($field, "Des travaux ont déjà été rendus : {$label} de cette évaluation ne peut plus changer.");
                     }
                 }
@@ -124,6 +134,18 @@ class FormEvaluationRequest extends FormRequest
 
             if (! $isAssigned) {
                 $fail("Ce professeur n'est pas affecté à ce module dans ce groupe.");
+            }
+        };
+    }
+
+    /**
+     * Le professeur choisi doit enseigner un module dans le groupe choisi.
+     */
+    private function moduleInGroupRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if ($this->input('IdMod') === null) {
+                $fail('Ce professeur n’est affecté à aucun module dans ce groupe.');
             }
         };
     }
