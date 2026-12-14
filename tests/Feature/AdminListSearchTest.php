@@ -173,6 +173,50 @@ class AdminListSearchTest extends TestCase
         return Collection::make($items->items())->map(fn ($item) => $item->getKey())->all();
     }
 
+    public function test_student_list_shows_the_formation_alone_and_the_session_of_each_current_group(): void
+    {
+        $formation = Formation::create(['NomForm' => 'Billetterie']);
+        $member = $this->createStudent('Koné', 'Awa', 'awa@example.test', $formation->IdForm);
+        foreach ([['Billetterie A', '2027-03'], ['Sans date', null]] as [$name, $session]) {
+            Groupe::create(['NomGroupe' => $name, 'IdForm' => $formation->IdForm, 'SessionInscription' => $session])
+                ->etudiants()->attach($member->MatEtud, ['DateDebut' => '2026-12-01']);
+        }
+        $member->update(['SessionInscription' => '2026-12']);
+
+        $this->get(route('Administrateur.liste-etudiants'))
+            ->assertOk()
+            ->assertSeeInOrder(['<th>Formation</th>', '<th>Groupe / Session</th>'], false)
+            ->assertDontSee('Formation / Session')
+            ->assertSee('<td>Billetterie</td>', false)
+            ->assertSee('<div>Billetterie A · mars 2027</div>', false)
+            ->assertSee('<div>Sans date</div>', false)
+            ->assertDontSee('décembre 2026')
+            ->assertDontSee('Décembre 2026')
+            ->assertDontSee('Aucun groupe');
+    }
+
+    public function test_student_without_a_current_group_is_shown_as_such(): void
+    {
+        $this->createStudent('Koné', 'Awa', 'awa@example.test');
+
+        $this->get(route('Administrateur.liste-etudiants'))->assertSee('Aucun groupe');
+    }
+
+    public function test_students_are_found_by_the_session_of_their_current_group(): void
+    {
+        $formation = Formation::create(['NomForm' => 'PNC']);
+        $march = Groupe::create(['NomGroupe' => 'Alpha', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2027-03']);
+        $member = $this->createStudent('Koné', 'Awa', 'awa@example.test', $formation->IdForm);
+        $former = $this->createStudent('Bamba', 'Ali', 'ali@example.test', $formation->IdForm);
+        $march->etudiants()->attach($member->MatEtud, ['DateDebut' => '2026-12-01']);
+        $march->etudiants()->attach($former->MatEtud, ['DateDebut' => '2026-09-01', 'DateFin' => '2026-10-01']);
+
+        foreach (['mars 2027', 'MARS', '2027-03'] as $term) {
+            $this->assertSame([$member->MatEtud], $this->listed('liste-etudiants', 'etudiants', ['q' => $term]), $term);
+        }
+        $this->assertSame([], $this->listed('liste-etudiants', 'etudiants', ['q' => 'avril 2027']));
+    }
+
     private function createStudents(int $count): void
     {
         foreach (range(1, $count) as $number) {

@@ -227,9 +227,8 @@ class AdminGroupCrudTest extends TestCase
         $this->assertSame('2026-12', $student->fresh()->SessionInscription);
         $this->assertDatabaseCount('etudiant_groupe', 2);
         $this->get(route('Administrateur.liste-etudiants'))
-            ->assertSee('Formation PNC · Décembre 2026')
-            ->assertSee('PNC 2027 (mars 2027)')
-            ->assertSee('PNC 2029 (janvier 2029)');
+            ->assertSee('PNC 2027 · mars 2027')
+            ->assertSee('PNC 2029 · janvier 2029');
     }
 
     public function test_group_name_is_asked_right_after_the_session(): void

@@ -13,6 +13,7 @@ use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CorrectionPublicationTest extends TestCase
@@ -51,11 +52,13 @@ class CorrectionPublicationTest extends TestCase
         $otherGroup = Groupe::create(['NomGroupe' => 'PNC B', 'IdForm' => $this->group->IdForm]);
         $outsider = $this->createStudent('paul@example.test', $otherGroup);
 
-        $this->post("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations", $this->payload([
+        $evaluation = $this->createEvaluation();
+
+        $this->put("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations/{$evaluation->CodeEval}", $this->payload([
             'FichierCorrection' => UploadedFile::fake()->create('corrige.pdf', 100, 'application/pdf'),
         ]))->assertSessionHasNoErrors();
 
-        $path = Evaluation::firstOrFail()->FichierCorrection;
+        $path = $evaluation->refresh()->FichierCorrection;
         $this->assertStringStartsWith('corrections/', $path);
         Storage::disk('public')->assertExists($path);
         foreach (['Corrections', 'Homework&Corrections'] as $page) {
@@ -101,13 +104,70 @@ class CorrectionPublicationTest extends TestCase
 
     public function test_correction_file_must_be_a_pdf_or_word_document(): void
     {
-        $response = $this->post(route('Administrateur.creer-evaluation'), $this->payload([
+        $evaluation = $this->createEvaluation();
+
+        $response = $this->put(route('Administrateur.modifier-evaluation', $evaluation), $this->payload([
             'MatProf' => $this->teacher->MatProf,
             'FichierCorrection' => UploadedFile::fake()->create('corrige.exe', 100, 'application/x-msdownload'),
         ]));
 
         $response->assertSessionHasErrors(['FichierCorrection' => 'Le fichier de correction doit être un document PDF ou Word.']);
-        $this->assertDatabaseCount('evaluations', 0);
+        $this->assertNull($evaluation->refresh()->FichierCorrection);
+    }
+
+    #[DataProvider('spaces')]
+    public function test_a_correction_file_sent_at_creation_is_ignored(string $space, string $filename): void
+    {
+        $url = $space === 'admin'
+            ? route('Administrateur.creer-evaluation')
+            : "/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations";
+
+        $this->post($url, $this->payload([
+            'MatProf' => $this->teacher->MatProf,
+            'FichierCorrection' => UploadedFile::fake()->create($filename, 100),
+            'SupprimerFichierCorrection' => '1',
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertNull(Evaluation::sole()->FichierCorrection);
+        $this->assertSame([], Storage::disk('public')->allFiles('corrections'));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function spaces(): array
+    {
+        return [
+            'administrateur, fichier valide' => ['admin', 'corrige.pdf'],
+            'administrateur, fichier refusé à la modification' => ['admin', 'corrige.exe'],
+            'formateur, fichier valide' => ['teacher', 'corrige.pdf'],
+            'formateur, fichier refusé à la modification' => ['teacher', 'corrige.exe'],
+        ];
+    }
+
+    public function test_only_the_edit_forms_offer_a_correction_file(): void
+    {
+        $this->createEvaluation();
+
+        $admin = $this->get(route('Administrateur.liste-evaluations'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($admin, 'name="FichierCorrection"'));
+        $this->assertStringContainsString('id="edit_evaluation_correction"', $admin);
+
+        // Côté formateur : le modal de modification, plus l'envoi rapide sur l'évaluation d'un collègue.
+        $colleague = Professeur::create([
+            'NomProf' => 'Koné',
+            'PrenomProf' => 'Ali',
+            'EmailProf' => 'ali@example.test',
+            'MdpProf' => 'not-used-in-this-test',
+            'IdMod' => $this->module->IdMod,
+        ]);
+        Evaluation::create($this->payload(['MatProf' => $colleague->MatProf]));
+        $teacher = $this->get("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations")->assertOk()->getContent();
+        $this->assertSame(2, substr_count($teacher, 'name="FichierCorrection"'));
+        foreach (['exerciseModal', 'homeworkModal'] as $modal) {
+            $start = strpos($teacher, 'id="'.$modal.'"');
+            $this->assertStringNotContainsString('name="FichierCorrection"', substr($teacher, $start, strpos($teacher, '</form>', $start) - $start));
+        }
     }
 
     public function test_admin_can_grade_a_submission_then_change_the_grade(): void

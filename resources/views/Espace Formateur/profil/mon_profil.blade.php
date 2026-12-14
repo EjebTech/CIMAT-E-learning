@@ -4,12 +4,6 @@
     <div class="teacher_profile_page">
         <!-- En-tête supérieur du tableau de bord -->
         <header class="top_dashboard_teacher">
-            <div class="left">
-                <div class="search">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" aria-label="Recherche globale" placeholder="Rechercher un élève, un cours, un devoir...">
-                </div>
-            </div>
             <div class="admin_topbar_right">
                 <div class="admin_date_pill">
                     <i class="fa-regular fa-calendar-days"></i>

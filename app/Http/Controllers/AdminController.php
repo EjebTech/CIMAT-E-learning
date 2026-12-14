@@ -93,7 +93,7 @@ class AdminController extends Controller
 
     public function storeEvaluation(FormEvaluationRequest $request): RedirectResponse
     {
-        $data = $this->withCorrectionFile($request, $request->validated());
+        $data = $request->validated();
 
         if ($request->hasFile('FichierEval')) {
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');
@@ -396,15 +396,11 @@ class AdminController extends Controller
     public function Groups(Request $request)
     {
         $search = $this->searchTerm($request);
-        // La session s'affiche en toutes lettres : « décembre » doit trouver « 2026-12 ».
-        $sessions = Groupe::query()->whereNotNull('SessionInscription')->distinct()->pluck('SessionInscription')
-            ->mapWithKeys(fn (string $session) => [
-                $session => Groupe::normaliserRecherche($session.' '.(new Groupe(['SessionInscription' => $session]))->session_libelle),
-            ]);
         $group_list = Groupe::query()->with(['formation.modules', 'professeurs'])->withCount(['etudiantsActuels', 'etudiants', 'professeurs', 'cours', 'evaluations'])
+            // La session s'affiche en toutes lettres : « décembre » doit trouver « 2026-12 ».
             ->recherche($search, ['NomGroupe'], ['formation' => ['NomForm']], fn (Builder $query, string $word) => $query->orWhereIn(
                 'SessionInscription',
-                $sessions->filter(fn (string $label) => str_contains($label, $word))->keys()
+                Groupe::sessionsCorrespondant($word)
             ))
             ->orderByDesc('IdGroupe')->paginate(6)->withQueryString();
         $total_group = Groupe::count();
@@ -521,14 +517,14 @@ class AdminController extends Controller
         $formerMembers = $group->etudiants()->wherePivotNotNull('DateFin')->orderByPivot('DateFin', 'desc')->get();
         $eligibleStudents = Etudiant::query()
             ->where('IdForm', $group->IdForm)
-            ->disponiblesPourSession($group->SessionInscription)
+            ->whereDoesntHave('groupesActuels')
             ->orderBy('NomEtud')
             ->orderBy('PrenomEtud')
             ->get();
-        // Étudiants disponibles d'une autre formation.
+        // Étudiants sans groupe d'une autre formation.
         $otherStudents = Etudiant::query()
             ->with('formation')
-            ->disponiblesPourSession($group->SessionInscription)
+            ->whereDoesntHave('groupesActuels')
             ->whereKeyNot($eligibleStudents->modelKeys())
             ->orderBy('NomEtud')
             ->orderBy('PrenomEtud')
@@ -553,6 +549,11 @@ class AdminController extends Controller
 
         DB::transaction(function () use ($group, $studentIds): void {
             foreach ($this->lockAvailableStudents($studentIds, $group->SessionInscription) as $student) {
+                // Revérifié sous verrou : un double envoi ne doit pas placer l'étudiant dans deux groupes.
+                if ($student->groupesActuels()->exists()) {
+                    throw ValidationException::withMessages(['Etudiants' => $student->messageDejaAffecte($student->groupesActuels()->first())]);
+                }
+
                 $this->joinGroup($group, $student->MatEtud);
                 $this->alignFormation($student, $group);
             }
@@ -969,7 +970,10 @@ class AdminController extends Controller
     {
         $search = $this->searchTerm($request);
         $etudiants = Etudiant::query()->with(['formation', 'groupesActuels'])
-            ->recherche($search, ['NomEtud', 'PrenomEtud', 'EmailEtud'], ['formation' => ['NomForm'], 'groupesActuels' => ['NomGroupe']])
+            ->recherche($search, ['NomEtud', 'PrenomEtud', 'EmailEtud'], ['formation' => ['NomForm'], 'groupesActuels' => ['NomGroupe']], fn (Builder $query, string $word) => $query->orWhereHas(
+                'groupesActuels',
+                fn (Builder $groups) => $groups->whereIn('groupes.SessionInscription', Groupe::sessionsCorrespondant($word))
+            ))
             ->orderByDesc('MatEtud')->paginate(6)->withQueryString();
         $total_etudiants = Etudiant::count();
         $formations = Formation::query()->orderBy('NomForm')->get();

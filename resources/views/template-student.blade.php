@@ -16,8 +16,11 @@
     <div class="container student" id="studentContainer">
         <nav class="menu_section" id="menuSection">
             <div class="top">
-                <div class="logo_presentation">
-                    <img src="{{ asset('Elements/images/logo.png') }}" alt="Logo CIMAT">
+                <div class="brand_block">
+                    <div class="logo_presentation">
+                        <img src="{{ asset('Elements/images/logo.png') }}" alt="Logo CIMAT">
+                    </div>
+                    <p class="space_title">Espace apprenant</p>
                 </div>
                 <button class="open_close" id="toggleBtn">
                     <i class="fa-solid fa-circle-chevron-left"></i>

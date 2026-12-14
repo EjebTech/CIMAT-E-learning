@@ -2,12 +2,6 @@
 @section('content-teacher')
     <main class="evaluations_page">
         <header class="top_dashboard_teacher evaluations_top_dashboard">
-            <div class="left">
-                <div class="search">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" aria-label="Recherche globale" placeholder="Recherche un élève, un cours, un devoir...">
-                </div>
-            </div>
             <div class="admin_topbar_right">
                 <div class="admin_date_pill">
                     <i class="fa-regular fa-calendar-days"></i>
@@ -205,7 +199,6 @@
                     </select>
                 </label>
                 <label>Document de référence<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
-                <label>Fichier de correction (PDF ou Word, 5 Mo max)<input type="file" name="FichierCorrection" accept=".pdf,.doc,.docx" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou Word · Taille maximale : 5 Mo</small></label>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="exerciseModal">Annuler</button><button class="course_form_submit" type="submit">Créer l’exercice</button></footer>
             </form>
         </section>
@@ -233,7 +226,6 @@
                     </select>
                 </label>
                 <label>Document de référence<input type="file" name="FichierEval" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small></label>
-                <label>Fichier de correction (PDF ou Word, 5 Mo max)<input type="file" name="FichierCorrection" accept=".pdf,.doc,.docx" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou Word · Taille maximale : 5 Mo</small></label>
                 <footer class="course_form_footer"><button class="course_form_cancel" type="button" data-modal-close="homeworkModal">Annuler</button><button class="course_form_submit" type="submit">Créer le devoir</button></footer>
             </form>
         </section>

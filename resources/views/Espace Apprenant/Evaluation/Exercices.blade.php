@@ -12,10 +12,6 @@
             <h3>Devoirs et exercices</h3>
         </div>
         <div class="nav">
-            <div class="search">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="search" placeholder="Rechercher un travail...">
-            </div>
             <div class="notif">
                 <a href="#" class="notification-icon">
                     <i class="fa-solid fa-bell"></i>

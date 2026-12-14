@@ -108,7 +108,7 @@ class TeacherController extends Controller
 
     public function storeEvaluation(FormEvaluationRequest $request, Professeur $professeur): RedirectResponse
     {
-        $data = $this->withCorrectionFile($request, $request->validated());
+        $data = $request->validated();
 
         if ($request->hasFile('FichierEval')) {
             $data['FichierEval'] = $this->storePublicUpload($request->file('FichierEval'), 'evaluations');

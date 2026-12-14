@@ -80,4 +80,20 @@ class Groupe extends Model
     {
         return $this->etudiants()->wherePivotNull('DateFin');
     }
+
+    /**
+     * Sessions existantes dont le texte affiché (« mars 2027 ») ou brut (« 2027-03 ») contient le mot cherché.
+     *
+     * @return array<int, string>
+     */
+    public static function sessionsCorrespondant(string $word): array
+    {
+        return self::query()->whereNotNull('SessionInscription')->distinct()->pluck('SessionInscription')
+            ->filter(fn (string $session) => str_contains(
+                self::normaliserRecherche($session.' '.(new self(['SessionInscription' => $session]))->session_libelle),
+                $word
+            ))
+            ->values()
+            ->all();
+    }
 }

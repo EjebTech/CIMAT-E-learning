@@ -97,12 +97,12 @@
                 @csrf
                 <label style="display:flex;align-items:center;gap:.4rem;margin-bottom:16px;font-size:.88rem;font-weight:600;">
                     <input type="checkbox" name="AutresFormations" value="1" @checked(old('AutresFormations'))>
-                    Afficher aussi les étudiants disponibles d'autres formations
+                    Afficher aussi les étudiants sans groupe d'autres formations
                 </label>
                 @if ($eligibleStudents->isEmpty())
-                    <p data-empty-default style="margin:0;color:#64748b;">Aucun étudiant disponible pour cette formation. Cochez la case ci-dessus pour voir ceux des autres formations.</p>
+                    <p data-empty-default style="margin:0;color:#64748b;">Aucun étudiant sans groupe pour cette formation. Cochez la case ci-dessus pour voir ceux des autres formations.</p>
                     @if ($otherStudents->isEmpty())
-                        <p data-empty-all hidden style="margin:0;color:#64748b;">Aucun étudiant n'est disponible actuellement.</p>
+                        <p data-empty-all hidden style="margin:0;color:#64748b;">Aucun étudiant n'est sans groupe actuellement.</p>
                     @endif
                 @endif
                 <div class="group_student_list">

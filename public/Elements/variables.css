@@ -56,3 +56,8 @@
   --transition-fast: 0.15s ease;
   --transition-normal: 0.3s ease-in-out;
 }
+
+/* Taille de base des trois espaces : 18px au lieu de 16px, toutes les valeurs en rem suivent. */
+html {
+  font-size: 112.5%;
+}

@@ -49,6 +49,14 @@ class FormAjoutEtudiantsGroupeRequest extends FormRequest
 
                     if ($conflict !== null) {
                         $fail($student->messageDeConflit($conflict));
+
+                        return;
+                    }
+
+                    $current = $student?->groupesActuels()->first();
+
+                    if ($current !== null) {
+                        $fail($student->messageDejaAffecte($current));
                     }
                 },
             ],

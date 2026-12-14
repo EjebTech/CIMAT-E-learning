@@ -121,7 +121,7 @@
                 <div class="modal_header_title">
                     <i class="fa-solid fa-people-group"></i>
                     <div>
-                        <h2>Modifier le groupe</h2>
+                        <h2>Modifier le groupAfficher aussi les étudiants disponibles d'autres formationse</h2>
                         <p>Modifiez son nom, sa description ou sa formation.</p>
                     </div>
                 </div>

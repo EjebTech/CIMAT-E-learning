@@ -185,11 +185,6 @@
                                 accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small>
                             @error('FichierEval')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
-                        <div class="admin_form_group col_full">
-                            <label for="create_evaluation_correction">Fichier de correction (PDF ou Word, 5 Mo max)</label>
-                            <input type="file" id="create_evaluation_correction" name="FichierCorrection" accept=".pdf,.doc,.docx" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF ou Word · Taille maximale : 5 Mo</small>
-                            @error('FichierCorrection')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
                     </div>
                 </div>
                 <footer class="admin_modal_footer">

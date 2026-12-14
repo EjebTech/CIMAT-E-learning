@@ -72,14 +72,9 @@ class Etudiant extends Model
         return "{$this->PrenomEtud} {$this->NomEtud} est déjà dans le groupe « {$groupe->NomGroupe} » sur la même période.";
     }
 
-    /**
-     * Étudiants qui peuvent rejoindre un groupe de cette session.
-     *
-     * @param  Builder<Etudiant>  $query
-     */
-    public function scopeDisponiblesPourSession(Builder $query, ?string $session, ?int $groupeIgnore = null): void
+    public function messageDejaAffecte(Groupe $groupe): string
     {
-        $query->whereDoesntHave('groupesActuels', self::conflitDeSession($session, $groupeIgnore));
+        return "{$this->PrenomEtud} {$this->NomEtud} est déjà dans le groupe « {$groupe->NomGroupe} » : utilisez « Déplacer » depuis ce groupe.";
     }
 
     /**

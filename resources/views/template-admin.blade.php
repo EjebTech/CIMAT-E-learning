@@ -19,23 +19,15 @@
         <!-- Sidebar Administrateur : Modèle distinct et moderne -->
         <nav class="menu_section" id="menuSection">
             <div class="top admin_top_card">
-                <div class="logo_presentation">
-                    <img src="{{ asset('Elements/images/logo.png') }}" alt="Logo CIMAT">
-                    {{-- <div class="brand_text">
-                        <small>ESPACE ADMINISTRATEUR</small>
-                    </div> --}}
-                </div>
-                <div>
-                    <div class="brand_text">
-                        <p>ESPACE ADMINISTRATEUR</p>
+                <div class="brand_block">
+                    <div class="logo_presentation">
+                        <img src="{{ asset('Elements/images/logo.png') }}" alt="Logo CIMAT">
                     </div>
-                    <button class="open_close" id="toggleBtn" type="button" aria-label="Réduire ou agrandir le menu">
-                        <i class="fa-solid fa-circle-chevron-left"></i>
-                    </button>
+                    <p class="space_title">Espace administrateur</p>
                 </div>
-                {{-- <button class="open_close" id="toggleBtn" type="button" aria-label="Réduire ou agrandir le menu">
+                <button class="open_close" id="toggleBtn" type="button" aria-label="Réduire ou agrandir le menu">
                     <i class="fa-solid fa-circle-chevron-left"></i>
-                </button> --}}
+                </button>
             </div>
 
             <div class="sidebar">
@@ -159,13 +151,6 @@
                 <div class="admin_topbar_left">
 
                     <strong>@yield('title', 'Vue d’ensemble')</strong>
-                </div>
-
-                <div class="admin_topbar_center">
-                    <div class="admin_search_bar">
-                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                        <input type="search" placeholder="Recherche globale (cours, élève, groupe, visio...)" aria-label="Recherche">
-                    </div>
                 </div>
 
                 <div class="admin_topbar_right">

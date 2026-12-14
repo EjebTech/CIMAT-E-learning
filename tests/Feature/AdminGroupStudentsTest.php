@@ -223,7 +223,7 @@ class AdminGroupStudentsTest extends TestCase
     {
         $outsider = $this->createStudent('Formation', formation: Formation::create(['NomForm' => 'Fret']), session: '2026-02');
         $page = $this->get(route('Administrateur.etudiants-du-groupe', $this->group));
-        $page->assertSee('Aucun étudiant disponible pour cette formation.')->assertSee('Inscrit en février 2026');
+        $page->assertSee('Aucun étudiant sans groupe pour cette formation.')->assertSee('Inscrit en février 2026');
         $this->assertSame(['Formation'], $page->viewData('otherStudents')->pluck('NomEtud')->all());
 
         $response = $this->post(route('Administrateur.ajouter-etudiants', $this->group), [
@@ -251,16 +251,18 @@ class AdminGroupStudentsTest extends TestCase
         $this->assertDatabaseCount('etudiant_groupe', 1);
     }
 
-    public function test_student_of_a_group_from_another_session_can_be_added(): void
+    public function test_student_already_in_a_group_of_another_session_is_neither_offered_nor_added(): void
     {
-        $student = $this->createStudent('Membre', $this->createGroup('PNC Septembre', $this->formation, '2026-09'));
+        $september = $this->createGroup('PNC Septembre', $this->formation, '2026-09');
+        $this->createStudent('Membre', $september);
+        $freight = Formation::create(['NomForm' => 'Fret']);
+        $this->createStudent('Ailleurs', $this->createGroup('Fret Septembre', $freight, '2026-09'), $freight);
+        $page = $this->get(route('Administrateur.etudiants-du-groupe', $this->group));
 
-        $response = $this->post(route('Administrateur.ajouter-etudiants', $this->group), [
-            'Etudiants' => [$student->MatEtud],
-        ]);
-
-        $response->assertSessionHas('success');
-        $this->assertMembership($student, $this->group, '2026-03-10', null);
+        $this->assertSame([], $page->viewData('eligibleStudents')->all());
+        $this->assertSame([], $page->viewData('otherStudents')->all());
+        $this->post(route('Administrateur.ajouter-etudiants', $this->group), ['Etudiants' => [Etudiant::where('NomEtud', 'Membre')->sole()->MatEtud]])
+            ->assertSessionHasErrors(['Etudiants.0' => 'Awa Membre est déjà dans le groupe « PNC Septembre » : utilisez « Déplacer » depuis ce groupe.']);
         $this->assertDatabaseCount('etudiant_groupe', 2);
     }
 

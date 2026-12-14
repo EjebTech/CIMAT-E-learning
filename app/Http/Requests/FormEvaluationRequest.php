@@ -45,15 +45,17 @@ class FormEvaluationRequest extends FormRequest
     public function rules(): array
     {
         $isTeacherSpace = $this->route('professeur') instanceof Professeur;
-        $isTeacherCreating = $isTeacherSpace && $this->route('evaluation') === null;
+        $isCreating = $this->route('evaluation') === null && $this->route('exercise') === null;
+        $isTeacherCreating = $isTeacherSpace && $isCreating;
 
         return [
             'TitreEval' => ['required', 'string', 'max:255'],
             'TypeEval' => ['required', 'string', 'in:exercice,devoir'],
             'Instructions' => ['nullable', 'string'],
             'FichierEval' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,txt,zip', 'max:5120'],
-            'FichierCorrection' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
-            'SupprimerFichierCorrection' => ['nullable', 'boolean'],
+            // Le corrigé ne se joint qu'après la création : à la création il est ignoré.
+            'FichierCorrection' => $isCreating ? ['exclude'] : ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+            'SupprimerFichierCorrection' => $isCreating ? ['exclude'] : ['nullable', 'boolean'],
             'IdMod' => $isTeacherSpace
                 ? ['bail', 'required', 'integer', 'exists:modules,IdMod', $this->assignmentRule()]
                 : ['nullable', 'integer'],

@@ -42,7 +42,8 @@ class AdminStudentCrudTest extends TestCase
         $listResponse = $this->get(route('Administrateur.liste-etudiants'));
         $listResponse->assertOk()
             ->assertSee('Aïcha Koné')
-            ->assertSee('PNC · Janvier 2026')
+            ->assertSee('<td>PNC</td>', false)
+            ->assertDontSee('Janvier 2026')
             ->assertDontSee('clear-password')
             ->assertDontSee($etudiant->MdpEtud);
     }

@@ -48,8 +48,8 @@
                     <tr>
                         <th>Étudiant</th>
                         <th>Téléphone</th>
-                        <th>Formation / Session</th>
-                        <th>Groupe</th>
+                        <th>Formation</th>
+                        <th>Groupe / Session</th>
                         <th>Date d'inscription</th>
                         <th style="text-align: right;">Actions</th>
                     </tr>
@@ -58,7 +58,6 @@
                     @forelse ($etudiants as $etudiant)
                         @php
                             [$sessionYear, $sessionMonth] = array_pad(explode('-', (string) $etudiant->SessionInscription), 2, '');
-                            $sessionLabel = isset($months[$sessionMonth]) ? "{$months[$sessionMonth]} {$sessionYear}" : '—';
                         @endphp
                         <tr class="student_row">
                             <td>
@@ -73,8 +72,14 @@
                                 </div>
                             </td>
                             <td>{{ $etudiant->TelEtud ?? '—' }}</td>
-                            <td>{{ $etudiant->formation?->NomForm ?? '—' }} · {{ $sessionLabel }}</td>
-                            <td>{{ $etudiant->groupesActuels->map(fn ($groupe) => $groupe->session_libelle ? $groupe->NomGroupe.' ('.mb_strtolower($groupe->session_libelle).')' : $groupe->NomGroupe)->join(', ') ?: '—' }}</td>
+                            <td>{{ $etudiant->formation?->NomForm ?? '—' }}</td>
+                            <td>
+                                @forelse ($etudiant->groupesActuels as $groupe)
+                                    <div>{{ $groupe->NomGroupe }}{{ $groupe->session_libelle ? ' · '.mb_strtolower($groupe->session_libelle) : '' }}</div>
+                                @empty
+                                    Aucun groupe
+                                @endforelse
+                            </td>
                             <td>{{ $etudiant->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">

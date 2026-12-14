@@ -268,8 +268,31 @@ textarea {
     left: 0;
     width: 18rem;
     transition: width 0.3s ease-in-out;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
     z-index: 100;
+}
+
+/* Logo et nom de l'espace en tête de la barre latérale */
+.brand_block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+}
+
+.space_title {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.menu_section.close .brand_block {
+    display: none;
 }
 
 .logo_presentation {
@@ -293,7 +316,7 @@ textarea {
 
 .sidebar {
     position: relative;
-    height: 100%;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -302,7 +325,8 @@ textarea {
 
 .sidebar .link {
     display: flex;
-    padding: 14px 10px;
+    padding: 10px 10px;
+    flex-shrink: 0;
     gap: 8px;
     align-items: center;
     transition: var(--transition-normal);
@@ -317,7 +341,7 @@ textarea {
 }
 
 .sidebar .link h3 {
-    font-size: 1.15rem;
+    font-size: 1rem;
     transition: all 0.3s ease;
 }
 
@@ -329,8 +353,7 @@ textarea {
 }
 
 .footer_sidebar {
-    position: absolute;
-    bottom: 1rem;
+    margin-top: auto;
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -2929,6 +2952,7 @@ textarea {
     .menu_section {
         width: 68px;
     }
+    .menu_section .space_title,
     .menu_section .logo_presentation h2,
     .menu_section .sidebar .link h3 {
         display: none;
@@ -3052,6 +3076,7 @@ textarea {
         width: 5rem;
     }
 
+    .menu_section .space_title,
     .menu_section .logo_presentation h2,
     .menu_section .sidebar .link h3 {
         display: none;

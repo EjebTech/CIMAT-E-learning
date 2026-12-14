@@ -2,12 +2,6 @@
 @section('content-teacher')
     <div class="dashboard_teacher">
         <header class="top_dashboard_teacher">
-            <div class="left">
-                <div class="search">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="search" placeholder="Recherche un élève, un cours, un devoir...">
-                </div>
-            </div>
             <div class="admin_topbar_right">
                 <div class="admin_date_pill">
                     <i class="fa-regular fa-calendar-days"></i>
