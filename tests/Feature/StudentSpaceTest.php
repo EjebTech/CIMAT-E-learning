@@ -48,7 +48,7 @@ class StudentSpaceTest extends TestCase
             'NomProf' => 'Diallo',
             'PrenomProf' => 'Awa',
             'EmailProf' => 'awa@example.com',
-            'MdpProf' => 'secret',
+            'MdpProf' => 'secret123',
             'IdMod' => $module->IdMod,
         ]);
         $this->teacher->groupes()->attach($this->group->IdGroupe);
@@ -342,7 +342,7 @@ class StudentSpaceTest extends TestCase
             'NomEtud' => 'Dupont',
             'PrenomEtud' => 'Jean',
             'EmailEtud' => $email,
-            'MdpEtud' => 'secret',
+            'MdpEtud' => 'secret123',
         ]);
         $student->groupes()->attach($group->IdGroupe, ['DateDebut' => now()->toDateString()]);
 

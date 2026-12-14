@@ -27,7 +27,7 @@ class FormProfilProfesseurRequest extends FormRequest
                 Rule::unique('professeurs', 'EmailProf')->ignore($this->route('professeur'), 'MatProf'),
             ],
             'TelProf' => ['nullable', 'string', 'max:30'],
-            'MdpProf' => ['nullable', 'string', 'min:6'],
+            'MdpProf' => ['nullable', 'string', 'min:8'],
         ];
     }
 
@@ -42,7 +42,7 @@ class FormProfilProfesseurRequest extends FormRequest
             'EmailProf.required' => 'L’adresse e-mail est obligatoire.',
             'EmailProf.email' => 'L’adresse e-mail doit être valide.',
             'EmailProf.unique' => 'Cette adresse e-mail est déjà utilisée.',
-            'MdpProf.min' => 'Le mot de passe doit contenir au moins 6 caractères.',
+            'MdpProf.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
         ];
     }
 }

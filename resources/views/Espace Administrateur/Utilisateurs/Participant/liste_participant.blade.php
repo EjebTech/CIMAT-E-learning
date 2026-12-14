@@ -9,7 +9,7 @@
             '05' => 'Mai', '06' => 'Juin', '07' => 'Juillet', '08' => 'Août',
             '09' => 'Septembre', '10' => 'Octobre', '11' => 'Novembre', '12' => 'Décembre',
         ];
-        $years = range(now()->year - 2, now()->year + 2);
+        $years = range(now()->year, now()->year + 4);
     @endphp
 
     <div class="admin_page_header">
@@ -142,16 +142,16 @@
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
-                            <label for="student_first_name">Prénom</label>
-                            <input type="text" id="student_first_name" name="PrenomEtud"
-                                value="{{ old('PrenomEtud') }}" required>
-                            @error('PrenomEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
                             <label for="student_last_name">Nom</label>
                             <input type="text" id="student_last_name" name="NomEtud"
                                 value="{{ old('NomEtud') }}" required>
                             @error('NomEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="student_first_name">Prénom</label>
+                            <input type="text" id="student_first_name" name="PrenomEtud"
+                                value="{{ old('PrenomEtud') }}" required>
+                            @error('PrenomEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="student_email">Adresse e-mail</label>
@@ -195,7 +195,8 @@
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="student_password">Mot de passe</label>
-                            <input type="password" id="student_password" name="MdpEtud" required autocomplete="new-password">
+                            <input type="password" minlength="8" id="student_password" name="MdpEtud" required autocomplete="new-password">
+                            <small style="color:#94a3b8;">8 caractères minimum</small>
                             @error('MdpEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
@@ -227,14 +228,14 @@
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
-                            <label for="edit_student_first_name">Prénom</label>
-                            <input type="text" id="edit_student_first_name" name="PrenomEtud" required>
-                            @error('PrenomEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
                             <label for="edit_student_last_name">Nom</label>
                             <input type="text" id="edit_student_last_name" name="NomEtud" required>
                             @error('NomEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_student_first_name">Prénom</label>
+                            <input type="text" id="edit_student_first_name" name="PrenomEtud" required>
+                            @error('PrenomEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_student_email">Adresse e-mail</label>
@@ -277,7 +278,8 @@
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_student_password">Nouveau mot de passe (facultatif)</label>
-                            <input type="password" id="edit_student_password" name="MdpEtud" autocomplete="new-password">
+                            <input type="password" minlength="8" id="edit_student_password" name="MdpEtud" autocomplete="new-password">
+                            <small style="color:#94a3b8;">8 caractères minimum</small>
                             @error('MdpEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
@@ -291,6 +293,21 @@
     </div>
 
     <script>
+        // Conserve l'année d'un étudiant inscrit hors des années proposées.
+        function selectSessionYear(form, year) {
+            const select = form.querySelector('#edit_student_session_year');
+            select.querySelector('option[data-added]')?.remove();
+
+            if (year && ![...select.options].some((option) => option.value === String(year))) {
+                const option = new Option(year, year);
+                option.dataset.added = '';
+                const next = [...select.options].find((item) => item.value && Number(item.value) > Number(year));
+                select.add(option, next ?? null);
+            }
+
+            select.value = year;
+        }
+
         document.querySelectorAll('.btn_edit_student').forEach((button) => {
             button.addEventListener('click', () => {
                 const form = document.getElementById('editStudentForm');
@@ -302,7 +319,7 @@
                 form.querySelector('#edit_student_phone').value = button.dataset.phone ?? '';
                 form.querySelector('#edit_student_formation').value = button.dataset.formation ?? '';
                 form.querySelector('#edit_student_session_month').value = button.dataset.sessionMonth ?? '';
-                form.querySelector('#edit_student_session_year').value = button.dataset.sessionYear ?? '';
+                selectSessionYear(form, button.dataset.sessionYear ?? '');
                 form.querySelector('#edit_student_password').value = '';
             });
         });
@@ -317,7 +334,7 @@
                 editStudentForm.querySelector('#edit_student_phone').value = @json(old('TelEtud', ''));
                 editStudentForm.querySelector('#edit_student_formation').value = @json(old('IdForm', ''));
                 editStudentForm.querySelector('#edit_student_session_month').value = @json(old('SessionMois', ''));
-                editStudentForm.querySelector('#edit_student_session_year').value = @json(old('SessionAnnee', ''));
+                selectSessionYear(editStudentForm, @json(old('SessionAnnee', '')));
                 document.getElementById('editStudentModal')?.removeAttribute('hidden');
             @else
                 document.getElementById('createStudentModal')?.removeAttribute('hidden');

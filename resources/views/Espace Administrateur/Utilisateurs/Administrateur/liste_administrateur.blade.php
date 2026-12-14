@@ -149,12 +149,12 @@
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
-                            <label for="adm_first_name">Prénom</label>
-                            <input type="text" id="adm_first_name" name="PrenomAdmin" placeholder="Ex: Fatou" required>
-                        </div>
-                        <div class="admin_form_group">
                             <label for="adm_last_name">Nom</label>
                             <input type="text" id="adm_last_name" name="NomAdmin" placeholder="Ex: Konan" required>
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="adm_first_name">Prénom</label>
+                            <input type="text" id="adm_first_name" name="PrenomAdmin" placeholder="Ex: Fatou" required>
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="adm_email">Adresse e-mail</label>
@@ -174,7 +174,8 @@
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="adm_password">Mot de passe</label>
-                            <input type="password" id="adm_password" name="MdpAdmin" placeholder="••••••••••••" minlength="6" required>
+                            <input type="password" id="adm_password" name="MdpAdmin" placeholder="••••••••••••" minlength="8" required>
+                            <small style="color:#94a3b8;">8 caractères minimum</small>
                         </div>
                     </div>
                 </div>
@@ -208,20 +209,20 @@
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
-                            <label for="edit_adm_first_name">Prénom</label>
-                            <input type="text" id="edit_adm_first_name" name="PrenomAdmin"
-                                placeholder="Ex: Fatou"
-                                value="{{ $editFailed ? old('PrenomAdmin') : '' }}" required>
-                            @error('PrenomAdmin')
-                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
-                            @enderror
-                        </div>
-                        <div class="admin_form_group">
                             <label for="edit_adm_last_name">Nom</label>
                             <input type="text" id="edit_adm_last_name" name="NomAdmin"
                                 placeholder="Ex: Konan"
                                 value="{{ $editFailed ? old('NomAdmin') : '' }}" required>
                             @error('NomAdmin')
+                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
+                            @enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_adm_first_name">Prénom</label>
+                            <input type="text" id="edit_adm_first_name" name="PrenomAdmin"
+                                placeholder="Ex: Fatou"
+                                value="{{ $editFailed ? old('PrenomAdmin') : '' }}" required>
+                            @error('PrenomAdmin')
                                 <span style="color:red;font-size:.85rem;">{{ $message }}</span>
                             @enderror
                         </div>
@@ -257,7 +258,8 @@
                                 <small style="color:#94a3b8;">(laisser vide pour conserver l'actuel)</small>
                             </label>
                             <input type="password" id="edit_adm_password" name="MdpAdmin"
-                                placeholder="••••••••••••" minlength="6">
+                                placeholder="••••••••••••" minlength="8">
+                            <small style="color:#94a3b8;">8 caractères minimum</small>
                             @error('MdpAdmin')
                                 <span style="color:red;font-size:.85rem;">{{ $message }}</span>
                             @enderror

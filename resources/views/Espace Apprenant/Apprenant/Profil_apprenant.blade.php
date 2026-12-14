@@ -58,12 +58,12 @@
 
                 <div class="student_profile_fields">
                     <div class="student_profile_field">
-                        <label for="PrenomEtud">Prénom</label>
-                        <input id="PrenomEtud" name="PrenomEtud" type="text" value="{{ old('PrenomEtud', $etudiant->PrenomEtud) }}" required>
-                    </div>
-                    <div class="student_profile_field">
                         <label for="NomEtud">Nom</label>
                         <input id="NomEtud" name="NomEtud" type="text" value="{{ old('NomEtud', $etudiant->NomEtud) }}" required>
+                    </div>
+                    <div class="student_profile_field">
+                        <label for="PrenomEtud">Prénom</label>
+                        <input id="PrenomEtud" name="PrenomEtud" type="text" value="{{ old('PrenomEtud', $etudiant->PrenomEtud) }}" required>
                     </div>
                     <div class="student_profile_field">
                         <label for="EmailEtud">Adresse e-mail</label>
@@ -75,7 +75,8 @@
                     </div>
                     <div class="student_profile_field">
                         <label for="MdpEtud">Nouveau mot de passe</label>
-                        <input id="MdpEtud" name="MdpEtud" type="password" minlength="6" autocomplete="new-password" placeholder="Laisser vide pour ne pas changer">
+                        <input id="MdpEtud" name="MdpEtud" type="password" minlength="8" autocomplete="new-password" placeholder="Laisser vide pour ne pas changer">
+                        <small style="color:#94a3b8;">8 caractères minimum</small>
                     </div>
                 </div>
 

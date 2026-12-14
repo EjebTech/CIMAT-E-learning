@@ -395,7 +395,7 @@ class TeacherSpaceTest extends TestCase
             'NomProf' => 'Koné',
             'PrenomProf' => 'Ali',
             'EmailProf' => 'ali@example.com',
-            'MdpProf' => 'secret1',
+            'MdpProf' => 'secret123',
             'IdMod' => $module->IdMod,
         ])->assertRedirect(route('Administrateur.liste-professeurs'));
 
@@ -404,14 +404,14 @@ class TeacherSpaceTest extends TestCase
         $this->assertDatabaseMissing('groupe_professeur', ['MatProf' => $ali->MatProf]);
 
         $this->post(route('Administrateur.creer-professeur'), [
-            'NomProf' => 'X', 'PrenomProf' => 'Y', 'EmailProf' => 'y@example.com', 'MdpProf' => 'secret1',
+            'NomProf' => 'X', 'PrenomProf' => 'Y', 'EmailProf' => 'y@example.com', 'MdpProf' => 'secret123',
         ])->assertSessionHasErrors('IdMod');
 
         $this->post(route('Administrateur.creer-etudiant'), [
             'NomEtud' => 'Sy',
             'PrenomEtud' => 'Moussa',
             'EmailEtud' => 'moussa@example.com',
-            'MdpEtud' => 'secret1',
+            'MdpEtud' => 'secret123',
             'IdForm' => $group->IdForm,
             'SessionMois' => '01',
             'SessionAnnee' => '2026',
@@ -420,7 +420,7 @@ class TeacherSpaceTest extends TestCase
         $this->assertDatabaseHas('etudiants', ['EmailEtud' => 'moussa@example.com']);
 
         $this->post(route('Administrateur.creer-etudiant'), [
-            'NomEtud' => 'X', 'PrenomEtud' => 'Y', 'EmailEtud' => 'x@example.com', 'MdpEtud' => 'secret1',
+            'NomEtud' => 'X', 'PrenomEtud' => 'Y', 'EmailEtud' => 'x@example.com', 'MdpEtud' => 'secret123',
         ])->assertSessionHasErrors(['IdForm', 'SessionInscription']);
     }
 
@@ -447,7 +447,7 @@ class TeacherSpaceTest extends TestCase
             'NomProf' => $lastName,
             'PrenomProf' => $firstName,
             'EmailProf' => $email,
-            'MdpProf' => 'secret',
+            'MdpProf' => 'secret123',
             'IdMod' => $module->IdMod,
         ]);
     }
@@ -479,7 +479,7 @@ class TeacherSpaceTest extends TestCase
             'NomEtud' => 'Dupont',
             'PrenomEtud' => 'Jean',
             'EmailEtud' => 'jean.dupont'.Etudiant::count().'@example.com',
-            'MdpEtud' => 'secret',
+            'MdpEtud' => 'secret123',
         ]);
         $student->groupes()->attach($group->IdGroupe, ['DateDebut' => now()->toDateString()]);
 

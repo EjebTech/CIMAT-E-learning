@@ -27,7 +27,7 @@ class FormProfilEtudiantRequest extends FormRequest
                 Rule::unique('etudiants', 'EmailEtud')->ignore($this->route('etudiant'), 'MatEtud'),
             ],
             'TelEtud' => ['nullable', 'string', 'max:30'],
-            'MdpEtud' => ['nullable', 'string', 'min:6'],
+            'MdpEtud' => ['nullable', 'string', 'min:8'],
         ];
     }
 
@@ -42,7 +42,7 @@ class FormProfilEtudiantRequest extends FormRequest
             'EmailEtud.required' => 'L’adresse e-mail est obligatoire.',
             'EmailEtud.email' => 'L’adresse e-mail doit être valide.',
             'EmailEtud.unique' => 'Cette adresse e-mail est déjà utilisée.',
-            'MdpEtud.min' => 'Le mot de passe doit contenir au moins 6 caractères.',
+            'MdpEtud.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
         ];
     }
 }

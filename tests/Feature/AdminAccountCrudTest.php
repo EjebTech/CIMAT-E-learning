@@ -88,10 +88,10 @@ class AdminAccountCrudTest extends TestCase
             'NomAdmin' => 'Konan',
             'PrenomAdmin' => 'Fatou',
             'EmailAdmin' => 'fatou@example.test',
-            'MdpAdmin' => '12345',
+            'MdpAdmin' => '1234567',
             'RoleAdmin' => 'root',
         ])->assertSessionHasErrors([
-            'MdpAdmin' => 'Le mot de passe doit contenir au moins 6 caractères.',
+            'MdpAdmin' => 'Le mot de passe doit contenir au moins 8 caractères.',
             'RoleAdmin' => 'Le rôle doit être Administrateur ou Super Administrateur.',
         ]);
 

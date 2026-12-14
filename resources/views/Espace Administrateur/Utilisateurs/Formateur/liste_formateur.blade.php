@@ -127,16 +127,16 @@
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
-                            <label for="teacher_first_name">Prénom</label>
-                            <input type="text" id="teacher_first_name" name="PrenomProf"
-                                value="{{ old('PrenomProf') }}" required>
-                            @error('PrenomProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
                             <label for="teacher_last_name">Nom</label>
                             <input type="text" id="teacher_last_name" name="NomProf"
                                 value="{{ old('NomProf') }}" required>
                             @error('NomProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="teacher_first_name">Prénom</label>
+                            <input type="text" id="teacher_first_name" name="PrenomProf"
+                                value="{{ old('PrenomProf') }}" required>
+                            @error('PrenomProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="teacher_email">Adresse e-mail</label>
@@ -151,7 +151,8 @@
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="teacher_password">Mot de passe</label>
-                            <input type="password" id="teacher_password" name="MdpProf" required autocomplete="new-password">
+                            <input type="password" minlength="8" id="teacher_password" name="MdpProf" required autocomplete="new-password">
+                            <small style="color:#94a3b8;">8 caractères minimum</small>
                             @error('MdpProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
@@ -193,14 +194,14 @@
                 <div class="admin_modal_body">
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
-                            <label for="edit_teacher_first_name">Prénom</label>
-                            <input type="text" id="edit_teacher_first_name" name="PrenomProf" required>
-                            @error('PrenomProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                        </div>
-                        <div class="admin_form_group">
                             <label for="edit_teacher_last_name">Nom</label>
                             <input type="text" id="edit_teacher_last_name" name="NomProf" required>
                             @error('NomProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_teacher_first_name">Prénom</label>
+                            <input type="text" id="edit_teacher_first_name" name="PrenomProf" required>
+                            @error('PrenomProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_teacher_email">Adresse e-mail</label>
@@ -224,7 +225,8 @@
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_teacher_password">Nouveau mot de passe (facultatif)</label>
-                            <input type="password" id="edit_teacher_password" name="MdpProf" autocomplete="new-password">
+                            <input type="password" minlength="8" id="edit_teacher_password" name="MdpProf" autocomplete="new-password">
+                            <small style="color:#94a3b8;">8 caractères minimum</small>
                             @error('MdpProf')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>

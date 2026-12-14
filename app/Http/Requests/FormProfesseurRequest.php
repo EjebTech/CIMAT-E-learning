@@ -35,7 +35,7 @@ class FormProfesseurRequest extends FormRequest
             ],
             'TelProf' => ['nullable', 'string'],
             'IdMod' => ['required', 'integer', 'exists:modules,IdMod'],
-            'MdpProf' => [$teacher ? 'nullable' : 'required', 'string'],
+            'MdpProf' => [$teacher ? 'nullable' : 'required', 'string', 'min:8'],
         ];
     }
 
@@ -58,6 +58,7 @@ class FormProfesseurRequest extends FormRequest
             'TelProf.string' => 'Le téléphone doit être une chaîne de caractères.',
             'MdpProf.required' => 'Le mot de passe est obligatoire à la création.',
             'MdpProf.string' => 'Le mot de passe doit être une chaîne de caractères.',
+            'MdpProf.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
         ];
     }
 }

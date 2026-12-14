@@ -46,7 +46,7 @@ class FormEtudiantRequest extends FormRequest
             'TelEtud' => ['nullable', 'string'],
             'IdForm' => ['required', 'integer', 'exists:formations,IdForm'],
             'SessionInscription' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
-            'MdpEtud' => [$student ? 'nullable' : 'required', 'string'],
+            'MdpEtud' => [$student ? 'nullable' : 'required', 'string', 'min:8'],
         ];
     }
 
@@ -72,6 +72,7 @@ class FormEtudiantRequest extends FormRequest
             'TelEtud.string' => 'Le téléphone doit être une chaîne de caractères.',
             'MdpEtud.required' => 'Le mot de passe est obligatoire à la création.',
             'MdpEtud.string' => 'Le mot de passe doit être une chaîne de caractères.',
+            'MdpEtud.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
         ];
     }
 }
