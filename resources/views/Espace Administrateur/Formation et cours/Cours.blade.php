@@ -44,17 +44,12 @@
 
     <div class="admin_filter_bar">
         <div class="admin_filter_group">
-            <button class="admin_filter_pill active" type="button" data-admin-filter="all"
-                data-filter-target=".course_item_row">Tous ({{ $total_courses }})</button>
-            <button class="admin_filter_pill" type="button" data-admin-filter="pdf"
-                data-filter-target=".course_item_row">PDF ({{ $total_pdf }})</button>
-            <button class="admin_filter_pill" type="button" data-admin-filter="video"
-                data-filter-target=".course_item_row">Vidéos ({{ $total_video }})</button>
+            @foreach ([null => "Tous ({$total_courses})", 'pdf' => "PDF ({$total_pdf})", 'video' => "Vidéos ({$total_video})"] as $value => $label)
+                <a class="admin_filter_pill {{ (string) $filtre === (string) $value ? 'active' : '' }}" style="text-decoration:none;"
+                    href="{{ route('Administrateur.cours', array_filter(['q' => $search, 'filtre' => $value], fn ($param) => (string) $param !== '')) }}">{{ $label }}</a>
+            @endforeach
         </div>
-        <div class="admin_filter_search">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="search" placeholder="Rechercher un cours par titre..." data-admin-search=".course_item_row">
-        </div>
+        @include('Espace Administrateur.partials.list-search', ['route' => 'Administrateur.cours', 'placeholder' => 'Rechercher un cours par titre...'])
     </div>
 
     <div class="admin_card">
@@ -137,7 +132,7 @@
                         <tr>
                             <td colspan="7" style="text-align:center;padding:2.5rem;color:#64748b;">
                                 <i class="fa-solid fa-book-open" style="font-size:2rem;opacity:.3;"></i>
-                                <p style="margin-top:.8rem;">Aucun cours n'a encore été ajouté.</p>
+                                <p style="margin-top:.8rem;">{{ $search !== '' ? "Aucun résultat pour « {$search} »" : "Aucun cours n'a encore été ajouté." }}</p>
                             </td>
                         </tr>
                     @endforelse

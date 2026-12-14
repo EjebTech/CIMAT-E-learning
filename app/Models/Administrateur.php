@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Searchable;
 use App\Models\Concerns\Trackable;
 use Illuminate\Database\Eloquent\Model;
 
 class Administrateur extends Model
 {
+    use Searchable;
     use Trackable;
 
     protected $primaryKey = 'MatAdmin';

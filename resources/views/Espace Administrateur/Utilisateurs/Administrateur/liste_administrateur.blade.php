@@ -44,6 +44,10 @@
         </div>
     @endif
 
+    <div class="admin_filter_bar">
+        @include('Espace Administrateur.partials.list-search', ['route' => 'Administrateur.liste-administrateurs', 'placeholder' => 'Rechercher un administrateur...'])
+    </div>
+
     <!-- Tableau des administrateurs -->
     <div class="admin_card">
         <div class="admin_card_header">
@@ -116,13 +120,14 @@
                         </tr>
                     @empty
 
-                        <tr><td colspan="5">Aucun Administrateur enregistré pour le moment</td></tr>
+                        <tr><td colspan="5">{{ $search !== '' ? "Aucun résultat pour « {$search} »" : 'Aucun Administrateur enregistré pour le moment' }}</td></tr>
                     @endforelse
 
 
                 </tbody>
             </table>
         </div>
+        <div class="mt-6 flex justify-center">{{ $Administrators->links() }}</div>
     </div>
 
     <!-- Modale : Ajouter un administrateur -->

@@ -210,6 +210,5 @@
     <script src="{{ asset('Elements/js/navigation.js') }}"></script>
     <script src="{{ asset('Elements/js/file-size.js') }}"></script>
     <script src="{{ asset('Elements/js/admin-modal.js') }}"></script>
-    <script src="{{ asset('Elements/js/admin-filter.js') }}"></script>
 </body>
 </html>

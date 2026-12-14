@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -70,16 +71,23 @@ class AdminController extends Controller
     }
 
     // Évaluations
-    public function ListEvaluation(): View
+    public function ListEvaluation(Request $request): View
     {
-        $evaluations = Evaluation::query()->with(['module', 'professeur', 'groupe'])->orderByDesc('CodeEval')->paginate(10);
+        $search = $this->searchTerm($request);
+        $evaluations = Evaluation::query()->with(['module', 'professeur', 'groupe'])
+            ->recherche($search, ['TitreEval'], [
+                'module' => ['NomMod'],
+                'groupe' => ['NomGroupe'],
+                'professeur' => ['NomProf', 'PrenomProf'],
+            ])
+            ->orderByDesc('CodeEval')->paginate(10)->withQueryString();
         $groupes = Groupe::query()->with(['formation.modules', 'professeurs'])->orderBy('NomGroupe')->get();
         $evaluationChoices = $this->evaluationChoices($groupes);
         $total_evaluations = Evaluation::count();
 
         return view(
             'Espace Administrateur.Evaluation.Evaluation',
-            compact('evaluations', 'groupes', 'evaluationChoices', 'total_evaluations')
+            compact('evaluations', 'groupes', 'evaluationChoices', 'total_evaluations', 'search')
         );
     }
 
@@ -93,7 +101,7 @@ class AdminController extends Controller
 
         Evaluation::create($data);
 
-        return to_route('Administrateur.liste-evaluations')->with('success', "L’évaluation \"{$request->TitreEval}\" a été créée.");
+        return $this->toList('Administrateur.liste-evaluations')->with('success', "L’évaluation \"{$request->TitreEval}\" a été créée.");
     }
 
     public function updateEvaluation(FormEvaluationRequest $request, Evaluation $exercise): RedirectResponse
@@ -116,13 +124,13 @@ class AdminController extends Controller
             Storage::disk('public')->delete($previousFile);
         }
 
-        return to_route('Administrateur.liste-evaluations')->with('success', "L’évaluation \"{$exercise->TitreEval}\" a été modifiée.");
+        return $this->toList('Administrateur.liste-evaluations')->with('success', "L’évaluation \"{$exercise->TitreEval}\" a été modifiée.");
     }
 
     public function destroyEvaluation(Evaluation $exercise): RedirectResponse
     {
         if (Rendu::query()->where('CodeEval', $exercise->CodeEval)->exists()) {
-            return to_route('Administrateur.liste-evaluations')
+            return $this->toList('Administrateur.liste-evaluations')
                 ->with('error', 'Impossible de supprimer cette évaluation : des rendus y sont associés.');
         }
 
@@ -135,7 +143,7 @@ class AdminController extends Controller
         $title = $exercise->TitreEval;
         $exercise->delete();
 
-        return to_route('Administrateur.liste-evaluations')->with('success', "L’évaluation \"{$title}\" a été supprimée.");
+        return $this->toList('Administrateur.liste-evaluations', keepPage: false)->with('success', "L’évaluation \"{$title}\" a été supprimée.");
     }
 
     public function InsertEvaluation(): RedirectResponse
@@ -189,9 +197,14 @@ class AdminController extends Controller
     }
 
     // CRUD des cours
-    public function indexCourse(): View
+    public function indexCourse(Request $request): View
     {
-        $courses = Cours::query()->with(['module', 'professeur', 'groupes'])->orderByDesc('IdCours')->paginate(15);
+        $search = $this->searchTerm($request);
+        $filtre = in_array($request->query('filtre'), ['pdf', 'video'], true) ? $request->query('filtre') : null;
+        $courses = Cours::query()->with(['module', 'professeur', 'groupes'])
+            ->when($filtre, fn (Builder $query) => $query->where('TypeCours', $filtre))
+            ->recherche($search, ['TitreCours'], ['module' => ['NomMod'], 'professeur' => ['NomProf', 'PrenomProf']])
+            ->orderByDesc('IdCours')->paginate(15)->withQueryString();
         $professeurs = Professeur::query()->with(['groupes', 'specialite'])->get();
         $total_courses = Cours::count();
         $total_pdf = Cours::where('TypeCours', 'pdf')->count();
@@ -199,7 +212,7 @@ class AdminController extends Controller
 
         return view(
             'Espace Administrateur.Formation et cours.Cours',
-            compact('courses', 'professeurs', 'total_courses', 'total_pdf', 'total_video')
+            compact('courses', 'professeurs', 'total_courses', 'total_pdf', 'total_video', 'search', 'filtre')
         );
     }
 
@@ -216,7 +229,7 @@ class AdminController extends Controller
         $course = Cours::create($data);
         $course->envoyerAuxGroupes($groupIds);
 
-        return to_route('Administrateur.cours')->with('success', "Le cours \"{$request->TitreCours}\" a été ajouté avec succès.");
+        return $this->toList('Administrateur.cours')->with('success', "Le cours \"{$request->TitreCours}\" a été ajouté avec succès.");
     }
 
     public function updateCourse(FormCoursRequest $request, Cours $course): RedirectResponse
@@ -244,7 +257,7 @@ class AdminController extends Controller
             Storage::disk('public')->delete($previousFile);
         }
 
-        return to_route('Administrateur.cours')->with('success', "Le cours \"{$course->TitreCours}\" a été modifié avec succès.");
+        return $this->toList('Administrateur.cours')->with('success', "Le cours \"{$course->TitreCours}\" a été modifié avec succès.");
     }
 
     public function destroyCourse(Cours $course): RedirectResponse
@@ -257,7 +270,7 @@ class AdminController extends Controller
         $course->groupes()->detach();
         $course->delete();
 
-        return to_route('Administrateur.cours')->with('success', "Le cours \"{$title}\" a été supprimé avec succès.");
+        return $this->toList('Administrateur.cours', keepPage: false)->with('success', "Le cours \"{$title}\" a été supprimé avec succès.");
     }
 
     public function Programs()
@@ -276,26 +289,29 @@ class AdminController extends Controller
     }
 
     // CRUD réel Formation
-    public function indexFormation(): View
+    public function indexFormation(Request $request): View
     {
-        $formations = Formation::query()->with('modules')->orderByDesc('IdForm')->paginate(9);
+        $search = $this->searchTerm($request);
+        $formations = Formation::query()->with('modules')->recherche($search, ['NomForm'])
+            ->orderByDesc('IdForm')->paginate(9)->withQueryString();
         $total_formations = Formation::count();
         $modules = Module::query()->orderBy('NomMod')->get();
 
         return view(
             'Espace Administrateur.Formation et cours.Formation',
-            compact('formations', 'total_formations', 'modules')
+            compact('formations', 'total_formations', 'modules', 'search')
         );
     }
 
-    public function indexModules(): View
+    public function indexModules(Request $request): View
     {
-        $modules = Module::query()->orderByDesc('IdMod')->paginate(9)->withQueryString();
+        $search = $this->searchTerm($request);
+        $modules = Module::query()->recherche($search, ['NomMod'])->orderByDesc('IdMod')->paginate(9)->withQueryString();
         $total_modules = Module::count();
 
         return view(
             'Espace Administrateur.Formation et cours.Module',
-            compact('modules', 'total_modules')
+            compact('modules', 'total_modules', 'search')
         );
     }
 
@@ -307,7 +323,7 @@ class AdminController extends Controller
         $formation = Formation::create($data);
         $formation->modules()->sync($moduleIds);
 
-        return to_route('Administrateur.formations')->with('success', "La formation \"{$request->NomForm}\" a été créée avec succès.");
+        return $this->toList('Administrateur.formations')->with('success', "La formation \"{$request->NomForm}\" a été créée avec succès.");
     }
 
     public function updateFormation(FormFormationRequest $request, Formation $formation): RedirectResponse
@@ -318,7 +334,7 @@ class AdminController extends Controller
         $formation->update($data);
         $formation->modules()->sync($moduleIds);
 
-        return to_route('Administrateur.formations')->with('success', "La formation \"{$formation->NomForm}\" a été modifiée avec succès.");
+        return $this->toList('Administrateur.formations')->with('success', "La formation \"{$formation->NomForm}\" a été modifiée avec succès.");
     }
 
     public function destroyFormation(Formation $formation): RedirectResponse
@@ -327,7 +343,7 @@ class AdminController extends Controller
             Groupe::query()->where('IdForm', $formation->IdForm)->exists()
             || $formation->etudiants()->exists()
         ) {
-            return to_route('Administrateur.formations')
+            return $this->toList('Administrateur.formations')
                 ->with('error', 'Impossible de supprimer cette formation : des groupes ou des étudiants y sont associés.');
         }
 
@@ -335,21 +351,21 @@ class AdminController extends Controller
         $formation->modules()->detach();
         $formation->delete();
 
-        return to_route('Administrateur.formations')->with('success', "La formation \"{$name}\" a été supprimée avec succès.");
+        return $this->toList('Administrateur.formations', keepPage: false)->with('success', "La formation \"{$name}\" a été supprimée avec succès.");
     }
 
     public function storeModule(FormModuleRequest $request): RedirectResponse
     {
         Module::create($request->validated());
 
-        return to_route('Administrateur.modules')->with('success', 'Le module a été créé avec succès.');
+        return $this->toList('Administrateur.modules')->with('success', 'Le module a été créé avec succès.');
     }
 
     public function updateModule(FormModuleRequest $request, Module $module): RedirectResponse
     {
         $module->update($request->validated());
 
-        return to_route('Administrateur.modules')->with('success', 'Le module a été modifié avec succès.');
+        return $this->toList('Administrateur.modules')->with('success', 'Le module a été modifié avec succès.');
     }
 
     public function destroyModule(Module $module): RedirectResponse
@@ -359,7 +375,7 @@ class AdminController extends Controller
             || Evaluation::query()->where('IdMod', $module->IdMod)->exists()
             || DB::table('formation_module')->where('IdMod', $module->IdMod)->exists()
         ) {
-            return to_route('Administrateur.modules')
+            return $this->toList('Administrateur.modules')
                 ->with('error', 'Impossible de supprimer ce module : des cours, des évaluations ou des formations y sont associés.');
         }
 
@@ -367,24 +383,34 @@ class AdminController extends Controller
             Professeur::query()->where('IdMod', $module->IdMod)->exists()
             || DB::table('groupe_professeur')->where('IdMod', $module->IdMod)->exists()
         ) {
-            return to_route('Administrateur.modules')
+            return $this->toList('Administrateur.modules')
                 ->with('error', 'Impossible de supprimer ce module : des professeurs l’ont pour spécialité ou l’enseignent dans un groupe.');
         }
 
         $module->delete();
 
-        return to_route('Administrateur.modules')->with('success', 'Le module a été supprimé avec succès.');
+        return $this->toList('Administrateur.modules', keepPage: false)->with('success', 'Le module a été supprimé avec succès.');
     }
 
     // Groupes
-    public function Groups()
+    public function Groups(Request $request)
     {
+        $search = $this->searchTerm($request);
+        // La session s'affiche en toutes lettres : « décembre » doit trouver « 2026-12 ».
+        $sessions = Groupe::query()->whereNotNull('SessionInscription')->distinct()->pluck('SessionInscription')
+            ->mapWithKeys(fn (string $session) => [
+                $session => Groupe::normaliserRecherche($session.' '.(new Groupe(['SessionInscription' => $session]))->session_libelle),
+            ]);
         $group_list = Groupe::query()->with(['formation.modules', 'professeurs'])->withCount(['etudiantsActuels', 'etudiants', 'professeurs', 'cours', 'evaluations'])
-            ->orderByDesc('IdGroupe')->paginate(6);
+            ->recherche($search, ['NomGroupe'], ['formation' => ['NomForm']], fn (Builder $query, string $word) => $query->orWhereIn(
+                'SessionInscription',
+                $sessions->filter(fn (string $label) => str_contains($label, $word))->keys()
+            ))
+            ->orderByDesc('IdGroupe')->paginate(6)->withQueryString();
         $total_group = Groupe::count();
         $formations = Formation::all();
 
-        return view('Espace Administrateur.Groupe.liste_groupes', compact('group_list', 'total_group', 'formations'));
+        return view('Espace Administrateur.Groupe.liste_groupes', compact('group_list', 'total_group', 'formations', 'search'));
     }
 
     public function createGroup(): View
@@ -444,7 +470,7 @@ class AdminController extends Controller
         $studentCount = count($studentIds);
         $teacherCount = count($teacherIds);
 
-        return to_route('Administrateur.groupes')->with(
+        return $this->toList('Administrateur.groupes')->with(
             'success',
             "Le groupe {$group->NomGroupe} a été créé : {$studentCount} étudiants et {$teacherCount} professeurs affectés."
         );
@@ -454,7 +480,7 @@ class AdminController extends Controller
     {
         $group->update($request->validated());
 
-        return to_route('Administrateur.groupes')->with('success', "Le groupe {$group->NomGroupe} a été modifié avec succès.");
+        return $this->toList('Administrateur.groupes')->with('success', "Le groupe {$group->NomGroupe} a été modifié avec succès.");
     }
 
     /**
@@ -481,11 +507,11 @@ class AdminController extends Controller
         });
 
         if (! $isDeleted) {
-            return to_route('Administrateur.groupes')
+            return $this->toList('Administrateur.groupes')
                 ->with('error', 'Ce groupe a des évaluations, il ne peut pas être supprimé car des notes y sont attachées.');
         }
 
-        return to_route('Administrateur.groupes')->with('success', "Le groupe {$group->NomGroupe} a été supprimé avec succès.");
+        return $this->toList('Administrateur.groupes', keepPage: false)->with('success', "Le groupe {$group->NomGroupe} a été supprimé avec succès.");
     }
 
     // Étudiants d'un groupe
@@ -771,13 +797,20 @@ class AdminController extends Controller
     }
 
     // Utilisateurs : Administrateurs
-    public function ListAdmin()
+    public function ListAdmin(Request $request)
     {
-        $Administrators = Administrateur::query()->orderByDesc('MatAdmin')->paginate(6);
+        $search = $this->searchTerm($request);
+        $roles = ['super_admin' => 'super_admin Super Administrateur', 'admin' => 'admin Administrateur'];
+        $Administrators = Administrateur::query()
+            ->recherche($search, ['NomAdmin', 'PrenomAdmin', 'EmailAdmin'], [], fn (Builder $query, string $word) => $query->orWhereIn(
+                'RoleAdmin',
+                array_keys(array_filter($roles, fn (string $label) => str_contains(Administrateur::normaliserRecherche($label), $word)))
+            ))
+            ->orderByDesc('MatAdmin')->paginate(6)->withQueryString();
         $total_admin = Administrateur::count();
         $total_super_admin = Administrateur::where('RoleAdmin', 'super_admin')->count();
 
-        return view('Espace Administrateur.Utilisateurs.Administrateur.liste_administrateur', compact('Administrators', 'total_admin', 'total_super_admin'));
+        return view('Espace Administrateur.Utilisateurs.Administrateur.liste_administrateur', compact('Administrators', 'total_admin', 'total_super_admin', 'search'));
     }
 
     public function InsertAdmin(FormAdministrateurRequest $request)
@@ -785,25 +818,25 @@ class AdminController extends Controller
         $data_validated = $request->validated();
         Administrateur::create($data_validated);
 
-        return to_route('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->PrenomAdmin} {$request->NomAdmin} a été enregistré avec succès");
+        return $this->toList('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->PrenomAdmin} {$request->NomAdmin} a été enregistré avec succès");
     }
 
     public function DeleteAdmin(Administrateur $Admin)
     {
         if ($this->isLastSuperAdmin($Admin)) {
-            return to_route('Administrateur.liste-administrateurs')
+            return $this->toList('Administrateur.liste-administrateurs')
                 ->with('error', 'Impossible de supprimer le dernier super administrateur.');
         }
 
         if ((int) $Admin->MatAdmin === $this->administrateurCourant()) {
-            return to_route('Administrateur.liste-administrateurs')
+            return $this->toList('Administrateur.liste-administrateurs')
                 ->with('error', 'Vous ne pouvez pas supprimer votre propre compte.');
         }
 
         $name = "{$Admin->PrenomAdmin} {$Admin->NomAdmin}";
         $Admin->delete();
 
-        return to_route('Administrateur.liste-administrateurs')->with('success', "L'administrateur \"{$name}\" a été supprimée avec succès");
+        return $this->toList('Administrateur.liste-administrateurs', keepPage: false)->with('success', "L'administrateur \"{$name}\" a été supprimée avec succès");
     }
 
     public function UpdateAdmin(FormAdministrateurRequest $request, Administrateur $admin)
@@ -814,13 +847,13 @@ class AdminController extends Controller
         } // si le champ de mot de passe est vide il faut le retirer pour ne pas écraser le mot de passe existant par un champ vide
 
         if ($data_validated['RoleAdmin'] !== 'super_admin' && $this->isLastSuperAdmin($admin)) {
-            return to_route('Administrateur.liste-administrateurs')
+            return $this->toList('Administrateur.liste-administrateurs')
                 ->with('error', 'Impossible de retirer le rôle au dernier super administrateur.');
         }
 
         $admin->update($data_validated);
 
-        return to_route('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->PrenomAdmin} {$request->NomAdmin} a été modifié avec succès");
+        return $this->toList('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->PrenomAdmin} {$request->NomAdmin} a été modifié avec succès");
     }
 
     private function isLastSuperAdmin(Administrateur $admin): bool
@@ -841,15 +874,18 @@ class AdminController extends Controller
     }
 
     // CRUD des professeurs
-    public function indexTeacher(): View
+    public function indexTeacher(Request $request): View
     {
-        $professeurs = Professeur::query()->with(['specialite', 'groupes'])->orderByDesc('MatProf')->paginate(6);
+        $search = $this->searchTerm($request);
+        $professeurs = Professeur::query()->with(['specialite', 'groupes'])
+            ->recherche($search, ['NomProf', 'PrenomProf', 'EmailProf'], ['specialite' => ['NomMod']])
+            ->orderByDesc('MatProf')->paginate(6)->withQueryString();
         $total_professeurs = Professeur::count();
         $modules = Module::query()->orderBy('NomMod')->get();
 
         return view(
             'Espace Administrateur.Utilisateurs.Formateur.liste_formateur',
-            compact('professeurs', 'total_professeurs', 'modules')
+            compact('professeurs', 'total_professeurs', 'modules', 'search')
         );
     }
 
@@ -859,7 +895,7 @@ class AdminController extends Controller
         $data['MdpProf'] = Hash::make($data['MdpProf']);
         $professeur = Professeur::create($data);
 
-        return to_route('Administrateur.liste-professeurs')->with(
+        return $this->toList('Administrateur.liste-professeurs')->with(
             'success',
             "Le professeur {$professeur->PrenomProf} {$professeur->NomProf} a été enregistré avec succès."
         );
@@ -877,7 +913,7 @@ class AdminController extends Controller
 
         $teacher->update($data);
 
-        return to_route('Administrateur.liste-professeurs')->with(
+        return $this->toList('Administrateur.liste-professeurs')->with(
             'success',
             "Les informations du professeur {$teacher->PrenomProf} {$teacher->NomProf} ont été modifiées avec succès."
         );
@@ -890,12 +926,12 @@ class AdminController extends Controller
             || Evaluation::query()->where('MatProf', $teacher->MatProf)->exists()
             || Correction::query()->where('MatProf', $teacher->MatProf)->exists()
         ) {
-            return to_route('Administrateur.liste-professeurs')
+            return $this->toList('Administrateur.liste-professeurs')
                 ->with('error', 'Impossible de supprimer ce professeur : des cours, évaluations ou corrections lui sont associés.');
         }
 
         if ($teacher->groupes()->exists()) {
-            return to_route('Administrateur.liste-professeurs')
+            return $this->toList('Administrateur.liste-professeurs')
                 ->with('error', 'Ce professeur est encore affecté à un ou plusieurs groupes. Retirez-le d’abord depuis la section Groupes.');
         }
 
@@ -903,7 +939,7 @@ class AdminController extends Controller
         DB::table('groupe_professeur_historique')->where('MatProf', $teacher->MatProf)->delete();
         $teacher->delete();
 
-        return to_route('Administrateur.liste-professeurs')->with('success', "Le professeur {$name} a été supprimé avec succès.");
+        return $this->toList('Administrateur.liste-professeurs', keepPage: false)->with('success', "Le professeur {$name} a été supprimé avec succès.");
     }
 
     // Utilisateurs : Apprenants
@@ -929,15 +965,18 @@ class AdminController extends Controller
     }
 
     // Liste des étudiants
-    public function index(): View
+    public function index(Request $request): View
     {
-        $etudiants = Etudiant::query()->with(['formation', 'groupesActuels'])->orderByDesc('MatEtud')->paginate(6);
+        $search = $this->searchTerm($request);
+        $etudiants = Etudiant::query()->with(['formation', 'groupesActuels'])
+            ->recherche($search, ['NomEtud', 'PrenomEtud', 'EmailEtud'], ['formation' => ['NomForm'], 'groupesActuels' => ['NomGroupe']])
+            ->orderByDesc('MatEtud')->paginate(6)->withQueryString();
         $total_etudiants = Etudiant::count();
         $formations = Formation::query()->orderBy('NomForm')->get();
 
         return view(
             'Espace Administrateur.Utilisateurs.Participant.liste_participant',
-            compact('etudiants', 'total_etudiants', 'formations')
+            compact('etudiants', 'total_etudiants', 'formations', 'search')
         );
     }
 
@@ -971,7 +1010,7 @@ class AdminController extends Controller
         $data['MdpEtud'] = Hash::make($data['MdpEtud']);
         $etudiant = Etudiant::create($data);
 
-        return to_route('Administrateur.liste-etudiants')->with(
+        return $this->toList('Administrateur.liste-etudiants')->with(
             'success',
             "L’étudiant {$etudiant->PrenomEtud} {$etudiant->NomEtud} a été enregistré avec succès."
         );
@@ -989,7 +1028,7 @@ class AdminController extends Controller
 
         $student->update($data);
 
-        return to_route('Administrateur.liste-etudiants')->with(
+        return $this->toList('Administrateur.liste-etudiants')->with(
             'success',
             "Les informations de l’étudiant {$student->PrenomEtud} {$student->NomEtud} ont été modifiées avec succès."
         );
@@ -1000,7 +1039,7 @@ class AdminController extends Controller
         if (
             Rendu::query()->where('MatEtud', $student->MatEtud)->exists()
         ) {
-            return to_route('Administrateur.liste-etudiants')
+            return $this->toList('Administrateur.liste-etudiants')
                 ->with('error', 'Impossible de supprimer cet étudiant : des rendus lui sont associés.');
         }
 
@@ -1008,7 +1047,29 @@ class AdminController extends Controller
         $student->groupes()->detach();
         $student->delete();
 
-        return to_route('Administrateur.liste-etudiants')->with('success', "L’étudiant {$name} a été supprimé avec succès.");
+        return $this->toList('Administrateur.liste-etudiants', keepPage: false)->with('success', "L’étudiant {$name} a été supprimé avec succès.");
+    }
+
+    private function searchTerm(Request $request): string
+    {
+        $term = $request->query('q');
+
+        return is_string($term) ? trim($term) : '';
+    }
+
+    /**
+     * Retour à la liste, avec la recherche, le filtre et la page d'où vient l'action.
+     */
+    private function toList(string $route, bool $keepPage = true): RedirectResponse
+    {
+        $previous = url()->previous();
+        $query = [];
+
+        if (parse_url($previous, PHP_URL_PATH) === parse_url(route($route), PHP_URL_PATH)) {
+            parse_str((string) parse_url($previous, PHP_URL_QUERY), $query);
+        }
+
+        return to_route($route, Arr::only($query, $keepPage ? ['q', 'filtre', 'page'] : ['q', 'filtre']));
     }
 
     private function administrateurCourant(): int

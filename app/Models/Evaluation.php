@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Searchable;
 use App\Models\Concerns\Trackable;
 use Database\Factories\EvaluationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +15,7 @@ class Evaluation extends Model
     /** @use HasFactory<EvaluationFactory> */
     use HasFactory;
 
+    use Searchable;
     use Trackable;
 
     protected $primaryKey = 'CodeEval';

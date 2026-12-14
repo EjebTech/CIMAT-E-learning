@@ -28,6 +28,10 @@
         </div>
     </section>
 
+    <div class="admin_filter_bar">
+        @include('Espace Administrateur.partials.list-search', ['route' => 'Administrateur.formations', 'placeholder' => 'Rechercher une formation...'])
+    </div>
+
     <div class="admin_grid_cards">
         @forelse ($formations as $formation)
             <article class="admin_content_card">
@@ -77,7 +81,7 @@
         @empty
             <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: #64748b;">
                 <i class="fa-solid fa-graduation-cap" style="font-size: 2.5rem; opacity: 0.3;"></i>
-                <p style="margin-top: 1rem;">Aucune formation n'a encore été créée.</p>
+                <p style="margin-top: 1rem;">{{ $search !== '' ? "Aucun résultat pour « {$search} »" : "Aucune formation n'a encore été créée." }}</p>
             </div>
         @endforelse
     </div>

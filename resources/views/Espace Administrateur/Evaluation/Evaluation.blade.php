@@ -32,10 +32,7 @@
     </section>
 
     <div class="admin_filter_bar">
-        <div class="admin_filter_search">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="search" placeholder="Rechercher une évaluation..." data-admin-search=".evaluation_item_row">
-        </div>
+        @include('Espace Administrateur.partials.list-search', ['route' => 'Administrateur.liste-evaluations', 'placeholder' => 'Rechercher une évaluation...'])
     </div>
 
     <div class="admin_card">
@@ -116,7 +113,7 @@
                         <tr>
                             <td colspan="6" style="text-align:center;padding:2.5rem;color:#64748b;">
                                 <i class="fa-solid fa-clipboard-question" style="font-size:2rem;opacity:.3;"></i>
-                                <p style="margin-top:.8rem;">Aucune évaluation n'a encore été créée.</p>
+                                <p style="margin-top:.8rem;">{{ $search !== '' ? "Aucun résultat pour « {$search} »" : "Aucune évaluation n'a encore été créée." }}</p>
                             </td>
                         </tr>
                     @endforelse

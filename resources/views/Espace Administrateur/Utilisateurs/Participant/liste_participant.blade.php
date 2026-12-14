@@ -35,10 +35,7 @@
     </section>
 
     <div class="admin_filter_bar">
-        <div class="admin_filter_search">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="search" placeholder="Rechercher par nom ou e-mail..." data-admin-search=".student_row">
-        </div>
+        @include('Espace Administrateur.partials.list-search', ['route' => 'Administrateur.liste-etudiants', 'placeholder' => 'Rechercher par nom ou e-mail...'])
     </div>
 
     <div class="admin_card">
@@ -113,7 +110,11 @@
                     @empty
                         <tr>
                             <td colspan="6" style="padding:2rem;text-align:center;color:#64748b;">
-                                Aucun étudiant n'a encore été enregistré.
+@if ($search !== '')
+                                    Aucun résultat pour « {{ $search }} »
+                                @else
+                                    Aucun étudiant n'a encore été enregistré.
+                                @endif
                             </td>
                         </tr>
                     @endforelse

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasSessionLibelle;
+use App\Models\Concerns\Searchable;
 use App\Models\Concerns\Trackable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,6 +16,7 @@ class Groupe extends Model
 {
     use HasFactory;
     use HasSessionLibelle;
+    use Searchable;
     use Trackable;
 
     protected $primaryKey = 'IdGroupe';

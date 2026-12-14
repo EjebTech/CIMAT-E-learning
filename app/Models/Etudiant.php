@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasSessionLibelle;
+use App\Models\Concerns\Searchable;
 use App\Models\Concerns\Trackable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +16,7 @@ class Etudiant extends Model
 {
     use HasFactory;
     use HasSessionLibelle;
+    use Searchable;
     use Trackable;
 
     protected $primaryKey = 'MatEtud';

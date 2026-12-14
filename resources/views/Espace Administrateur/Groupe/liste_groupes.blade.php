@@ -34,6 +34,10 @@
         </div>
     </section>
 
+    <div class="admin_filter_bar">
+        @include('Espace Administrateur.partials.list-search', ['route' => 'Administrateur.groupes', 'placeholder' => 'Rechercher un groupe...'])
+    </div>
+
     <div class="admin_grid_cards">
         @forelse ($group_list as $group)
             <article class="admin_content_card">
@@ -104,7 +108,7 @@
         @empty
             <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: #64748b;">
                 <i class="fa-solid fa-people-group" style="font-size: 2.5rem; opacity: 0.3;"></i>
-                <p style="margin-top: 1rem;">Aucun groupe pour l'instant.</p>
+                <p style="margin-top: 1rem;">{{ $search !== '' ? "Aucun résultat pour « {$search} »" : "Aucun groupe pour l'instant." }}</p>
             </div>
         @endforelse
     </div>

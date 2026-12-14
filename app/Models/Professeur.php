@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Searchable;
 use App\Models\Concerns\Trackable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,6 +16,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 class Professeur extends Model
 {
     use HasFactory;
+    use Searchable;
     use Trackable;
 
     protected $primaryKey = 'MatProf';
