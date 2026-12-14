@@ -54,9 +54,7 @@ class FormCreationGroupeRequest extends FormRequest
                 'bail',
                 'integer',
                 'distinct',
-                Rule::exists('etudiants', 'MatEtud')
-                    ->where('IdForm', $this->input('IdForm'))
-                    ->where('SessionInscription', $this->input('SessionInscription')),
+                Rule::exists('etudiants', 'MatEtud')->where('IdForm', $this->input('IdForm')),
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $student = Etudiant::find($value);
                     $conflict = $student?->groupeEnConflit($this->input('SessionInscription'));
@@ -127,7 +125,7 @@ class FormCreationGroupeRequest extends FormRequest
             'Etudiants.min' => 'Veuillez sélectionner au moins un étudiant.',
             'Etudiants.*.integer' => 'Un étudiant sélectionné est invalide.',
             'Etudiants.*.distinct' => 'Un étudiant est sélectionné plusieurs fois.',
-            'Etudiants.*.exists' => 'Un étudiant sélectionné n’est pas inscrit à cette formation pour cette session.',
+            'Etudiants.*.exists' => 'Un étudiant sélectionné n’est pas inscrit à cette formation.',
             'Professeurs.array' => 'La sélection des professeurs est invalide.',
             'Professeurs.*.integer' => 'Un professeur sélectionné est invalide.',
             'Professeurs.*.distinct' => 'Un même professeur ne peut pas être choisi pour deux modules.',

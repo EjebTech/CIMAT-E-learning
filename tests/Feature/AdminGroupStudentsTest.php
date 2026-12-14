@@ -68,24 +68,27 @@ class AdminGroupStudentsTest extends TestCase
         $this->assertMembership($student, $this->group, '2026-03-10', null);
     }
 
-    public function test_student_of_another_formation_or_session_cannot_be_added(): void
+    public function test_student_of_another_formation_cannot_be_added_by_default(): void
     {
-        $otherFormation = Formation::create(['NomForm' => 'Fret']);
-        $outsiders = [
-            $this->createStudent('Formation', formation: $otherFormation),
-            $this->createStudent('Session', session: '2026-02'),
-        ];
+        $outsider = $this->createStudent('Formation', formation: Formation::create(['NomForm' => 'Fret']));
 
-        foreach ($outsiders as $outsider) {
-            $response = $this->post(route('Administrateur.ajouter-etudiants', $this->group), [
-                'Etudiants' => [$outsider->MatEtud],
-            ]);
-
-            $response->assertSessionHasErrors([
-                'Etudiants.0' => 'Un étudiant sélectionné n’est pas inscrit à la formation et à la session de ce groupe.',
-            ]);
-        }
+        $this->post(route('Administrateur.ajouter-etudiants', $this->group), ['Etudiants' => [$outsider->MatEtud]])
+            ->assertSessionHasErrors(['Etudiants.0' => 'Un étudiant sélectionné n’est pas inscrit à la formation de ce groupe.']);
         $this->assertDatabaseCount('etudiant_groupe', 0);
+    }
+
+    public function test_a_late_student_joins_a_later_group_and_keeps_the_registration_date(): void
+    {
+        $march = $this->createGroup('PNC Mars', $this->formation, '2027-03');
+        $student = $this->createStudent('Retardataire', session: '2026-12');
+
+        $page = $this->get(route('Administrateur.etudiants-du-groupe', $march));
+        $this->assertSame(['Retardataire'], $page->viewData('eligibleStudents')->pluck('NomEtud')->all());
+        $this->post(route('Administrateur.ajouter-etudiants', $march), ['Etudiants' => [$student->MatEtud]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertMembership($student, $march, '2026-03-10', null);
+        $this->assertEnrollment($student, $this->formation, '2026-12');
     }
 
     public function test_student_in_a_group_of_the_same_session_cannot_be_added(): void
@@ -197,7 +200,7 @@ class AdminGroupStudentsTest extends TestCase
         $this->assertSame($correctionBefore, Correction::sole()->getAttributes());
     }
 
-    public function test_moving_to_another_session_of_the_same_formation_updates_the_student_and_keeps_grades(): void
+    public function test_moving_to_another_session_of_the_same_formation_keeps_the_enrollment_and_grades(): void
     {
         $this->travelTo('2026-12-10');
         $group = $this->group;
@@ -210,7 +213,7 @@ class AdminGroupStudentsTest extends TestCase
         $this->post(route('Administrateur.deplacer-etudiant', [$group, $student]), ['IdGroupeCible' => $target->IdGroupe])
             ->assertSessionHas('success');
 
-        $this->assertEnrollment($student, $this->formation, '2027-03');
+        $this->assertEnrollment($student, $this->formation, '2026-12');
         $this->assertMembership($student, $group, '2026-01-05', '2026-12-10');
         $this->assertMembership($student, $target, '2026-12-10', null);
         $this->assertEquals($rowsBefore, [DB::table('rendus')->get()->all(), DB::table('corrections')->get()->all()]);
@@ -220,7 +223,7 @@ class AdminGroupStudentsTest extends TestCase
     {
         $outsider = $this->createStudent('Formation', formation: Formation::create(['NomForm' => 'Fret']), session: '2026-02');
         $page = $this->get(route('Administrateur.etudiants-du-groupe', $this->group));
-        $page->assertSee('Aucun étudiant sans groupe pour cette formation et cette session.')->assertSee('Février 2026');
+        $page->assertSee('Aucun étudiant disponible pour cette formation.')->assertSee('Inscrit en février 2026');
         $this->assertSame(['Formation'], $page->viewData('otherStudents')->pluck('NomEtud')->all());
 
         $response = $this->post(route('Administrateur.ajouter-etudiants', $this->group), [

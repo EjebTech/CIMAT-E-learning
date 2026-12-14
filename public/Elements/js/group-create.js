@@ -34,30 +34,39 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `${selectedFormation().NomForm} – ${data.mois[monthSelect.value]} ${yearSelect.value}`
         : '';
 
+    const registrationLabel = (session) => {
+        const [year, month] = String(session ?? '').split('-');
+
+        return data.mois[month]
+            ? `Inscrit en ${data.mois[month].toLowerCase()} ${year}`
+            : 'Inscription non renseignée';
+    };
+
     const renderStudents = (checkedIds = null) => {
         studentList.replaceChildren();
 
-        const session = `${yearSelect.value}-${monthSelect.value}`;
-        const students = sessionIsChosen()
-            ? data.etudiants.filter((student) => String(student.IdForm) === formationSelect.value
-                && student.SessionInscription === session)
+        const students = selectedFormation()
+            ? data.etudiants.filter((student) => String(student.IdForm) === formationSelect.value)
             : [];
 
         students.forEach((student) => {
             const label = document.createElement('label');
             const box = document.createElement('input');
+            const registration = document.createElement('small');
 
             box.type = 'checkbox';
             box.name = 'Etudiants[]';
             box.value = student.MatEtud;
             box.checked = checkedIds === null || checkedIds.includes(String(student.MatEtud));
-            label.append(box, ` ${student.PrenomEtud} ${student.NomEtud}`);
+            registration.style.color = '#64748b';
+            registration.textContent = registrationLabel(student.SessionInscription);
+            label.append(box, ` ${student.NomEtud} ${student.PrenomEtud} `, registration);
             studentList.append(label);
         });
 
-        studentPlaceholder.textContent = sessionIsChosen()
-            ? "Aucun étudiant n'est inscrit à cette formation pour cette session."
-            : 'Choisissez une formation, un mois et une année.';
+        studentPlaceholder.textContent = selectedFormation()
+            ? "Aucun étudiant de cette formation n'est sans groupe."
+            : 'Choisissez une formation.';
         studentPlaceholder.hidden = students.length > 0;
     };
 
@@ -115,24 +124,23 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleStudents.textContent = checkedCount === boxes.length ? 'Tout désélectionner' : 'Tout sélectionner';
         toggleStudents.hidden = boxes.length === 0;
 
-        setStepState(1, sessionIsChosen());
+        setStepState(1, sessionIsChosen() && hasName);
         setStepState(2, checkedCount > 0);
         setStepState(3, Boolean(selectedFormation()) && teachersComplete);
-        setStepState(4, hasName);
 
         const missing = [];
 
         if (!sessionIsChosen()) {
             missing.push('choisir la formation, le mois et l’année');
         }
+        if (!hasName) {
+            missing.push('saisir le nom du groupe');
+        }
         if (checkedCount === 0) {
             missing.push('cocher au moins un étudiant');
         }
         if (!teachersComplete) {
             missing.push('choisir un professeur pour chaque module');
-        }
-        if (!hasName) {
-            missing.push('saisir le nom du groupe');
         }
 
         submitButton.disabled = missing.length > 0;
@@ -157,7 +165,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     [monthSelect, yearSelect].forEach((select) => {
         select.addEventListener('change', () => {
-            renderStudents();
             updateDefaultName();
             refresh();
         });

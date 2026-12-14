@@ -39,14 +39,8 @@ class FormAjoutEtudiantsGroupeRequest extends FormRequest
                 'integer',
                 'distinct',
                 Rule::exists('etudiants', 'MatEtud')->where(function ($query) use ($group, $allStudents): void {
-                    if ($allStudents) {
-                        return;
-                    }
-
-                    $query->where('IdForm', $group->IdForm);
-
-                    if ($group->SessionInscription !== null) {
-                        $query->where('SessionInscription', $group->SessionInscription);
+                    if (! $allStudents) {
+                        $query->where('IdForm', $group->IdForm);
                     }
                 }),
                 function (string $attribute, mixed $value, Closure $fail) use ($group): void {
@@ -75,7 +69,7 @@ class FormAjoutEtudiantsGroupeRequest extends FormRequest
             'Etudiants.*.distinct' => 'Un étudiant est sélectionné plusieurs fois.',
             'Etudiants.*.exists' => $this->boolean('AutresFormations')
                 ? 'Un étudiant sélectionné n’existe pas.'
-                : 'Un étudiant sélectionné n’est pas inscrit à la formation et à la session de ce groupe.',
+                : 'Un étudiant sélectionné n’est pas inscrit à la formation de ce groupe.',
         ];
     }
 }

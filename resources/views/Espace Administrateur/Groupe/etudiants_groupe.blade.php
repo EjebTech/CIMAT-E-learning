@@ -97,12 +97,12 @@
                 @csrf
                 <label style="display:flex;align-items:center;gap:.4rem;margin-bottom:16px;font-size:.88rem;font-weight:600;">
                     <input type="checkbox" name="AutresFormations" value="1" @checked(old('AutresFormations'))>
-                    Afficher aussi les étudiants sans groupe d'autres formations ou sessions
+                    Afficher aussi les étudiants disponibles d'autres formations
                 </label>
                 @if ($eligibleStudents->isEmpty())
-                    <p data-empty-default style="margin:0;color:#64748b;">Aucun étudiant sans groupe pour cette formation et cette session. Cochez la case ci-dessus pour voir les autres étudiants sans groupe.</p>
+                    <p data-empty-default style="margin:0;color:#64748b;">Aucun étudiant disponible pour cette formation. Cochez la case ci-dessus pour voir ceux des autres formations.</p>
                     @if ($otherStudents->isEmpty())
-                        <p data-empty-all hidden style="margin:0;color:#64748b;">Aucun étudiant n'est sans groupe actuellement.</p>
+                        <p data-empty-all hidden style="margin:0;color:#64748b;">Aucun étudiant n'est disponible actuellement.</p>
                     @endif
                 @endif
                 <div class="group_student_list">
@@ -118,7 +118,7 @@
                             <input type="checkbox" name="Etudiants[]" value="{{ $student->MatEtud }}"
                                 @checked(in_array($student->MatEtud, (array) old('Etudiants', [])))>
                             {{ $student->PrenomEtud }} {{ $student->NomEtud }}
-                            <small style="color:#64748b;">{{ $student->formation?->NomForm ?? 'Formation non renseignée' }} · {{ $student->session_libelle ?? 'Session non renseignée' }}</small>
+                            <small style="color:#64748b;">{{ $student->formation?->NomForm ?? 'Formation non renseignée' }} · {{ $student->session_libelle ? 'Inscrit en '.mb_strtolower($student->session_libelle) : 'Inscription non renseignée' }}</small>
                         </label>
                     @endforeach
                 </div>
@@ -184,7 +184,7 @@
 
                     warning.hidden = ! changesFormation;
                     warning.textContent = changesFormation
-                        ? `Cet étudiant changera de formation (${select.dataset.formationName || 'Aucune'} vers ${target.dataset.formationName}). Ses notes actuelles restent conservées.`
+                        ? `Cet étudiant changera de formation (${select.dataset.formationName || 'Aucune'} vers ${target.dataset.formationName}) : son inscription sera mise à jour. Ses notes actuelles restent conservées.`
                         : '';
                 });
             });

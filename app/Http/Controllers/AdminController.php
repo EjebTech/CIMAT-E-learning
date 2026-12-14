@@ -421,14 +421,13 @@ class AdminController extends Controller
                 'NomForm' => $formation->NomForm,
                 'modules' => $formation->modules->sortBy('NomMod')->pluck('IdMod')->values(),
             ]);
-        // Le formulaire propose à un groupe les étudiants de sa session : on écarte ceux déjà pris sur celle-ci.
-        $etudiants = Etudiant::query()->whereNotNull('SessionInscription')->distinct()->pluck('SessionInscription')
-            ->flatMap(fn (string $session) => Etudiant::query()
-                ->where('SessionInscription', $session)
-                ->disponiblesPourSession($session)
-                ->get(['MatEtud', 'NomEtud', 'PrenomEtud', 'IdForm', 'SessionInscription']))
-            ->sortBy([['NomEtud', 'asc'], ['PrenomEtud', 'asc']])
-            ->values();
+        // Tout étudiant sans groupe actuel peut être placé, quelle que soit sa date d'inscription.
+        $etudiants = Etudiant::query()
+            ->whereNotNull('IdForm')
+            ->whereDoesntHave('groupesActuels')
+            ->orderBy('NomEtud')
+            ->orderBy('PrenomEtud')
+            ->get(['MatEtud', 'NomEtud', 'PrenomEtud', 'IdForm', 'SessionInscription']);
         $professeurs = Professeur::query()->orderBy('NomProf')->orderBy('PrenomProf')->get()
             ->map(fn (Professeur $professeur): array => [
                 'MatProf' => $professeur->MatProf,
@@ -439,7 +438,7 @@ class AdminController extends Controller
         $months = collect(range(1, 12))->mapWithKeys(fn (int $month): array => [
             sprintf('%02d', $month) => ucfirst(Carbon::create(2000, $month, 1)->locale('fr')->monthName),
         ]);
-        $years = range(now()->year - 2, now()->year + 2);
+        $years = Groupe::anneesDeSession();
 
         return view(
             'Espace Administrateur.Groupe.creer_groupe',
@@ -522,12 +521,11 @@ class AdminController extends Controller
         $formerMembers = $group->etudiants()->wherePivotNotNull('DateFin')->orderByPivot('DateFin', 'desc')->get();
         $eligibleStudents = Etudiant::query()
             ->where('IdForm', $group->IdForm)
-            ->when($group->SessionInscription, fn ($query, string $session) => $query->where('SessionInscription', $session))
             ->disponiblesPourSession($group->SessionInscription)
             ->orderBy('NomEtud')
             ->orderBy('PrenomEtud')
             ->get();
-        // Étudiants disponibles d'une autre formation ou d'une autre session.
+        // Étudiants disponibles d'une autre formation.
         $otherStudents = Etudiant::query()
             ->with('formation')
             ->disponiblesPourSession($group->SessionInscription)
@@ -556,7 +554,7 @@ class AdminController extends Controller
         DB::transaction(function () use ($group, $studentIds): void {
             foreach ($this->lockAvailableStudents($studentIds, $group->SessionInscription) as $student) {
                 $this->joinGroup($group, $student->MatEtud);
-                $this->alignEnrollment($student, $group);
+                $this->alignFormation($student, $group);
             }
         });
 
@@ -576,10 +574,7 @@ class AdminController extends Controller
             $this->leaveGroup($group, $student->MatEtud);
             $this->joinGroup($target, $student->MatEtud);
 
-            if ($student->IdForm !== $target->IdForm
-                || ($target->SessionInscription !== null && $student->SessionInscription !== $target->SessionInscription)) {
-                $this->alignEnrollment($student, $target);
-            }
+            $this->alignFormation($student, $target);
         });
 
         return to_route('Administrateur.etudiants-du-groupe', $group)
@@ -646,10 +641,15 @@ class AdminController extends Controller
     }
 
     /**
-     * Inscrit l'étudiant à la formation du groupe qu'il rejoint, et à sa session si le groupe en a une.
+     * L'inscription ne change que si l'étudiant rejoint un groupe d'une autre formation :
+     * c'est alors une nouvelle inscription, à la session du groupe quand il en a une.
      */
-    private function alignEnrollment(Etudiant $student, Groupe $group): void
+    private function alignFormation(Etudiant $student, Groupe $group): void
     {
+        if ($group->IdForm === null || $student->IdForm === $group->IdForm) {
+            return;
+        }
+
         $student->update([
             'IdForm' => $group->IdForm,
             'SessionInscription' => $group->SessionInscription ?? $student->SessionInscription,

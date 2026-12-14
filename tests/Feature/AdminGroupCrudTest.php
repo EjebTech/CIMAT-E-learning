@@ -167,31 +167,91 @@ class AdminGroupCrudTest extends TestCase
         $this->assertDatabaseCount('groupes', 0);
     }
 
-    public function test_group_is_not_created_with_a_student_from_another_formation_or_session(): void
+    public function test_group_is_not_created_with_a_student_from_another_formation(): void
     {
         [$formation, $safety, $service] = $this->createFormation();
-        $otherFormation = Formation::create(['NomForm' => 'Fret']);
-        $outsiders = [
-            $this->createStudent('other-formation@example.test', $otherFormation),
-            $this->createStudent('other-session@example.test', $formation, '2026-02'),
-        ];
+        $outsider = $this->createStudent('other-formation@example.test', Formation::create(['NomForm' => 'Fret']));
+
+        $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+            'Etudiants' => [$outsider->MatEtud],
+            'Professeurs' => [
+                $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
+                $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
+            ],
+        ]));
+
+        $response->assertSessionHasErrors(['Etudiants.0' => 'Un étudiant sélectionné n’est pas inscrit à cette formation.']);
+        $this->assertDatabaseCount('groupes', 0);
+        $this->assertDatabaseCount('etudiant_groupe', 0);
+    }
+
+    public function test_creation_page_offers_every_student_of_a_formation_without_a_current_group(): void
+    {
+        [$formation] = $this->createFormation();
+        $december = $this->createStudent('december@example.test', $formation, '2026-12');
+        $older = $this->createStudent('older@example.test', $formation, '2024-03');
+        $former = $this->createStudent('former@example.test', $formation);
+        $member = $this->createStudent('member@example.test', $formation);
+        $group = Groupe::create(['NomGroupe' => 'PNC A', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-09']);
+        $group->etudiants()->attach($former->MatEtud, ['DateDebut' => '2026-01-05', 'DateFin' => '2026-02-01']);
+        $group->etudiants()->attach($member->MatEtud, ['DateDebut' => '2026-01-05']);
+
+        $students = $this->get(route('Administrateur.formulaire-creation-groupe'))->assertOk()->viewData('etudiants');
+
+        $this->assertEqualsCanonicalizing(
+            [$december->MatEtud, $older->MatEtud, $former->MatEtud],
+            $students->pluck('MatEtud')->all()
+        );
+        $this->assertSame('2026-12', $students->firstWhere('MatEtud', $december->MatEtud)->SessionInscription);
+    }
+
+    public function test_a_student_keeps_the_registration_date_in_groups_of_later_sessions(): void
+    {
+        [$formation, $safety, $service] = $this->createFormation();
+        $student = $this->createStudent('one@example.test', $formation, '2026-12');
         $teachers = [
             $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
             $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
         ];
 
-        foreach ($outsiders as $outsider) {
-            $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
-                'Etudiants' => [$outsider->MatEtud],
+        foreach ([['03', '2027'], ['01', '2029']] as [$month, $year]) {
+            $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+                'NomGroupe' => "PNC {$year}",
+                'SessionMois' => $month,
+                'SessionAnnee' => $year,
+                'Etudiants' => [$student->MatEtud],
                 'Professeurs' => $teachers,
-            ]));
-
-            $response->assertSessionHasErrors([
-                'Etudiants.0' => 'Un étudiant sélectionné n’est pas inscrit à cette formation pour cette session.',
-            ]);
+            ]))->assertSessionHasNoErrors();
         }
-        $this->assertDatabaseCount('groupes', 0);
-        $this->assertDatabaseCount('etudiant_groupe', 0);
+
+        $this->assertSame('2026-12', $student->fresh()->SessionInscription);
+        $this->assertDatabaseCount('etudiant_groupe', 2);
+        $this->get(route('Administrateur.liste-etudiants'))
+            ->assertSee('Formation PNC · Décembre 2026')
+            ->assertSee('PNC 2027 (mars 2027)')
+            ->assertSee('PNC 2029 (janvier 2029)');
+    }
+
+    public function test_group_name_is_asked_right_after_the_session(): void
+    {
+        $this->get(route('Administrateur.formulaire-creation-groupe'))
+            ->assertSeeInOrder(['id="group_formation"', 'id="group_session_year"', 'id="group_name"', 'id="studentList"', 'id="group_description"'], false);
+    }
+
+    public function test_session_years_go_from_the_current_year_to_2030(): void
+    {
+        $this->travelTo('2026-06-15');
+
+        foreach (['formulaire-creation-groupe', 'groupes', 'liste-etudiants'] as $page) {
+            $this->get(route("Administrateur.{$page}"))
+                ->assertSee('<option value="2026"', false)
+                ->assertSee('<option value="2030"', false)
+                ->assertDontSee('<option value="2024"', false)
+                ->assertDontSee('<option value="2031"', false);
+        }
+
+        $this->travelTo('2032-06-15');
+        $this->assertSame([2032, 2033, 2034, 2035, 2036], Groupe::anneesDeSession());
     }
 
     public function test_group_is_not_created_when_a_teacher_is_chosen_for_two_modules(): void

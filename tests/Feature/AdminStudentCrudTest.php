@@ -199,18 +199,6 @@ class AdminStudentCrudTest extends TestCase
         $this->assertModelExists($etudiant);
     }
 
-    public function test_session_years_offered_start_at_the_current_year_for_five_years(): void
-    {
-        $this->travelTo('2026-06-15');
-
-        $this->get(route('Administrateur.liste-etudiants'))
-            ->assertOk()
-            ->assertSee('<option value="2026"', false)
-            ->assertSee('<option value="2030"', false)
-            ->assertDontSee('<option value="2025"', false)
-            ->assertDontSee('<option value="2031"', false);
-    }
-
     private function createStudent(string $email, string $password = 'existing-password'): Etudiant
     {
         return Etudiant::create([

@@ -9,7 +9,7 @@
             '05' => 'Mai', '06' => 'Juin', '07' => 'Juillet', '08' => 'Août',
             '09' => 'Septembre', '10' => 'Octobre', '11' => 'Novembre', '12' => 'Décembre',
         ];
-        $years = range(now()->year, now()->year + 4);
+        $years = \App\Models\Etudiant::anneesDeSession();
     @endphp
 
     <div class="admin_page_header">
@@ -74,7 +74,7 @@
                             </td>
                             <td>{{ $etudiant->TelEtud ?? '—' }}</td>
                             <td>{{ $etudiant->formation?->NomForm ?? '—' }} · {{ $sessionLabel }}</td>
-                            <td>{{ $etudiant->groupesActuels->pluck('NomGroupe')->join(', ') ?: '—' }}</td>
+                            <td>{{ $etudiant->groupesActuels->map(fn ($groupe) => $groupe->session_libelle ? $groupe->NomGroupe.' ('.mb_strtolower($groupe->session_libelle).')' : $groupe->NomGroupe)->join(', ') ?: '—' }}</td>
                             <td>{{ $etudiant->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td>
                                 <div class="table_actions">

@@ -33,7 +33,7 @@
 
         <section class="admin_card">
             <div class="admin_card_header">
-                <h2><span class="form_step" data-step="1">1</span> Formation et session</h2>
+                <h2><span class="form_step" data-step="1">1</span> Formation, session et nom</h2>
             </div>
             <div style="padding:20px;">
                 <div class="admin_form_grid">
@@ -65,6 +65,11 @@
                                 <option value="{{ $year }}" @selected(old('SessionAnnee') == $year)>{{ $year }}</option>
                             @endforeach
                         </select>
+                    </div>
+                    <div class="admin_form_group col_full">
+                        <label for="group_name">Nom du groupe</label>
+                        <input type="text" id="group_name" name="NomGroupe" value="{{ old('NomGroupe') }}" maxlength="255" required>
+                        @error('NomGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                     </div>
                 </div>
             </div>
@@ -100,15 +105,10 @@
 
         <section class="admin_card">
             <div class="admin_card_header">
-                <h2><span class="form_step" data-step="4">4</span> Nom du groupe</h2>
+                <h2>Description</h2>
             </div>
             <div style="padding:20px;">
                 <div class="admin_form_grid single_col">
-                    <div class="admin_form_group">
-                        <label for="group_name">Nom du groupe</label>
-                        <input type="text" id="group_name" name="NomGroupe" value="{{ old('NomGroupe') }}" maxlength="255" required>
-                        @error('NomGroupe')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
-                    </div>
                     <div class="admin_form_group">
                         <label for="group_description">Description <small>(facultative)</small></label>
                         <textarea id="group_description" name="DescGroupe" rows="3">{{ old('DescGroupe') }}</textarea>
