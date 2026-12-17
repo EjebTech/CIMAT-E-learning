@@ -1319,6 +1319,51 @@ textarea {
     box-shadow: 0 4px 10px rgba(16, 104, 181, 0.2);
 }
 
+.evaluation_filters .filter_selects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.filter_select {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.filter_select select {
+    min-width: 11rem;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-main);
+    color: var(--color-text-main);
+    font-size: 0.9rem;
+}
+
+.filter_summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.filter_no_result {
+    margin: 16px 0;
+    padding: 24px;
+    text-align: center;
+    color: var(--color-text-muted);
+    background: var(--color-bg-surface);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md);
+}
+
 .courses_grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -3018,6 +3063,16 @@ textarea {
     .filter_toolbar {
         flex-direction: column;
         align-items: stretch;
+    }
+    .evaluation_filters .course_search_box {
+        min-width: 0;
+    }
+    .filter_select,
+    .filter_select select {
+        width: 100%;
+    }
+    .evaluation_filters .filter_selects {
+        flex-direction: column;
     }
     .filter_buttons {
         overflow-x: auto;

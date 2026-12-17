@@ -11,6 +11,9 @@
     </header>
 
     <div class="homework_container">
+        @include('partials.evaluation-filters')
+
+        <section data-filter-section>
         <div class="section_header">
             <div class="section_header_text">
                 <h1>Mes corrections</h1>
@@ -20,7 +23,7 @@
 
         <div class="homework_list">
             @forelse ($corrected as $rendu)
-                <div class="homework_item" data-category="{{ $rendu->evaluation->module?->NomMod }}">
+                <div class="homework_item" data-type="{{ $rendu->evaluation->estExercice() ? 'exercice' : 'devoir' }}" data-category="{{ $rendu->evaluation->module?->NomMod ?? 'Autre' }}" data-corrige="{{ $rendu->evaluation->FichierCorrection ? 1 : 0 }}" data-note="1">
                     <div class="hw_info_section">
                         <div class="hw_badges">
                             <span class="category_tag">{{ $rendu->evaluation->module?->NomMod }}</span>
@@ -41,6 +44,9 @@
             @endforelse
         </div>
 
+        </section>
+
+        <section data-filter-section>
         <div class="section_header">
             <div class="section_header_text">
                 <h1>Corrigés publiés</h1>
@@ -50,7 +56,7 @@
 
         <div class="homework_list">
             @forelse ($corriges as $evaluation)
-                <div class="homework_item" data-category="{{ $evaluation->module?->NomMod }}">
+                <div class="homework_item" data-type="{{ $evaluation->estExercice() ? 'exercice' : 'devoir' }}" data-category="{{ $evaluation->module?->NomMod ?? 'Autre' }}" data-corrige="1" data-note="{{ $gradedEvaluationIds->contains($evaluation->CodeEval) ? 1 : 0 }}">
                     <div class="hw_info_section">
                         <div class="hw_badges">
                             <span class="category_tag">{{ $evaluation->module?->NomMod }}</span>
@@ -67,6 +73,9 @@
                 <p style="padding: 24px; color: var(--color-text-muted);">Aucun corrigé n'a encore été publié pour votre groupe.</p>
             @endforelse
         </div>
+        </section>
     </div>
 </div>
+
+<script src="{{ asset('Elements/js/student-evaluation-filters.js') }}"></script>
 @endsection

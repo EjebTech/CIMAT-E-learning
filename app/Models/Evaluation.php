@@ -43,6 +43,14 @@ class Evaluation extends Model
     }
 
     /**
+     * Un exercice a le type « exercice » ; tout autre type est un devoir.
+     */
+    public function estExercice(): bool
+    {
+        return mb_strtolower($this->TypeEval) === 'exercice';
+    }
+
+    /**
      * Le délai de rendu est dépassé. Sans échéance, le rendu reste toujours possible.
      */
     public function estEchue(): bool

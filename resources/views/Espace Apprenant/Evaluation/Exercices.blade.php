@@ -36,31 +36,20 @@
             </div>
         </div>
 
-        <div class="filter_toolbar">
-            <div class="course_search_box">
-                <i class="fa-solid fa-magnifying-glass" style="color: var(--color-text-muted);"></i>
-                <input type="text" id="homeworkSearchInput" placeholder="Filtrer par module ou titre...">
-            </div>
-            <div class="filter_categories">
-                <button class="filter_btn active" data-filter="all">Tous</button>
-                @foreach ($modules as $module)
-                    <button class="filter_btn" data-filter="{{ $module->NomMod }}">{{ $module->NomMod }}</button>
-                @endforeach
-            </div>
-        </div>
+        @include('partials.evaluation-filters')
 
         <div class="homework_list" id="homeworkList">
             @forelse ($evaluations as $evaluation)
                 @php
                     $rendu = $submissions->get($evaluation->CodeEval);
                     $correction = $rendu?->correction;
-                    $isExercise = mb_strtolower($evaluation->TypeEval) === 'exercice';
+                    $isExercise = $evaluation->estExercice();
                     $moduleName = $evaluation->module?->NomMod ?? 'Autre';
                     $isReadOnly = ! $currentGroupIds->contains($evaluation->IdGroupe);
                     $isLate = $evaluation->estEchue();
                     $isDueSoon = $evaluation->DateEcheance && ! $isLate && now()->diffInHours($evaluation->DateEcheance) < 24;
                 @endphp
-                <div class="homework_item" data-category="{{ $moduleName }}">
+                <div class="homework_item" data-type="{{ $isExercise ? 'exercice' : 'devoir' }}" data-category="{{ $moduleName }}" data-corrige="{{ $evaluation->FichierCorrection ? 1 : 0 }}" data-note="{{ $correction ? 1 : 0 }}">
                     <div class="hw_type_icon {{ $isExercise ? 'exercice' : 'devoir' }}">
                         <i class="fa-solid {{ $isExercise ? 'fa-dumbbell' : 'fa-file-pen' }}"></i>
                     </div>
@@ -151,35 +140,8 @@
         </form>
     </div>
 
+    <script src="{{ asset('Elements/js/student-evaluation-filters.js') }}"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const filterBtns = document.querySelectorAll('.filter_btn');
-            const homeworkItems = document.querySelectorAll('.homework_item');
-            const searchInput = document.getElementById('homeworkSearchInput');
-            let activeFilter = 'all';
-
-            const applyFilters = () => {
-                const searchValue = searchInput ? searchInput.value.toLowerCase().trim() : '';
-
-                homeworkItems.forEach(item => {
-                    const matchesCategory = activeFilter === 'all' || item.dataset.category === activeFilter;
-                    const text = item.querySelector('.hw_title').textContent.toLowerCase() + ' ' + item.dataset.category.toLowerCase();
-                    item.style.display = matchesCategory && text.includes(searchValue) ? 'flex' : 'none';
-                });
-            };
-
-            filterBtns.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    filterBtns.forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    activeFilter = btn.dataset.filter;
-                    applyFilters();
-                });
-            });
-
-            searchInput?.addEventListener('input', applyFilters);
-        });
-
         const modal = document.getElementById('homeworkModal');
 
         function openSubmissionForm(homeworkTitle, action, isReplacement) {

@@ -162,8 +162,12 @@ class StudentController extends Controller
             ->get();
 
         $corriges = $this->evaluationsOf($etudiant)->whereNotNull('FichierCorrection')->with('module')->latest()->get();
+        // Les rendus corrigés disent déjà, sans requête de plus, quelles évaluations sont notées.
+        $gradedEvaluationIds = $corrected->pluck('CodeEval');
+        $modules = $corrected->pluck('evaluation.module')->merge($corriges->pluck('module'))
+            ->filter()->unique('IdMod')->sortBy('NomMod')->values();
 
-        return view('Espace Apprenant.Evaluation.Corrections', compact('corrected', 'corriges'));
+        return view('Espace Apprenant.Evaluation.Corrections', compact('corrected', 'corriges', 'gradedEvaluationIds', 'modules'));
     }
 
     // Visioconférence
