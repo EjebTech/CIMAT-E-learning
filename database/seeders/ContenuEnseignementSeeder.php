@@ -34,6 +34,7 @@ class ContenuEnseignementSeeder extends EnseignementSeeder
                     [
                         'TypeEval' => $type,
                         'Instructions' => $consignes,
+                        'DateEcheance' => now()->addMonth(),
                         'IdMod' => $professeur->IdMod,
                         'IdGroupe' => $groupIds->isEmpty() ? null : $groupIds[$index % $groupIds->count()],
                     ]

@@ -217,6 +217,7 @@ class CorrectionPublicationTest extends TestCase
         return array_merge([
             'TitreEval' => 'Devoir issues de secours',
             'TypeEval' => 'devoir',
+            'DateEcheance' => now()->addWeek()->format('Y-m-d\TH:i'),
             'IdGroupe' => $this->group->IdGroupe,
             'IdMod' => $this->module->IdMod,
         ], $attributes);

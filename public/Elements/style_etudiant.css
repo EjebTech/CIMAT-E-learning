@@ -1611,6 +1611,23 @@ textarea {
     color: #475569;
 }
 
+.deadline_badge.deadline_missed {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+}
+
+.deadline_over {
+    color: #dc2626;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
 .hw_info_section h4 {
     font-size: 1.05rem;
     font-weight: 600;

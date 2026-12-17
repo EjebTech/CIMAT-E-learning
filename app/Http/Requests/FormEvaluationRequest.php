@@ -52,6 +52,7 @@ class FormEvaluationRequest extends FormRequest
             'TitreEval' => ['required', 'string', 'max:255'],
             'TypeEval' => ['required', 'string', 'in:exercice,devoir'],
             'Instructions' => ['nullable', 'string'],
+            'DateEcheance' => $this->deadlineRules($isCreating),
             'FichierEval' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,txt,zip', 'max:5120'],
             // Le corrigé ne se joint qu'après la création : à la création il est ignoré.
             'FichierCorrection' => $isCreating ? ['exclude'] : ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
@@ -100,6 +101,9 @@ class FormEvaluationRequest extends FormRequest
             'TypeEval.required' => 'Le type de l’évaluation est obligatoire.',
             'TypeEval.string' => 'Le type de l’évaluation doit être une chaîne de caractères.',
             'TypeEval.in' => 'Le type de l’évaluation doit être « exercice » ou « devoir ».',
+            'DateEcheance.required' => 'La date d\'échéance est obligatoire.',
+            'DateEcheance.date' => 'La date d\'échéance est invalide.',
+            'DateEcheance.after' => 'La date d\'échéance doit être postérieure à maintenant.',
             'Instructions.string' => 'Les instructions doivent être une chaîne de caractères.',
             'FichierEval.uploaded' => 'Le fichier n’a pas pu être envoyé : il dépasse la taille maximale acceptée par le serveur ('.ini_get('upload_max_filesize').').',
             'FichierEval.file' => 'Le fichier de l’évaluation doit être un fichier valide.',
@@ -120,6 +124,23 @@ class FormEvaluationRequest extends FormRequest
             'IdGroupe.exists' => 'Le groupe sélectionné n’existe pas ou ne fait pas partie de vos groupes.',
             'MatProf.exists' => 'Le professeur sélectionné n’existe pas.',
         ];
+    }
+
+    /**
+     * À la création l'échéance est obligatoire et future. À la modification, une évaluation qui en a déjà une
+     * la garde (le champ ne peut pas être vidé) mais n'a pas besoin qu'elle soit encore à venir.
+     *
+     * @return array<int, mixed>
+     */
+    private function deadlineRules(bool $isCreating): array
+    {
+        if ($isCreating) {
+            return ['required', 'date', 'after:now'];
+        }
+
+        $evaluation = $this->route('evaluation') ?? $this->route('exercise');
+
+        return [Rule::requiredIf($evaluation instanceof Evaluation && $evaluation->DateEcheance !== null), 'nullable', 'date'];
     }
 
     /**

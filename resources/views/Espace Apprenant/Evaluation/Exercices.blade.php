@@ -57,6 +57,8 @@
                     $isExercise = mb_strtolower($evaluation->TypeEval) === 'exercice';
                     $moduleName = $evaluation->module?->NomMod ?? 'Autre';
                     $isReadOnly = ! $currentGroupIds->contains($evaluation->IdGroupe);
+                    $isLate = $evaluation->estEchue();
+                    $isDueSoon = $evaluation->DateEcheance && ! $isLate && now()->diffInHours($evaluation->DateEcheance) < 24;
                 @endphp
                 <div class="homework_item" data-category="{{ $moduleName }}">
                     <div class="hw_type_icon {{ $isExercise ? 'exercice' : 'devoir' }}">
@@ -70,8 +72,11 @@
                                 <span class="deadline_badge normal"><i class="fa-solid fa-circle-check"></i> Note : {{ rtrim(rtrim(number_format((float) $correction->Note, 2, ',', ''), '0'), ',') }}</span>
                             @elseif ($rendu)
                                 <span class="deadline_badge warning"><i class="fa-regular fa-clock"></i> Rendu envoyé, en attente de correction</span>
-                            @else
+                            @elseif (! $evaluation->DateEcheance)
                                 <span class="deadline_badge urgent"><i class="fa-regular fa-clock"></i> À rendre</span>
+                            @endif
+                            @if ($evaluation->DateEcheance && ($rendu || ! $isLate))
+                                <span class="deadline_badge {{ $isDueSoon ? 'warning' : 'normal' }}"><i class="fa-regular fa-calendar"></i> À rendre avant le {{ $evaluation->DateEcheance->format('d/m/Y \à H:i') }}</span>
                             @endif
                             @if ($isReadOnly)
                                 <span class="deadline_badge normal"><i class="fa-solid fa-lock"></i> Ancien groupe · lecture seule</span>
@@ -97,13 +102,18 @@
                                 <i class="fa-solid fa-eye"></i> Mon rendu
                             </a>
                         @endif
-                        @if (! $correction && ! $isReadOnly)
+                        @if (! $rendu && $isLate)
+                            <span class="deadline_badge urgent deadline_missed" role="alert"><i class="fa-solid fa-triangle-exclamation"></i> Vous n'avez pas rendu le corrigé à temps.</span>
+                        @elseif ($rendu && $isLate && ! $correction)
+                            <small class="deadline_over">Délai dépassé</small>
+                        @endif
+                        @if (! $correction && ! $isReadOnly && ! $isLate)
                             <button type="button" class="btn_action btn_video"
                                 onclick="openSubmissionForm(@js($evaluation->TitreEval), @js($rendu ? route('Etudiant.rendus.modifier', $rendu) : route('Etudiant.rendus.creer', $evaluation)), {{ $rendu ? 'true' : 'false' }})">
                                 <i class="fa-solid fa-upload"></i> {{ $rendu ? 'Remplacer' : 'Soumettre' }}
                             </button>
                         @endif
-                        @if ($rendu && ! $correction && ! $isReadOnly)
+                        @if ($rendu && ! $correction && ! $isReadOnly && ! $isLate)
                             <form method="POST" action="{{ route('Etudiant.rendus.supprimer', $rendu) }}" onsubmit="return confirm('Supprimer votre rendu ?');" style="display:inline;">
                                 @csrf
                                 @method('DELETE')

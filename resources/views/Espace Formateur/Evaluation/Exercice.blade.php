@@ -124,6 +124,11 @@
                                 <span class="submission_status status-corrected">Correction publiée</span>
                             @endif
                             <p>{{ $evaluation->module?->NomMod }}{{ $evaluation->groupe ? ' · '.$evaluation->groupe->NomGroupe : '' }}</p>
+                            @if ($evaluation->DateEcheance)
+                                <p>Échéance : {{ $evaluation->DateEcheance->format('d/m/Y \à H:i') }}
+                                    @if ($evaluation->estEchue())<span class="submission_status" style="background:#fee2e2;color:#b91c1c;">Échue</span>@endif
+                                </p>
+                            @endif
                             @if ($evaluation->MatProf !== $professeur->MatProf)
                                 <p>Créée par {{ $evaluation->professeur?->nom_complet ?? 'l’administration' }}</p>
                             @endif
@@ -142,6 +147,7 @@
                                     data-module="{{ $evaluation->IdMod }}"
                                     data-correction="{{ $evaluation->FichierCorrection ? Storage::disk('public')->url($evaluation->FichierCorrection) : '' }}"
                                     data-group="{{ $evaluation->IdGroupe }}"
+                                    data-deadline="{{ $evaluation->DateEcheance?->format('Y-m-d\TH:i') }}"
                                     aria-label="Modifier"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Modifier</span></button>
                                 <form action="{{ route('Professeur.evaluations.supprimer', ['evaluation' => $evaluation->CodeEval]) }}" method="POST" onsubmit="return confirm('Supprimer définitivement ?');">
                                     @csrf
@@ -185,6 +191,7 @@
                 <input type="hidden" name="TypeEval" value="exercice">
                 <label>Titre de l’exercice<input type="text" name="TitreEval" required></label>
                 <label>Consignes<textarea name="Instructions" rows="4" required></textarea><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Précisez ici le cours concerné (ex. : cours n°3)</small></label>
+                <label>Date et heure d’échéance<input type="datetime-local" name="DateEcheance" min="{{ now()->format('Y-m-d\TH:i') }}" required></label>
                 <label>Groupe concerné
                     <select name="IdGroupe" required>
                         <option value="">-- Choisir un de mes groupes --</option>
@@ -212,6 +219,7 @@
                 <input type="hidden" name="TypeEval" value="devoir">
                 <label>Titre du devoir<input type="text" name="TitreEval" required></label>
                 <label>Consignes<textarea name="Instructions" rows="4" required></textarea><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Précisez ici le cours concerné (ex. : cours n°3)</small></label>
+                <label>Date et heure d’échéance<input type="datetime-local" name="DateEcheance" min="{{ now()->format('Y-m-d\TH:i') }}" required></label>
                 <label>Groupe concerné
                     <select name="IdGroupe" required>
                         <option value="">-- Choisir un de mes groupes --</option>
@@ -240,6 +248,7 @@
                 <input type="hidden" name="TypeEval" id="edit_evaluation_type">
                 <label>Titre<input type="text" name="TitreEval" id="edit_evaluation_title" required></label>
                 <label>Consignes<textarea name="Instructions" id="edit_evaluation_instructions" rows="4" required></textarea><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">Précisez ici le cours concerné (ex. : cours n°3)</small></label>
+                <label>Date et heure d’échéance<small class="file_hint" style="display:block;margin:.25rem 0;color:#64748b;font-size:.8rem;">Laissez vide pour une évaluation sans échéance.</small><input type="datetime-local" name="DateEcheance" id="edit_evaluation_deadline"></label>
                 <label>Groupe concerné
                     <select name="IdGroupe" id="edit_evaluation_group" required>
                         <option value="">-- Choisir un de mes groupes --</option>
@@ -326,6 +335,7 @@
                     form.querySelector('#edit_evaluation_type').value = button.dataset.type ?? '';
                     form.querySelector('#edit_evaluation_title').value = button.dataset.title ?? '';
                     form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
+                    form.querySelector('#edit_evaluation_deadline').value = button.dataset.deadline ?? '';
                     // Groupes en cours, plus celui de l'évaluation.
                     form.querySelectorAll('#edit_evaluation_group option[data-current]').forEach(option => {
                         option.hidden = option.disabled = option.dataset.current !== '1' && option.value !== button.dataset.group;

@@ -29,7 +29,26 @@ class Evaluation extends Model
         'IdMod',
         'MatProf',
         'IdGroupe',
+        'DateEcheance',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'DateEcheance' => 'datetime',
+        ];
+    }
+
+    /**
+     * Le délai de rendu est dépassé. Sans échéance, le rendu reste toujours possible.
+     */
+    public function estEchue(): bool
+    {
+        return $this->DateEcheance !== null && $this->DateEcheance->isPast();
+    }
 
     public function module(): BelongsTo
     {

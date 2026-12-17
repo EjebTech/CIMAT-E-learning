@@ -71,6 +71,10 @@ class StudentController extends Controller
     {
         abort_unless($this->evaluationsOf($etudiant)->whereKey($evaluation->getKey())->exists(), 404);
 
+        if ($evaluation->estEchue()) {
+            return $this->refuseLateSubmission($etudiant);
+        }
+
         if ($this->submissionsOf($etudiant)->where('CodeEval', $evaluation->CodeEval)->exists()) {
             return $this->refuseSecondSubmission($etudiant);
         }
@@ -103,6 +107,10 @@ class StudentController extends Controller
                 ->with('error', 'Ce travail appartient à un ancien groupe : il ne peut plus être modifié.');
         }
 
+        if ($rendu->evaluation->estEchue()) {
+            return $this->refuseLateSubmission($etudiant);
+        }
+
         if ($rendu->correction()->exists()) {
             return to_route('Etudiant.evaluations-et-corrections', $etudiant)
                 ->with('error', 'Ce travail est déjà corrigé : il ne peut plus être modifié.');
@@ -125,6 +133,10 @@ class StudentController extends Controller
         if (! $this->belongsToCurrentGroup($etudiant, $rendu)) {
             return to_route('Etudiant.evaluations-et-corrections', $etudiant)
                 ->with('error', 'Ce travail appartient à un ancien groupe : il ne peut plus être supprimé.');
+        }
+
+        if ($rendu->evaluation->estEchue()) {
+            return $this->refuseLateSubmission($etudiant);
         }
 
         if ($rendu->correction()->exists()) {
@@ -236,6 +248,12 @@ class StudentController extends Controller
         $etudiant->update($data);
 
         return to_route('Etudiant.profil', $etudiant)->with('success', 'Votre profil a été mis à jour.');
+    }
+
+    private function refuseLateSubmission(Etudiant $etudiant): RedirectResponse
+    {
+        return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+            ->with('error', 'Le délai de rendu est dépassé pour cette évaluation.');
     }
 
     private function refuseSecondSubmission(Etudiant $etudiant): RedirectResponse

@@ -67,6 +67,11 @@
                                         @if ($evaluation->Instructions)
                                             <small>{{ Str::limit($evaluation->Instructions, 70) }}</small>
                                         @endif
+                                        @if ($evaluation->DateEcheance)
+                                            <small>Échéance : {{ $evaluation->DateEcheance->format('d/m/Y \à H:i') }}
+                                                @if ($evaluation->estEchue())<span class="badge_status badge_danger">Échue</span>@endif
+                                            </small>
+                                        @endif
                                     </div>
                                 </div>
                             </td>
@@ -94,6 +99,7 @@
                                         data-module="{{ $evaluation->IdMod }}"
                                         data-correction="{{ $evaluation->FichierCorrection ? Storage::disk('public')->url($evaluation->FichierCorrection) : '' }}"
                                         data-professor="{{ $evaluation->MatProf }}"
+                                        data-deadline="{{ $evaluation->DateEcheance?->format('Y-m-d\TH:i') }}"
                                         data-group="{{ $evaluation->IdGroupe }}"
                                         title="Modifier">
                                         <i class="fa-regular fa-pen-to-square"></i>
@@ -180,6 +186,11 @@
                             @error('Instructions')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
+                            <label for="create_evaluation_deadline">Date et heure d'échéance</label>
+                            <input type="datetime-local" id="create_evaluation_deadline" name="DateEcheance" value="{{ old('DateEcheance') }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
+                            @error('DateEcheance')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group col_full">
                             <label for="create_evaluation_file">Fichier (facultatif)</label>
                             <input type="file" id="create_evaluation_file" name="FichierEval"
                                 accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small>
@@ -253,6 +264,11 @@
                             @error('Instructions')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
+                            <label for="edit_evaluation_deadline">Date et heure d'échéance <small>(laisser vide pour une évaluation sans échéance)</small></label>
+                            <input type="datetime-local" id="edit_evaluation_deadline" name="DateEcheance">
+                            @error('DateEcheance')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group col_full">
                             <label for="edit_evaluation_file">Remplacer le fichier (facultatif)</label>
                             <input type="file" id="edit_evaluation_file" name="FichierEval"
                                 accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip" data-max-mb="5"><small class="file_hint" style="display:block;margin-top:.25rem;color:#64748b;font-size:.8rem;">PDF, Word, PowerPoint, TXT ou ZIP · Taille maximale : 5 Mo</small>
@@ -292,6 +308,7 @@
                 form.querySelector('#edit_evaluation_type').value = button.dataset.type ?? '';
                 form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';
                 form.querySelector('#edit_evaluation_group').value = button.dataset.group ?? '';
+                form.querySelector('#edit_evaluation_deadline').value = button.dataset.deadline ?? '';
                 window.refreshEvaluationChoices(form, button.dataset.module, button.dataset.professor);
                 const currentCorrection = form.querySelector('[data-current-correction]');
                 currentCorrection.hidden = ! button.dataset.correction;
@@ -308,6 +325,7 @@
                 editEvaluationForm.querySelector('#edit_evaluation_type').value = @json(old('TypeEval', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_instructions').value = @json(old('Instructions', ''));
                 editEvaluationForm.querySelector('#edit_evaluation_group').value = @json(old('IdGroupe', ''));
+                editEvaluationForm.querySelector('#edit_evaluation_deadline').value = @json(old('DateEcheance', ''));
                 window.refreshEvaluationChoices(editEvaluationForm, @json(old('IdMod', '')), @json(old('MatProf', '')));
                 const failedButton = document.querySelector(`.btn_edit_evaluation[data-id="${editEvaluationForm.querySelector('#edit_evaluation_id').value}"]`);
                 const currentCorrection = editEvaluationForm.querySelector('[data-current-correction]');

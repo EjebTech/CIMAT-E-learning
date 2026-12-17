@@ -47,6 +47,7 @@ class EnseignementSeeder extends Seeder
                         [
                             'TypeEval' => $evaluationData['type'],
                             'Instructions' => $evaluationData['consignes'],
+                            'DateEcheance' => now()->addMonth(),
                             'MatProf' => $professeur->MatProf,
                             'IdGroupe' => $professeur->groupes()->orderBy('groupes.IdGroupe')->value('groupes.IdGroupe'),
                         ]

@@ -37,6 +37,7 @@ class AdminEvaluationCrudTest extends TestCase
             'TitreEval' => 'Évaluation de sécurité',
             'TypeEval' => 'devoir',
             'Instructions' => 'Répondre aux questions.',
+            'DateEcheance' => now()->addWeek()->format('Y-m-d\TH:i'),
             'IdMod' => $module->IdMod,
             'MatProf' => $professeur->MatProf,
             'IdGroupe' => $this->createGroup($module, $professeur)->IdGroupe,
@@ -137,6 +138,7 @@ class AdminEvaluationCrudTest extends TestCase
         $this->post(route('Administrateur.creer-evaluation'), [
             'TitreEval' => 'Sans choisir le module',
             'TypeEval' => 'devoir',
+            'DateEcheance' => now()->addWeek()->format('Y-m-d\TH:i'),
             'IdGroupe' => $group->IdGroupe,
             'MatProf' => $professeur->MatProf,
             'IdMod' => Module::create(['NomMod' => 'Service'])->IdMod,

@@ -60,6 +60,7 @@ class TeacherSpaceTest extends TestCase
         $this->post(route('Administrateur.creer-evaluation'), [
             'TitreEval' => 'Devoir sur les issues de secours',
             'TypeEval' => 'devoir',
+            'DateEcheance' => now()->addWeek()->format('Y-m-d\TH:i'),
             'IdMod' => $course->IdMod,
             'MatProf' => $teacher->MatProf,
             'IdGroupe' => $group->IdGroupe,
@@ -294,6 +295,7 @@ class TeacherSpaceTest extends TestCase
         $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", [
             'TitreEval' => 'Quiz secours',
             'TypeEval' => 'exercice',
+            'DateEcheance' => now()->addWeek()->format('Y-m-d\TH:i'),
             'Instructions' => 'Répondez.',
             'IdMod' => $course->IdMod,
             'IdGroupe' => $teacher->groupes()->first()->IdGroupe,

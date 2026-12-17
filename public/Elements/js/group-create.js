@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const teacherSelects = () => [...teacherFields.querySelectorAll('select')];
 
     const defaultName = () => sessionIsChosen()
-        ? `${selectedFormation().NomForm} – ${data.mois[monthSelect.value]} ${yearSelect.value}`
+        ? `${selectedFormation().NomForm} `
         : '';
 
     const registrationLabel = (session) => {

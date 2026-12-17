@@ -23,6 +23,7 @@ class EvaluationFactory extends Factory
             'TypeEval' => fake()->randomElement(['exercice', 'devoir']),
             'Instructions' => fake()->paragraph(),
             'FichierEval' => null,
+            'DateEcheance' => now()->addWeek(),
             'IdMod' => fn (): int => Module::firstOrCreate(['NomMod' => fake()->word()])->IdMod,
             'MatProf' => fake()->numberBetween(1, 1000),
         ];
