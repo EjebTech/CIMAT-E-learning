@@ -76,7 +76,7 @@ class StudentSpaceTest extends TestCase
 
     public function test_every_student_page_can_be_opened(): void
     {
-        foreach (['', '/Programs&Courses', '/Homework&Corrections', '/Corrections', '/Videoconference', '/Results', '/Announcements', '/Profile'] as $path) {
+        foreach (['', '/Programs&Courses', '/Homework&Corrections', '/Published-Solutions', '/Videoconference', '/Results', '/Announcements', '/Profile'] as $path) {
             $this->get($this->url($path))->assertOk();
         }
     }
@@ -216,7 +216,7 @@ class StudentSpaceTest extends TestCase
         $rendu = $this->createSubmission();
         Correction::create(['Note' => 15, 'Commentaire' => 'Très bien rédigé', 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->teacher->MatProf]);
 
-        $this->get($this->url('/Corrections'))
+        $this->get($this->url('/Homework&Corrections'))
             ->assertOk()
             ->assertSee('Très bien rédigé');
 
@@ -233,7 +233,7 @@ class StudentSpaceTest extends TestCase
 
         $this->moveStudentToOtherGroup();
 
-        $this->get($this->url('/Corrections'))->assertOk()->assertSee('Ancienne correction');
+        $this->get($this->url('/Homework&Corrections'))->assertOk()->assertSee('Ancienne correction');
         $this->get($this->url('/Results'))->assertOk()->assertSee('Devoir du groupe')->assertSee('15,0');
         $this->get($this->url('/Programs&Courses'))->assertOk()->assertDontSee('Cours visible');
         $this->get($this->url('/Homework&Corrections'))

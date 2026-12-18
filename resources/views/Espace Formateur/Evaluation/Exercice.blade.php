@@ -34,62 +34,9 @@
         </section>
 
         <section class="evaluation_summary" aria-label="Résumé des évaluations">
-            <article><span class="evaluation_summary_icon summary-orange"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span><div><strong>{{ $submissions->filter(fn ($submission) => $submission->correction === null)->count() }}</strong><span>Rendus à corriger</span></div></article>
-            <article><span class="evaluation_summary_icon summary-blue"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span><div><strong>{{ $evaluations->count() }}</strong><span>Exercices et devoirs</span></div></article>
+            <article><span class="evaluation_summary_icon summary-orange"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span><div><strong>{{ $pendingCount }}</strong><span>Rendus à corriger</span></div></article>
+            <article><span class="evaluation_summary_icon summary-blue"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span><div><strong>{{ $evaluationsCount }}</strong><span>Exercices et devoirs</span></div></article>
             <article><span class="evaluation_summary_icon summary-green"><i class="fa-solid fa-users" aria-hidden="true"></i></span><div><strong>{{ $groupes->count() }}</strong><span>Groupes</span></div></article>
-        </section>
-
-        <section class="submissions_panel" aria-labelledby="submissions-title">
-            <header class="evaluation_section_header">
-                <div>
-                    <h2 id="submissions-title">Travaux rendus</h2>
-                    <p>Ouvrez un rendu pour attribuer une note et laisser un commentaire.</p>
-                </div>
-                <div class="evaluation_section_tools">
-                    <div class="evaluation_search">
-                        <label for="evaluation-search">Rechercher un élève, un devoir ou un exercice</label>
-                        <div><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="evaluation-search" type="search" placeholder="Nom ou titre..."></div>
-                    </div>
-                </div>
-            </header>
-
-            <div class="course_filters" aria-label="Filtrer les travaux rendus" style="margin-bottom: 15px;">
-                <button class="course_filter active" type="button" data-eval-filter="all" aria-pressed="true">Tous</button>
-                <button class="course_filter" type="button" data-eval-filter="exercice" aria-pressed="false">Exercices</button>
-                <button class="course_filter" type="button" data-eval-filter="devoir" aria-pressed="false">Devoirs</button>
-                <span style="border-left: 1px solid var(--color-border); margin-inline: 4px;"></span>
-                <button class="course_filter" type="button" data-eval-filter="pending" aria-pressed="false">À corriger</button>
-                <button class="course_filter" type="button" data-eval-filter="corrected" aria-pressed="false">Corrigés</button>
-            </div>
-
-            <div class="submission_list">
-                @forelse ($submissions as $submission)
-                    @php
-                        $student = $submission->etudiant;
-                        $evaluation = $submission->evaluation;
-                        $correction = $submission->correction;
-                        $studentName = trim(($student?->PrenomEtud ?? '').' '.($student?->NomEtud ?? ''));
-                    @endphp
-                    <article class="submission_row" data-submission-row data-type="{{ mb_strtolower($evaluation->TypeEval) }}" data-status="{{ $correction ? 'corrected' : 'pending' }}" data-search="{{ mb_strtolower($studentName.' '.$evaluation->TitreEval) }}">
-                        <span class="submission_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student?->PrenomEtud ?? '?', 0, 1).mb_substr($student?->NomEtud ?? '', 0, 1)) }}</span>
-                        <div class="submission_student"><h3>{{ $studentName }}</h3><span>{{ $student?->groupesActuels->pluck('NomGroupe')->join(', ') }}</span></div>
-                        <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">{{ ucfirst($evaluation->TypeEval) }}</span><strong>{{ $evaluation->TitreEval }}</strong><span>Rendu le {{ $submission->created_at?->translatedFormat('j M Y') }}</span></div>
-                        <span class="submission_status {{ $correction ? 'status-corrected' : 'status-pending' }}">{{ $correction ? 'Corrigé · '.rtrim(rtrim(number_format((float) $correction->Note, 2, '.', ''), '0'), '.') : 'À corriger' }}</span>
-                        <a class="submission_view_button" href="{{ Storage::disk('public')->url($submission->FichierRendu) }}" target="_blank" rel="noopener noreferrer" aria-label="Consulter le rendu"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
-                        <details class="grading_disclosure">
-                            <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ $correction ? 'Voir la correction' : 'Corriger & commenter' }}</summary>
-                            <form class="grading_form" method="POST" action="{{ route('Professeur.corrections.enregistrer', ['rendu' => $submission->CodeRendu]) }}">
-                                @csrf
-                                <label>Note<input type="number" name="Note" min="0" max="999.99" step="0.25" value="{{ $correction?->Note }}" required></label>
-                                <label>Commentaire<textarea name="Commentaire" rows="3" placeholder="Votre retour à l’apprenant...">{{ $correction?->Commentaire }}</textarea></label>
-                                <button class="grading_submit" type="submit">{{ $correction ? 'Modifier la correction' : 'Enregistrer la correction' }}</button>
-                            </form>
-                        </details>
-                    </article>
-                @empty
-                    <p style="padding:1.5rem;text-align:center;color:#64748b;">Aucun travail rendu pour le moment.</p>
-                @endforelse
-            </div>
         </section>
 
         <section class="published_evaluations" aria-labelledby="published-evaluations-title">
@@ -98,24 +45,30 @@
                     <h2 id="published-evaluations-title">Exercices et devoirs</h2>
                     <p>Contenus proposés à vos apprenants.</p>
                 </div>
-                <div class="evaluation_section_tools">
+                <form class="evaluation_section_tools" method="GET" action="{{ url()->current() }}">
+                    @if ($activeGroupId)
+                        <input type="hidden" name="groupe" value="{{ $activeGroupId }}">
+                    @endif
+                    @if (request('type'))
+                        <input type="hidden" name="type" value="{{ request('type') }}">
+                    @endif
                     <div class="evaluation_search">
                         <label for="published-search">Rechercher un exercice ou un devoir</label>
-                        <div><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="published-search" type="search" placeholder="Titre de l'exercice/devoir..."></div>
+                        <div><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="published-search" type="search" name="q" value="{{ request('q') }}" placeholder="Titre de l'exercice/devoir..."></div>
                     </div>
-                </div>
+                </form>
             </header>
 
             <div class="course_filters" aria-label="Filtrer les exercices et devoirs" style="margin-bottom: 15px;">
-                <button class="course_filter active" type="button" data-pub-filter="all" aria-pressed="true">Tous</button>
-                <button class="course_filter" type="button" data-pub-filter="exercice" aria-pressed="false">Exercices</button>
-                <button class="course_filter" type="button" data-pub-filter="devoir" aria-pressed="false">Devoirs</button>
+                @foreach (['' => 'Tous', 'exercice' => 'Exercices', 'devoir' => 'Devoirs'] as $typeValue => $typeLabel)
+                    <a class="course_filter {{ (request('type') ?? '') === $typeValue ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['type' => $typeValue ?: null, 'page' => null]) }}">{{ $typeLabel }}</a>
+                @endforeach
             </div>
 
             <div class="published_evaluation_list">
                 @forelse ($evaluations as $evaluation)
                     @php($isExercise = mb_strtolower($evaluation->TypeEval) === 'exercice')
-                    <article class="published_evaluation" data-pub-row data-type="{{ mb_strtolower($evaluation->TypeEval) }}" data-search="{{ mb_strtolower($evaluation->TitreEval) }}">
+                    <article class="published_evaluation">
                         <span class="published_icon {{ $isExercise ? 'icon-exercise' : 'icon-homework' }}"><i class="{{ $isExercise ? 'fa-regular fa-square-check' : 'fa-solid fa-file-pen' }}" aria-hidden="true"></i></span>
                         <div>
                             <span class="evaluation_type">{{ ucfirst($evaluation->TypeEval) }}</span>
@@ -170,6 +123,8 @@
                     <p style="padding:1.5rem;text-align:center;color:#64748b;">Aucun exercice ni devoir pour le moment.</p>
                 @endforelse
             </div>
+
+            {{ $evaluations->links('partials.pagination') }}
         </section>
 
         <footer class="teacher_footer">
@@ -279,7 +234,7 @@
     <script type="application/json" data-evaluation-choices>@json($evaluationChoices)</script>
     <script src="{{ asset('Elements/js/evaluation-choices.js') }}"></script>
 
-    <!-- Script JavaScript unifié : Modales + Filtres/Recherche Haut + Filtres/Recherche Bas -->
+    <!-- Script JavaScript unifié : Modales -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             // --- 1. GESTION DES MODALES ---
@@ -348,106 +303,6 @@
                     currentCorrection.querySelector('input').checked = false;
                 });
             });
-
-            // --- 2. FILTRAGE ET RECHERCHE DE LA LISTE DU HAUT (Travaux rendus) ---
-            const filterButtonsTop = document.querySelectorAll('[data-eval-filter]');
-            const submissionRows = document.querySelectorAll('[data-submission-row]');
-            const searchInputTop = document.getElementById('evaluation-search');
-            let currentFilterTop = 'all';
-
-            filterButtonsTop.forEach(button => {
-                button.addEventListener('click', () => {
-                    filterButtonsTop.forEach(btn => {
-                        btn.classList.remove('active');
-                        btn.setAttribute('aria-pressed', 'false');
-                    });
-                    button.classList.add('active');
-                    button.setAttribute('aria-pressed', 'true');
-
-                    currentFilterTop = button.getAttribute('data-eval-filter');
-                    applyTopFilters();
-                });
-            });
-
-            if (searchInputTop) {
-                searchInputTop.addEventListener('input', () => {
-                    applyTopFilters();
-                });
-            }
-
-            function applyTopFilters() {
-                const searchValue = searchInputTop ? searchInputTop.value.toLowerCase().trim() : '';
-
-                submissionRows.forEach(row => {
-                    const rowType = row.getAttribute('data-type');
-                    const rowStatus = row.getAttribute('data-status');
-                    const rowSearchText = row.getAttribute('data-search');
-
-                    let matchesFilter = false;
-                    if (currentFilterTop === 'all') matchesFilter = true;
-                    else if (currentFilterTop === 'exercice' && rowType === 'exercice') matchesFilter = true;
-                    else if (currentFilterTop === 'devoir' && rowType === 'devoir') matchesFilter = true;
-                    else if (currentFilterTop === 'pending' && rowStatus === 'pending') matchesFilter = true;
-                    else if (currentFilterTop === 'corrected' && rowStatus === 'corrected') matchesFilter = true;
-
-                    const matchesSearch = rowSearchText.includes(searchValue) || searchValue === '';
-
-                    if (matchesFilter && matchesSearch) {
-                        row.style.display = 'grid';
-                    } else {
-                        row.style.display = 'none';
-                    }
-                });
-            }
-
-
-            // --- 3. FILTRAGE ET RECHERCHE DE LA LISTE DU BAS (Exercices et devoirs publiés) ---
-            const filterButtonsBottom = document.querySelectorAll('[data-pub-filter]');
-            const pubRows = document.querySelectorAll('[data-pub-row]');
-            const searchInputBottom = document.getElementById('published-search');
-            let currentFilterBottom = 'all';
-
-            filterButtonsBottom.forEach(button => {
-                button.addEventListener('click', () => {
-                    filterButtonsBottom.forEach(btn => {
-                        btn.classList.remove('active');
-                        btn.setAttribute('aria-pressed', 'false');
-                    });
-                    button.classList.add('active');
-                    button.setAttribute('aria-pressed', 'true');
-
-                    currentFilterBottom = button.getAttribute('data-pub-filter');
-                    applyBottomFilters();
-                });
-            });
-
-            if (searchInputBottom) {
-                searchInputBottom.addEventListener('input', () => {
-                    applyBottomFilters();
-                });
-            }
-
-            function applyBottomFilters() {
-                const searchValue = searchInputBottom ? searchInputBottom.value.toLowerCase().trim() : '';
-
-                pubRows.forEach(row => {
-                    const rowType = row.getAttribute('data-type');
-                    const rowSearchText = row.getAttribute('data-search');
-
-                    let matchesFilter = false;
-                    if (currentFilterBottom === 'all') matchesFilter = true;
-                    else if (currentFilterBottom === 'exercice' && rowType === 'exercice') matchesFilter = true;
-                    else if (currentFilterBottom === 'devoir' && rowType === 'devoir') matchesFilter = true;
-
-                    const matchesSearch = rowSearchText.includes(searchValue) || searchValue === '';
-
-                    if (matchesFilter && matchesSearch) {
-                        row.style.display = 'grid';
-                    } else {
-                        row.style.display = 'none';
-                    }
-                });
-            }
         });
     </script>
 @endsection

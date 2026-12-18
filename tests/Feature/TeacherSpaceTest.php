@@ -94,12 +94,12 @@ class TeacherSpaceTest extends TestCase
         $this->createSubmission($evaluation, $teacher->groupes()->first());
         $teacher->groupes()->first()->update(['SessionInscription' => now()->format('Y-m')]);
 
-        foreach (['', '/Devoirs-et-evaluations', '/Cours-et-ressources', '/Mes-groupes', '/Profil'] as $path) {
+        foreach (['', '/Devoirs-et-evaluations', '/Travaux-rendus', '/Cours-et-ressources', '/Mes-groupes', '/Profil'] as $path) {
             $this->get("/Teacher/{$teacher->MatProf}{$path}")->assertOk();
         }
 
         $this->get("/Teacher/{$teacher->MatProf}/Mes-groupes")->assertSee('Jean Dupont');
-        $this->get("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations")->assertSee('Jean Dupont');
+        $this->get("/Teacher/{$teacher->MatProf}/Travaux-rendus")->assertSee('Jean Dupont');
     }
 
     public function test_teacher_lists_do_not_show_student_matricules(): void
@@ -111,7 +111,7 @@ class TeacherSpaceTest extends TestCase
         $group->etudiants()->attach(987654, ['DateDebut' => now()->toDateString()]);
         $submission->update(['MatEtud' => 987654]);
 
-        foreach (['Mes-groupes', 'Devoirs-et-evaluations'] as $page) {
+        foreach (['Mes-groupes', 'Travaux-rendus'] as $page) {
             $this->get("/Teacher/{$teacher->MatProf}/{$page}")
                 ->assertOk()
                 ->assertSeeText('Jean Dupont')
@@ -321,7 +321,7 @@ class TeacherSpaceTest extends TestCase
         $this->post("/Teacher/{$teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction", [
             'Note' => 15.5,
             'Commentaire' => 'Bon travail',
-        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
+        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Travaux-rendus");
 
         $this->assertDatabaseHas('corrections', ['CodeRendu' => $submission->CodeRendu, 'Note' => 15.5, 'MatProf' => $teacher->MatProf]);
     }

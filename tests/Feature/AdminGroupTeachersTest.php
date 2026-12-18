@@ -268,9 +268,9 @@ class AdminGroupTeachersTest extends TestCase
         $this->get("{$space}/Devoirs-et-evaluations")
             ->assertSee('Devoir hérité')
             ->assertSee('Créée par Awa Ancien')
-            ->assertSee('Aïcha Koné')
             ->assertDontSee('btn_edit_evaluation" data-modal-open', false)
             ->assertDontSee('published_delete_button', false);
+        $this->get("{$space}/Travaux-rendus")->assertSee('Aïcha Koné');
         $this->post("{$space}/Rendus/{$pending->CodeRendu}/Correction", ['Note' => 15])->assertSessionHas('success');
         $this->post("{$space}/Rendus/{$graded->CodeRendu}/Correction", ['Note' => 18])->assertSessionHas('success');
 

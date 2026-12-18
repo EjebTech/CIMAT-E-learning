@@ -40,9 +40,9 @@
                     <span><i class="fa-solid fa-book-open"></i></span>
                     <h3>Devoirs et exercices</h3>
                 </a>
-                <a href="{{route('Etudiant.corrections')}}" class="link {{request()->routeIs('Etudiant.corrections') ? 'active' : ''}}">
-                    <span><i class="fa-solid fa-square-check"></i></span>
-                    <h3>Corrections</h3>
+                <a href="{{route('Etudiant.corriges')}}" class="link {{request()->routeIs('Etudiant.corriges') ? 'active' : ''}}">
+                    <span><i class="fa-solid fa-file-circle-check"></i></span>
+                    <h3>Corrigés publiés</h3>
                 </a>
                 <a href="{{route('Etudiant.profil')}}" class="link {{request()->routeIs('Etudiant.profil') ? 'active' : ''}}">
                     <span><i class="fa-regular fa-circle-user"></i></span>

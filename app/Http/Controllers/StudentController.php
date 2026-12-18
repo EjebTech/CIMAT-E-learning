@@ -8,17 +8,21 @@ use App\Models\Cours;
 use App\Models\Etudiant;
 use App\Models\Evaluation;
 use App\Models\Groupe;
+use App\Models\Module;
 use App\Models\Rendu;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class StudentController extends Controller
 {
+    private const EVALUATIONS_PER_PAGE = 10;
+
     // Dashboard
     public function Dashboard(Etudiant $etudiant): View
     {
@@ -49,20 +53,30 @@ class StudentController extends Controller
     }
 
     // Devoirs et exercices
-    public function Homeworks(Etudiant $etudiant): View
+    public function Homeworks(Request $request, Etudiant $etudiant): View
     {
+        $currentGroupIds = $this->currentGroupIds($etudiant);
         // Évaluations des groupes actuels, plus celles déjà rendues dans un ancien groupe.
-        $evaluations = Evaluation::query()
+        $visibleEvaluations = fn (): Builder => Evaluation::query()
             ->where(fn (Builder $query) => $query
-                ->whereIn('IdGroupe', $this->currentGroupIds($etudiant))
-                ->orWhereIn('CodeEval', $this->submissionsOf($etudiant)->select('CodeEval')))
+                ->whereIn('IdGroupe', $currentGroupIds)
+                ->orWhereIn('CodeEval', $this->submissionsOf($etudiant)->select('CodeEval')));
+
+        $filters = $this->evaluationFilters($request);
+        $evaluations = $visibleEvaluations()
+            ->filtrer($filters['q'], $filters['type'], $filters['matiere'])
+            ->selonStatutApprenant($filters['statut'], $etudiant->MatEtud)
             ->with(['module', 'professeur', 'groupe'])
             ->latest()
-            ->get();
-        $currentGroupIds = $this->currentGroupIds($etudiant);
+            ->paginate(self::EVALUATIONS_PER_PAGE)
+            ->withQueryString();
 
-        $submissions = $this->submissionsOf($etudiant)->with('correction')->get()->keyBy('CodeEval');
-        $modules = $evaluations->pluck('module')->filter()->unique('IdMod')->sortBy('NomMod')->values();
+        $submissions = $this->submissionsOf($etudiant)
+            ->whereIn('CodeEval', $evaluations->pluck('CodeEval'))
+            ->with('correction.professeur')
+            ->get()
+            ->keyBy('CodeEval');
+        $modules = $this->modulesOf($visibleEvaluations());
 
         return view('Espace Apprenant.Evaluation.Exercices', compact('evaluations', 'submissions', 'modules', 'currentGroupIds'));
     }
@@ -153,21 +167,26 @@ class StudentController extends Controller
         return to_route('Etudiant.evaluations-et-corrections', $etudiant)->with('success', 'Votre rendu a été supprimé.');
     }
 
-    public function Corrections(Etudiant $etudiant): View
+    // Corrigés publiés
+    public function Solutions(Request $request, Etudiant $etudiant): View
     {
-        $corrected = $this->submissionsOf($etudiant)
-            ->has('correction')
-            ->with(['evaluation.module', 'correction.professeur'])
+        $filters = $this->evaluationFilters($request, ['note', 'pas-note']);
+        $corriges = $this->evaluationsOf($etudiant)
+            ->whereNotNull('FichierCorrection')
+            ->filtrer($filters['q'], $filters['type'], $filters['matiere'])
+            ->selonStatutApprenant($filters['statut'], $etudiant->MatEtud)
+            ->with('module')
             ->latest()
-            ->get();
+            ->paginate(self::EVALUATIONS_PER_PAGE)
+            ->withQueryString();
 
-        $corriges = $this->evaluationsOf($etudiant)->whereNotNull('FichierCorrection')->with('module')->latest()->get();
-        // Les rendus corrigés disent déjà, sans requête de plus, quelles évaluations sont notées.
-        $gradedEvaluationIds = $corrected->pluck('CodeEval');
-        $modules = $corrected->pluck('evaluation.module')->merge($corriges->pluck('module'))
-            ->filter()->unique('IdMod')->sortBy('NomMod')->values();
+        $gradedEvaluationIds = $this->submissionsOf($etudiant)
+            ->has('correction')
+            ->whereIn('CodeEval', $corriges->pluck('CodeEval'))
+            ->pluck('CodeEval');
+        $modules = $this->modulesOf($this->evaluationsOf($etudiant)->whereNotNull('FichierCorrection'));
 
-        return view('Espace Apprenant.Evaluation.Corrections', compact('corrected', 'corriges', 'gradedEvaluationIds', 'modules'));
+        return view('Espace Apprenant.Evaluation.Corriges', compact('corriges', 'gradedEvaluationIds', 'modules'));
     }
 
     // Visioconférence
@@ -272,6 +291,35 @@ class StudentController extends Controller
     private function currentGroupIds(Etudiant $etudiant): \Illuminate\Support\Collection
     {
         return $etudiant->groupesActuels()->pluck('groupes.IdGroupe');
+    }
+
+    /**
+     * Filtres GET des pages d'évaluations, ramenés à des valeurs sûres.
+     *
+     * @param  array<int, string>  $statuses
+     * @return array{q: ?string, type: ?string, matiere: ?int, statut: ?string}
+     */
+    private function evaluationFilters(Request $request, array $statuses = ['corrige', 'pas-corrige', 'note', 'pas-note']): array
+    {
+        $search = trim((string) $request->query('q'));
+        $type = $request->query('type');
+        $module = (int) $request->query('matiere');
+        $status = $request->query('statut');
+
+        return [
+            'q' => $search !== '' ? $search : null,
+            'type' => in_array($type, ['exercice', 'devoir'], true) ? $type : null,
+            'matiere' => $module > 0 ? $module : null,
+            'statut' => in_array($status, $statuses, true) ? $status : null,
+        ];
+    }
+
+    /**
+     * Matières présentes dans une sélection d'évaluations, pour le filtre.
+     */
+    private function modulesOf(Builder $evaluations): Collection
+    {
+        return Module::query()->whereIn('IdMod', $evaluations->select('IdMod'))->orderBy('NomMod')->get();
     }
 
     /**

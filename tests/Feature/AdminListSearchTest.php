@@ -21,7 +21,7 @@ class AdminListSearchTest extends TestCase
     public function test_a_student_on_the_second_page_is_found_by_the_search(): void
     {
         $wanted = $this->createStudent('N’Guessan', 'Éléonore', 'eleonore@example.test');
-        $this->createStudents(7);
+        $this->createStudents(11);
 
         $this->assertNotContains($wanted->MatEtud, $this->listed('liste-etudiants', 'etudiants'));
 
@@ -44,7 +44,7 @@ class AdminListSearchTest extends TestCase
 
     public function test_pagination_links_keep_the_search(): void
     {
-        $this->createStudents(8);
+        $this->createStudents(12);
 
         $this->get(route('Administrateur.liste-etudiants', ['q' => 'Dupont']))->assertSee('q=Dupont&amp;page=2', false);
         $this->assertCount(2, $this->listed('liste-etudiants', 'etudiants', ['q' => 'Dupont', 'page' => 2]));

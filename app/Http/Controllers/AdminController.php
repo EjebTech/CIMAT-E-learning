@@ -974,7 +974,7 @@ class AdminController extends Controller
                 'groupesActuels',
                 fn (Builder $groups) => $groups->whereIn('groupes.SessionInscription', Groupe::sessionsCorrespondant($word))
             ))
-            ->orderByDesc('MatEtud')->paginate(6)->withQueryString();
+            ->orderByDesc('MatEtud')->paginate(10)->withQueryString();
         $total_etudiants = Etudiant::count();
         $formations = Formation::query()->orderBy('NomForm')->get();
 

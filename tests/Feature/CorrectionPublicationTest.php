@@ -61,7 +61,7 @@ class CorrectionPublicationTest extends TestCase
         $path = $evaluation->refresh()->FichierCorrection;
         $this->assertStringStartsWith('corrections/', $path);
         Storage::disk('public')->assertExists($path);
-        foreach (['Corrections', 'Homework&Corrections'] as $page) {
+        foreach (['Published-Solutions', 'Homework&Corrections'] as $page) {
             $this->get("/Student/{$student->MatEtud}/{$page}")->assertOk()->assertSee(Storage::disk('public')->url($path));
             $this->get("/Student/{$outsider->MatEtud}/{$page}")->assertOk()->assertDontSee(Storage::disk('public')->url($path));
         }
@@ -188,7 +188,7 @@ class CorrectionPublicationTest extends TestCase
         $this->assertDatabaseCount('corrections', 1);
         $this->assertDatabaseHas('corrections', ['CodeRendu' => $rendu->CodeRendu, 'Note' => 14.5, 'MatProf' => null, 'MatAdmin' => 1]);
         $this->get(route('Administrateur.liste-corrections'))->assertSee('Corrigé par l’administration');
-        $this->get("/Student/{$student->MatEtud}/Corrections")->assertSee('Après relecture')->assertSee('Corrigé par l’administration');
+        $this->get("/Student/{$student->MatEtud}/Homework&Corrections")->assertSee('Après relecture')->assertSee('Corrigé par l’administration');
     }
 
     public function test_teacher_grade_replaces_the_administration_as_corrector(): void
@@ -205,7 +205,7 @@ class CorrectionPublicationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('corrections', ['CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->teacher->MatProf, 'MatAdmin' => null]);
-        $this->get("/Student/{$student->MatEtud}/Corrections")->assertSee('Corrigé par Awa Diallo');
+        $this->get("/Student/{$student->MatEtud}/Homework&Corrections")->assertSee('Corrigé par Awa Diallo');
     }
 
     /**

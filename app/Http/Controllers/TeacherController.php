@@ -25,6 +25,8 @@ use Illuminate\View\View;
 
 class TeacherController extends Controller
 {
+    private const ITEMS_PER_PAGE = 6;
+
     // Dashboard
     public function DashboardTeacher(Professeur $professeur): View
     {
@@ -74,21 +76,20 @@ class TeacherController extends Controller
         $createGroups = $professeur->groupes()->enCours()->orderBy('NomGroupe')->get();
         $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
 
-        $evaluations = $professeur->evaluationsAccessibles()
+        $groupEvaluations = $professeur->evaluationsAccessibles()
+            ->when($activeGroupId, fn (Builder $query) => $query->where('IdGroupe', $activeGroupId));
+        $evaluationsCount = (clone $groupEvaluations)->count();
+
+        $type = $request->query('type');
+        $search = trim((string) $request->query('q'));
+        $evaluations = $groupEvaluations
             ->with(['module', 'groupe', 'professeur'])
             ->withCount('rendus')
-            ->when($activeGroupId, fn (Builder $query) => $query->where('IdGroupe', $activeGroupId))
+            ->filtrer($search !== '' ? $search : null, in_array($type, ['exercice', 'devoir'], true) ? $type : null, null)
             ->latest()
-            ->get();
-
-        $submissions = $this->submissionsOf($professeur)
-            ->with(['etudiant.groupesActuels', 'evaluation', 'correction'])
-            ->when($activeGroupId, fn (Builder $query) => $query->whereHas(
-                'evaluation',
-                fn (Builder $evaluationQuery) => $evaluationQuery->where('IdGroupe', $activeGroupId)
-            ))
-            ->latest()
-            ->get();
+            ->paginate(self::ITEMS_PER_PAGE)
+            ->withQueryString();
+        $pendingCount = $this->submissionsOf($professeur, $activeGroupId)->doesntHave('correction')->count();
 
         $evaluationChoices = DB::table('groupe_professeur')
             ->join('modules', 'modules.IdMod', '=', 'groupe_professeur.IdMod')
@@ -101,9 +102,41 @@ class TeacherController extends Controller
             'createGroups',
             'activeGroupId',
             'evaluations',
-            'submissions',
+            'evaluationsCount',
+            'pendingCount',
             'evaluationChoices'
         ));
+    }
+
+    // Travaux rendus
+    public function Submissions(Request $request, Professeur $professeur): View
+    {
+        $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
+        $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
+
+        $type = $request->query('type');
+        $status = $request->query('statut');
+        $search = trim((string) $request->query('q'));
+        $baseSubmissions = $this->submissionsOf($professeur, $activeGroupId);
+        $pendingCount = (clone $baseSubmissions)->doesntHave('correction')->count();
+        $correctedCount = (clone $baseSubmissions)->has('correction')->count();
+
+        $submissions = $baseSubmissions
+            ->with(['etudiant.groupesActuels', 'evaluation', 'correction'])
+            ->when(in_array($type, ['exercice', 'devoir'], true), fn (Builder $query) => $query->whereHas(
+                'evaluation',
+                fn (Builder $evaluation) => $evaluation->whereRaw('LOWER(TypeEval) = ?', [$type])
+            ))
+            ->when($status === 'pending', fn (Builder $query) => $query->doesntHave('correction'))
+            ->when($status === 'corrected', fn (Builder $query) => $query->has('correction'))
+            ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->whereHas('etudiant', fn (Builder $student) => $student->recherche($search, ['NomEtud', 'PrenomEtud']))
+                ->orWhereHas('evaluation', fn (Builder $evaluation) => $evaluation->recherche($search, ['TitreEval']))))
+            ->latest()
+            ->paginate(self::ITEMS_PER_PAGE)
+            ->withQueryString();
+
+        return view('Espace Formateur.Evaluation.Rendus', compact('groupes', 'activeGroupId', 'submissions', 'pendingCount', 'correctedCount'));
     }
 
     public function storeEvaluation(FormEvaluationRequest $request, Professeur $professeur): RedirectResponse
@@ -189,10 +222,10 @@ class TeacherController extends Controller
                 [...$request->validated(), 'MatProf' => $professeur->MatProf, 'MatAdmin' => null]
             );
         } catch (UniqueConstraintViolationException) {
-            return to_route('Professeur.evaluations', $professeur)->with('error', 'Ce rendu vient d’être corrigé. Rechargez la page avant de modifier la correction.');
+            return to_route('Professeur.rendus', $professeur)->with('error', 'Ce rendu vient d’être corrigé. Rechargez la page avant de modifier la correction.');
         }
 
-        return to_route('Professeur.evaluations', $professeur)->with('success', 'La correction a été enregistrée.');
+        return to_route('Professeur.rendus', $professeur)->with('success', 'La correction a été enregistrée.');
     }
 
     // Cours et formations
@@ -201,16 +234,30 @@ class TeacherController extends Controller
         $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
         $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
 
-        $courses = $professeur->cours()->with(['module', 'groupes'])
+        $groupCourses = $professeur->cours()
             ->when($activeGroupId, fn (Builder $query) => $query->whereHas(
                 'groupes',
                 fn (Builder $groupQuery) => $groupQuery->where('groupes.IdGroupe', $activeGroupId)
-            ))
-            ->latest()->get();
+            ));
+        $courseCounts = [
+            'all' => (clone $groupCourses)->count(),
+            'pdf' => (clone $groupCourses)->where('TypeCours', 'pdf')->count(),
+            'video' => (clone $groupCourses)->where('TypeCours', 'video')->count(),
+        ];
+
+        $type = $request->query('type');
+        $search = trim((string) $request->query('q'));
+        $courses = $groupCourses
+            ->with(['module', 'groupes'])
+            ->when(in_array($type, ['pdf', 'video'], true), fn (Builder $query) => $query->where('TypeCours', $type))
+            ->when($search !== '', fn (Builder $query) => $query->recherche($search, ['TitreCours', 'DescCours']))
+            ->latest()
+            ->paginate(self::ITEMS_PER_PAGE)
+            ->withQueryString();
         $editGroups = $professeur->groupesDeSonModule()->sortBy('NomGroupe')->values();
         $createGroups = $editGroups->filter(fn (Groupe $group) => $group->estEnCours())->values();
 
-        return view('Espace Formateur.Formations et Cours.cours', compact('courses', 'groupes', 'activeGroupId', 'createGroups', 'editGroups'));
+        return view('Espace Formateur.Formations et Cours.cours', compact('courses', 'courseCounts', 'groupes', 'activeGroupId', 'createGroups', 'editGroups'));
     }
 
     public function storeCourse(FormCoursRequest $request, Professeur $professeur): RedirectResponse
@@ -352,9 +399,11 @@ class TeacherController extends Controller
      *
      * @return Builder<Rendu>
      */
-    private function submissionsOf(Professeur $professeur): Builder
+    private function submissionsOf(Professeur $professeur, ?int $groupId = null): Builder
     {
-        return Rendu::query()->whereIn('CodeEval', $professeur->evaluationsAccessibles()->select('CodeEval'));
+        return Rendu::query()->whereIn('CodeEval', $professeur->evaluationsAccessibles()
+            ->when($groupId, fn (Builder $query) => $query->where('IdGroupe', $groupId))
+            ->select('CodeEval'));
     }
 
     /**

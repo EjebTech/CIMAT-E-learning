@@ -153,7 +153,7 @@ Route::prefix('Student/{etudiant}')
 
         Route::delete('/Submissions/{rendu}', [StudentController::class, 'destroySubmission'])->name('rendus.supprimer');
 
-        Route::get('/Corrections', [StudentController::class, 'Corrections'])->name('corrections');
+        Route::get('/Published-Solutions', [StudentController::class, 'Solutions'])->name('corriges');
 
         // Visioconférence
         Route::get('/Videoconference', [StudentController::class, 'Videoconference'])->name('visioconference');
@@ -182,6 +182,8 @@ Route::prefix('Teacher/{professeur}')
 
         // Evaluation
         Route::get('/Devoirs-et-evaluations', [TeacherController::class, 'ListExercise'])->name('evaluations');
+
+        Route::get('/Travaux-rendus', [TeacherController::class, 'Submissions'])->name('rendus');
 
         Route::post('/Devoirs-et-evaluations', [TeacherController::class, 'storeEvaluation'])->name('evaluations.creer');
 

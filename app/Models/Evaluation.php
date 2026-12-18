@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\Searchable;
 use App\Models\Concerns\Trackable;
 use Database\Factories\EvaluationFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,6 +41,36 @@ class Evaluation extends Model
         return [
             'DateEcheance' => 'datetime',
         ];
+    }
+
+    /**
+     * Recherche par titre ou matière, type (exercice/devoir) et matière.
+     */
+    public function scopeFiltrer(Builder $query, ?string $search, ?string $type, ?int $moduleId): void
+    {
+        $query
+            ->when($search, fn (Builder $query) => $query->recherche($search, ['TitreEval'], ['module' => ['NomMod']]))
+            ->when($type, fn (Builder $query) => $query->whereRaw('LOWER(TypeEval) = ?', [$type]))
+            ->when($moduleId, fn (Builder $query) => $query->where('IdMod', $moduleId));
+    }
+
+    /**
+     * Statut pour un apprenant : corrigé (fichier publié) ou noté (rendu corrigé par un formateur).
+     */
+    public function scopeSelonStatutApprenant(Builder $query, ?string $status, string $matEtud): void
+    {
+        $hasGradedSubmission = fn (Builder $query) => $query->whereHas(
+            'rendus',
+            fn (Builder $rendus) => $rendus->where('MatEtud', $matEtud)->has('correction')
+        );
+
+        match ($status) {
+            'corrige' => $query->whereNotNull('FichierCorrection'),
+            'pas-corrige' => $query->whereNull('FichierCorrection'),
+            'note' => $hasGradedSubmission($query),
+            'pas-note' => $query->whereDoesntHave('rendus', fn (Builder $rendus) => $rendus->where('MatEtud', $matEtud)->has('correction')),
+            default => null,
+        };
     }
 
     /**

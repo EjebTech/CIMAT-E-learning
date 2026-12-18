@@ -41,9 +41,13 @@
                     <span><i class="fa-solid fa-folder-open"></i></span>
                     <h3>Cours et ressources</h3>
                 </a>
-                <a href="{{route('Professeur.evaluations')}}" class="link {{request()->routeIs('Professeur.evaluations*', 'Professeur.corrections', 'Professeur.creer-correction') ? 'active' : ''}}">
+                <a href="{{route('Professeur.evaluations')}}" class="link {{request()->routeIs('Professeur.evaluations*', 'Professeur.creer-correction') ? 'active' : ''}}">
                     <span><i class="fa-solid fa-book-open"></i></span>
                     <h3>Devoirs et evaluations</h3>
+                </a>
+                <a href="{{route('Professeur.rendus')}}" class="link {{request()->routeIs('Professeur.rendus') ? 'active' : ''}}">
+                    <span><i class="fa-solid fa-pen-to-square"></i></span>
+                    <h3>Travaux rendus</h3>
                 </a>
                 <a href="{{route('Professeur.profil')}}" class="link {{request()->routeIs('Professeur.profil*') ? 'active' : ''}}">
                     <span><i class="fa-regular fa-circle-user"></i></span>

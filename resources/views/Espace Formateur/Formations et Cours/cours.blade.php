@@ -38,9 +38,9 @@
         </section>
 
         <section class="course_summary" aria-label="Résumé des ressources">
-            <div><i class="fa-solid fa-book-open" aria-hidden="true"></i><span><strong>{{ $courses->count() }}</strong> supports</span></div>
-            <div><i class="fa-regular fa-file-pdf" aria-hidden="true"></i><span><strong>{{ $courses->where('TypeCours', 'pdf')->count() }}</strong> PDF</span></div>
-            <div><i class="fa-solid fa-video" aria-hidden="true"></i><span><strong>{{ $courses->where('TypeCours', 'video')->count() }}</strong> vidéos</span></div>
+            <div><i class="fa-solid fa-book-open" aria-hidden="true"></i><span><strong>{{ $courseCounts['all'] }}</strong> supports</span></div>
+            <div><i class="fa-regular fa-file-pdf" aria-hidden="true"></i><span><strong>{{ $courseCounts['pdf'] }}</strong> PDF</span></div>
+            <div><i class="fa-solid fa-video" aria-hidden="true"></i><span><strong>{{ $courseCounts['video'] }}</strong> vidéos</span></div>
         </section>
 
         <section class="course_list_panel" aria-labelledby="course-list-title">
@@ -49,24 +49,31 @@
                     <h2 id="course-list-title">Supports de formation</h2>
                     <p>Documents et vidéos de vos cours.</p>
                 </div>
-                <label class="course_search">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <span class="visually_hidden">Rechercher dans les cours</span>
-                    <input type="search" id="courseSearch" placeholder="Rechercher un cours...">
-                </label>
+                <form method="GET" action="{{ url()->current() }}">
+                    @foreach (['groupe', 'type'] as $kept)
+                        @if (request($kept))
+                            <input type="hidden" name="{{ $kept }}" value="{{ request($kept) }}">
+                        @endif
+                    @endforeach
+                    <label class="course_search">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <span class="visually_hidden">Rechercher dans les cours</span>
+                        <input type="search" id="courseSearch" name="q" value="{{ request('q') }}" placeholder="Rechercher un cours...">
+                    </label>
+                </form>
             </header>
 
             <div class="course_filters" aria-label="Filtrer les supports">
-                <button class="course_filter active" type="button" data-course-filter="all" aria-pressed="true">Tous <span>{{ $courses->count() }}</span></button>
-                <button class="course_filter" type="button" data-course-filter="pdf" aria-pressed="false">PDF</button>
-                <button class="course_filter" type="button" data-course-filter="video" aria-pressed="false">Vidéo</button>
+                @foreach (['' => 'Tous', 'pdf' => 'PDF', 'video' => 'Vidéo'] as $typeValue => $typeLabel)
+                    <a class="course_filter {{ (request('type') ?? '') === $typeValue ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['type' => $typeValue ?: null, 'page' => null]) }}">{{ $typeLabel }}@if ($typeValue === '') <span>{{ $courseCounts['all'] }}</span>@endif</a>
+                @endforeach
             </div>
 
             <div class="course_list_table" role="table" aria-label="Liste des cours et ressources">
                 <div class="course_list_rows" role="rowgroup">
                     @forelse ($courses as $course)
                         @php($resourceUrl = $course->FichierCours ? Storage::disk('public')->url($course->FichierCours) : $course->UrlCours)
-                        <article class="course_row" role="row" data-course-row data-type="{{ $course->TypeCours }}" data-title="{{ mb_strtolower($course->TitreCours) }}">
+                        <article class="course_row" role="row">
                             <div class="course_row_title" role="cell">
                                 <img src="{{ asset('Elements/images/logo.png') }}" alt="CIMAT">
                                 <div>
@@ -108,6 +115,8 @@
                     @endforelse
                 </div>
             </div>
+
+            {{ $courses->links('partials.pagination') }}
         </section>
 
         <footer class="teacher_footer">
@@ -287,58 +296,6 @@
                 checkGroups(failedForm, @json(array_map('strval', (array) old('Groupes', []))));
                 failedModal.removeAttribute('hidden');
             @endif
-
-            // --- 2. FILTRAGE PAR TYPE ET RECHERCHE ---
-            const filterButtons = document.querySelectorAll('[data-course-filter]');
-            const courseRows = document.querySelectorAll('[data-course-row]');
-            const searchInput = document.getElementById('courseSearch');
-            let currentFilter = 'all';
-
-            filterButtons.forEach(button => {
-                button.addEventListener('click', () => {
-                    filterButtons.forEach(btn => {
-                        btn.classList.remove('active');
-                        btn.setAttribute('aria-pressed', 'false');
-                    });
-                    button.classList.add('active');
-                    button.setAttribute('aria-pressed', 'true');
-
-                    currentFilter = button.getAttribute('data-course-filter');
-                    applyCourseFilters();
-                });
-            });
-
-            if (searchInput) {
-                searchInput.addEventListener('input', () => {
-                    applyCourseFilters();
-                });
-            }
-
-            function applyCourseFilters() {
-                const searchValue = searchInput ? searchInput.value.toLowerCase().trim() : '';
-
-                courseRows.forEach(row => {
-                    const rowType = row.getAttribute('data-type');
-                    const rowTitle = row.getAttribute('data-title').toLowerCase();
-                    const rowDesc = row.querySelector('.course_row_title div').textContent.toLowerCase();
-
-                    // Validation du filtre par type
-                    let matchesFilter = false;
-                    if (currentFilter === 'all') matchesFilter = true;
-                    else if (currentFilter === 'pdf' && (rowType === 'pdf' || rowType === 'mixed')) matchesFilter = true;
-                    else if (currentFilter === 'video' && (rowType === 'video' || rowType === 'mixed')) matchesFilter = true;
-
-                    // Validation de la recherche textuelle
-                    const matchesSearch = rowTitle.includes(searchValue) || rowDesc.includes(searchValue) || searchValue === '';
-
-                    // Affichage ou masquage de la ligne selon la grille CSS (.course_row utilise display: grid)
-                    if (matchesFilter && matchesSearch) {
-                        row.style.display = 'grid';
-                    } else {
-                        row.style.display = 'none';
-                    }
-                });
-            }
         });
     </script>
 @endsection

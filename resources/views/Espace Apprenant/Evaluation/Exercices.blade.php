@@ -36,7 +36,7 @@
             </div>
         </div>
 
-        @include('partials.evaluation-filters')
+        @include('partials.evaluation-filters', ['modules' => $modules, 'results' => $evaluations, 'statuses' => ['corrige' => 'Corrigé', 'pas-corrige' => 'Pas corrigé', 'note' => 'Noté', 'pas-note' => 'Pas noté']])
 
         <div class="homework_list" id="homeworkList">
             @forelse ($evaluations as $evaluation)
@@ -49,7 +49,7 @@
                     $isLate = $evaluation->estEchue();
                     $isDueSoon = $evaluation->DateEcheance && ! $isLate && now()->diffInHours($evaluation->DateEcheance) < 24;
                 @endphp
-                <div class="homework_item" data-type="{{ $isExercise ? 'exercice' : 'devoir' }}" data-category="{{ $moduleName }}" data-corrige="{{ $evaluation->FichierCorrection ? 1 : 0 }}" data-note="{{ $correction ? 1 : 0 }}">
+                <div class="homework_item">
                     <div class="hw_type_icon {{ $isExercise ? 'exercice' : 'devoir' }}">
                         <i class="fa-solid {{ $isExercise ? 'fa-dumbbell' : 'fa-file-pen' }}"></i>
                     </div>
@@ -74,6 +74,10 @@
                         <h4 class="hw_title">{{ $evaluation->TitreEval }}</h4>
                         <p>{{ $evaluation->Instructions }}</p>
                         <small>Par {{ $evaluation->professeur?->nom_complet }}</small>
+                        @if ($correction)
+                            <p><strong>Commentaire :</strong> {{ $correction->Commentaire ?: 'Aucun commentaire.' }}</p>
+                            <small>Corrigé par {{ $correction->professeur?->nom_complet ?? 'l’administration' }}</small>
+                        @endif
                     </div>
                     <div class="hw_actions">
                         @if ($evaluation->FichierEval)
@@ -115,6 +119,8 @@
                 <p style="padding: 24px; color: var(--color-text-muted);">Aucun devoir ni exercice n'a encore été publié pour votre groupe.</p>
             @endforelse
         </div>
+
+        {{ $evaluations->links('partials.pagination') }}
     </div>
 
     <div class="modal_video_overlay" id="homeworkModal">
@@ -140,7 +146,6 @@
         </form>
     </div>
 
-    <script src="{{ asset('Elements/js/student-evaluation-filters.js') }}"></script>
     <script>
         const modal = document.getElementById('homeworkModal');
 
