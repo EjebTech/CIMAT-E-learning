@@ -189,7 +189,7 @@ class AdminGroupCrudTest extends TestCase
     {
         [$formation] = $this->createFormation();
         $december = $this->createStudent('december@example.test', $formation, '2026-12');
-        $older = $this->createStudent('older@example.test', $formation, '2024-03');
+        $older = $this->createStudent('older@example.test', $formation, '2026-03');
         $former = $this->createStudent('former@example.test', $formation);
         $member = $this->createStudent('member@example.test', $formation);
         $group = Groupe::create(['NomGroupe' => 'PNC A', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-09']);

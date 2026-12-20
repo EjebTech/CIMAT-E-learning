@@ -421,6 +421,7 @@ class AdminController extends Controller
         $etudiants = Etudiant::query()
             ->whereNotNull('IdForm')
             ->whereDoesntHave('groupesActuels')
+            ->dansValidite()
             ->orderBy('NomEtud')
             ->orderBy('PrenomEtud')
             ->get(['MatEtud', 'NomEtud', 'PrenomEtud', 'IdForm', 'SessionInscription']);
@@ -519,6 +520,7 @@ class AdminController extends Controller
         $eligibleStudents = Etudiant::query()
             ->where('IdForm', $group->IdForm)
             ->whereDoesntHave('groupesActuels')
+            ->dansValidite()
             ->orderBy('NomEtud')
             ->orderBy('PrenomEtud')
             ->get();
@@ -526,6 +528,7 @@ class AdminController extends Controller
         $otherStudents = Etudiant::query()
             ->with('formation')
             ->whereDoesntHave('groupesActuels')
+            ->dansValidite()
             ->whereKeyNot($eligibleStudents->modelKeys())
             ->orderBy('NomEtud')
             ->orderBy('PrenomEtud')

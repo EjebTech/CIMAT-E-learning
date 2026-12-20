@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
 
 class Etudiant extends Model
 {
@@ -52,6 +53,50 @@ class Etudiant extends Model
     public function groupesActuels(): BelongsToMany
     {
         return $this->groupes()->wherePivotNull('DateFin');
+    }
+
+    /**
+     * Dernier jour où l'étudiant peut encore intégrer un groupe : la fin du mois d'inscription, un an plus tard.
+     */
+    public function dateLimiteValidite(): ?Carbon
+    {
+        if ($this->SessionInscription === null) {
+            return null;
+        }
+
+        return Carbon::createFromFormat('!Y-m', $this->SessionInscription)->addMonthsNoOverflow(12)->endOfMonth();
+    }
+
+    /**
+     * Sans session d'inscription, le délai d'un an ne s'applique pas.
+     */
+    public function estDansValidite(?Carbon $date = null): bool
+    {
+        $limit = $this->dateLimiteValidite();
+
+        return $limit === null || ($date ?? now())->lessThanOrEqualTo($limit);
+    }
+
+    /**
+     * Même règle que estDansValidite(), en SQL : le mois d'inscription ne remonte pas à plus de 12 mois.
+     *
+     * @param  Builder<Etudiant>  $query
+     */
+    public function scopeDansValidite(Builder $query, ?Carbon $date = null): void
+    {
+        $oldestSession = ($date ?? now())->copy()->subMonthsNoOverflow(12)->format('Y-m');
+
+        $query->where(fn (Builder $sessions) => $sessions
+            ->whereNull('etudiants.SessionInscription')
+            ->orWhere('etudiants.SessionInscription', '>=', $oldestSession));
+    }
+
+    public function messageValidite(): string
+    {
+        $since = mb_strtolower($this->session_libelle);
+        $until = mb_strtolower(ucfirst($this->dateLimiteValidite()->locale('fr')->translatedFormat('F Y')));
+
+        return "{$this->PrenomEtud} {$this->NomEtud} est inscrit(e) depuis {$since} : son délai d’un an pour intégrer un groupe est dépassé (jusqu’en {$until}).";
     }
 
     /**

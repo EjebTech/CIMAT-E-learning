@@ -45,6 +45,13 @@ class FormAjoutEtudiantsGroupeRequest extends FormRequest
                 }),
                 function (string $attribute, mixed $value, Closure $fail) use ($group): void {
                     $student = Etudiant::find($value);
+
+                    if ($student !== null && ! $student->estDansValidite()) {
+                        $fail($student->messageValidite());
+
+                        return;
+                    }
+
                     $conflict = $student?->groupeEnConflit($group->SessionInscription);
 
                     if ($conflict !== null) {

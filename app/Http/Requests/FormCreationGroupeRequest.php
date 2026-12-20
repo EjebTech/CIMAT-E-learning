@@ -69,6 +69,13 @@ class FormCreationGroupeRequest extends FormRequest
                 Rule::exists('etudiants', 'MatEtud')->where('IdForm', $this->input('IdForm')),
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $student = Etudiant::find($value);
+
+                    if ($student !== null && ! $student->estDansValidite()) {
+                        $fail($student->messageValidite());
+
+                        return;
+                    }
+
                     $conflict = $student?->groupeEnConflit($this->input('SessionInscription'));
 
                     if ($conflict !== null) {
