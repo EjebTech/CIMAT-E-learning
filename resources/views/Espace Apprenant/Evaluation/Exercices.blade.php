@@ -46,7 +46,8 @@
                     $isExercise = $evaluation->estExercice();
                     $moduleName = $evaluation->module?->NomMod ?? 'Autre';
                     $isReadOnly = ! $currentGroupIds->contains($evaluation->IdGroupe);
-                    $isLate = $evaluation->estEchue();
+                    $isFinishedGroup = (bool) $evaluation->groupe?->estTermine();
+                    $isLate = $evaluation->estEchue() && ! $isFinishedGroup;
                     $isDueSoon = $evaluation->DateEcheance && ! $isLate && now()->diffInHours($evaluation->DateEcheance) < 24;
                 @endphp
                 <div class="homework_item">
@@ -67,7 +68,9 @@
                             @if ($evaluation->DateEcheance && ($rendu || ! $isLate))
                                 <span class="deadline_badge {{ $isDueSoon ? 'warning' : 'normal' }}"><i class="fa-regular fa-calendar"></i> À rendre avant le {{ $evaluation->DateEcheance->format('d/m/Y \à H:i') }}</span>
                             @endif
-                            @if ($isReadOnly)
+                            @if ($isFinishedGroup)
+                                <span class="deadline_badge normal"><i class="fa-solid fa-lock"></i> Groupe terminé · lecture seule</span>
+                            @elseif ($isReadOnly)
                                 <span class="deadline_badge normal"><i class="fa-solid fa-lock"></i> Ancien groupe · lecture seule</span>
                             @endif
                         </div>

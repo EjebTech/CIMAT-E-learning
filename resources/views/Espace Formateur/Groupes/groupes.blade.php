@@ -19,6 +19,7 @@
             </div>
 		</header>
         @include('Espace Formateur.partials.group-banner')
+		@include('Espace Formateur.partials.flash')
 		@php
 			$totalEvaluations = $evaluations->count();
 			$firstStudent = $students->first();
@@ -43,8 +44,26 @@
 			<div class="students_panel">
 				<div class="students_panel_header">
 					<div>
-						<h2>Groupe {{ $activeGroup->NomGroupe }}</h2>
+						<h2>Groupe {{ $activeGroup->NomGroupe }}@if ($activeGroup->estTermine()) <span class="group_status_badge">Terminé</span>@endif</h2>
 						<p>Élèves du groupe <span class="groups_count_badge">{{ $students->count() }} inscrits</span>{{ $activeGroup->formation ? ' · '.$activeGroup->formation->NomForm : '' }}{{ $activeGroup->periodeLibelle() ? ' · '.$activeGroup->periodeLibelle() : '' }}</p>
+					</div>
+					<div class="group_finish_actions">
+						@if ($activeGroup->estTermine())
+							<span class="group_finish_note">Groupe terminé le {{ $activeGroup->TermineLe->format('d/m/Y') }}</span>
+						@elseif ($activeGroup->pivot->TermineLe)
+							<span class="group_finish_note">Terminé par vous · en attente des autres formateurs ({{ $progression['termines'] }}/{{ $progression['total'] }})</span>
+							<form method="POST" action="{{ route('Professeur.groupes.annuler-fin', ['group' => $activeGroup->IdGroupe]) }}">
+								@csrf
+								@method('DELETE')
+								<button type="submit" class="secondary_button">Annuler ma clôture</button>
+							</form>
+						@else
+							<form method="POST" action="{{ route('Professeur.groupes.terminer', ['group' => $activeGroup->IdGroupe]) }}"
+								onsubmit="return confirm(@js("Terminer le groupe {$activeGroup->NomGroupe} ? Quand tous les formateurs du groupe auront terminé, vous ne pourrez plus créer de cours ni d'évaluations, ni noter. Cette action ne pourra pas être annulée une fois le groupe devenu inactif."));">
+								@csrf
+								<button type="submit" class="primary_button"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> Terminer le groupe</button>
+							</form>
+						@endif
 					</div>
 				</div>
 				<div class="students_toolbar">

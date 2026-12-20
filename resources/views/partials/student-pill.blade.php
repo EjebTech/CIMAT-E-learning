@@ -4,6 +4,6 @@
     </a>
     <div class="name">
         <p>{{ $etudiant->PrenomEtud }} {{ $etudiant->NomEtud }}</p>
-        <p>{{ $etudiant->groupesActuels->pluck('NomGroupe')->join(', ') ?: 'Aucun groupe' }}</p>
+        <p>{{ $etudiant->groupesActuels->map(fn ($groupe) => $groupe->NomGroupe.($groupe->estTermine() ? ' (Terminé)' : ''))->join(', ') ?: 'Aucun groupe' }}</p>
     </div>
 </div>

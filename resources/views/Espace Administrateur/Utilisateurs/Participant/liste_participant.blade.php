@@ -75,7 +75,7 @@
                             <td>{{ $etudiant->formation?->NomForm ?? '—' }}@if ($etudiant->groupesActuels->isEmpty() && ! $etudiant->estDansValidite())<div><small class="badge_status badge_warning">Délai d’inscription dépassé</small></div>@endif</td>
                             <td>
                                 @forelse ($etudiant->groupesActuels as $groupe)
-                                    <div>{{ $groupe->NomGroupe }}{{ $groupe->periodeLibelle() ? ' · '.mb_strtolower($groupe->periodeLibelle()) : '' }}</div>
+                                    <div>{{ $groupe->NomGroupe }}{{ $groupe->estTermine() ? ' (terminé)' : '' }}{{ $groupe->periodeLibelle() ? ' · '.mb_strtolower($groupe->periodeLibelle()) : '' }}</div>
                                 @empty
                                     Aucun groupe
                                 @endforelse

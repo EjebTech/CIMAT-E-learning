@@ -326,18 +326,18 @@ class TeacherSpaceTest extends TestCase
         $this->assertDatabaseHas('corrections', ['CodeRendu' => $submission->CodeRendu, 'Note' => 15.5, 'MatProf' => $teacher->MatProf]);
     }
 
-    public function test_grade_has_no_maximum_score_but_cannot_be_negative(): void
+    public function test_grade_is_out_of_twenty_and_cannot_be_negative(): void
     {
         [$teacher, , , $module] = $this->createContext();
         $evaluation = $this->createEvaluation($teacher, $this->createCourse($teacher, $module));
         $submission = $this->createSubmission($evaluation, $teacher->groupes()->first());
         $url = "/Teacher/{$teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction";
 
-        $this->post($url, ['Note' => 35])->assertSessionHasNoErrors();
+        $this->post($url, ['Note' => 20])->assertSessionHasNoErrors();
         $this->post($url, ['Note' => -1])->assertSessionHasErrors(['Note' => 'La note ne peut pas être négative.']);
-        $this->post($url, ['Note' => 1000])->assertSessionHasErrors(['Note' => 'La note ne peut pas dépasser 999,99.']);
+        $this->post($url, ['Note' => 20.01])->assertSessionHasErrors(['Note' => 'La note ne peut pas dépasser 20.']);
 
-        $this->assertDatabaseHas('corrections', ['CodeRendu' => $submission->CodeRendu, 'Note' => 35]);
+        $this->assertDatabaseHas('corrections', ['CodeRendu' => $submission->CodeRendu, 'Note' => 20]);
     }
 
     public function test_teacher_cannot_grade_a_submission_of_another_teacher(): void

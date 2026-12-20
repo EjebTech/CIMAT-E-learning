@@ -89,7 +89,9 @@
                                 @if ($resourceUrl)
                                     <a class="course_action_button" href="{{ $resourceUrl }}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-eye" aria-hidden="true"></i><span>Consulter</span></a>
                                 @endif
-                                @if ($professeur->peutModifierCours($course))
+                                @if ($course->estLieAUnGroupeTermine(tousLesGroupes: true))
+                                    <span class="course_type_badge">Groupe terminé</span>
+                                @elseif ($professeur->peutModifierCours($course))
                                     <button type="button" class="course_action_button btn_edit_course" data-modal-open="editCourseModal"
                                         data-id="{{ $course->IdCours }}"
                                         data-title="{{ $course->TitreCours }}"
@@ -101,7 +103,7 @@
                                 @else
                                     <span class="course_type_badge">Lecture seule</span>
                                 @endif
-                                @if ($professeur->peutSupprimerCours($course))
+                                @if (! $course->estLieAUnGroupeTermine() && $professeur->peutSupprimerCours($course))
                                     <form action="{{ route('Professeur.cours-et-ressources.supprimer', ['course' => $course->IdCours]) }}" method="POST" onsubmit="return confirm('Supprimer ce cours définitivement ?');">
                                         @csrf
                                         @method('DELETE')

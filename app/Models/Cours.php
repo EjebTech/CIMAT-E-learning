@@ -43,8 +43,24 @@ class Cours extends Model
     }
 
     /**
+     * Le cours est envoyé à un groupe terminé ; avec $tousLesGroupes, seulement quand tous ses groupes le sont.
+     */
+    public function estLieAUnGroupeTermine(bool $tousLesGroupes = false): bool
+    {
+        $groups = $this->relationLoaded('groupes') ? $this->groupes : $this->groupes()->get();
+
+        if ($groups->isEmpty()) {
+            return false;
+        }
+
+        return $tousLesGroupes
+            ? $groups->every(fn (Groupe $group): bool => $group->estTermine())
+            : $groups->contains(fn (Groupe $group): bool => $group->estTermine());
+    }
+
+    /**
      * Envoie le cours aux groupes choisis. Tant que le professeur du cours ne change pas,
-     * les groupes qu'il ne gère plus conservent le cours.
+     * les groupes qu'il ne gère plus, ou qui sont terminés, conservent le cours.
      *
      * @param  array<int, int|string>  $groupIds
      */
@@ -52,8 +68,9 @@ class Cours extends Model
     {
         if (! $this->wasChanged('MatProf')) {
             $managedGroupIds = Professeur::find($this->MatProf)?->groupesDeSonModule()->modelKeys() ?? [];
+            // Les groupes terminés gardent le cours : on ne peut plus le leur retirer.
             $unmanagedGroupIds = $this->groupes()
-                ->whereNotIn('groupes.IdGroupe', $managedGroupIds)
+                ->where(fn ($query) => $query->whereNotIn('groupes.IdGroupe', $managedGroupIds)->orWhereNotNull('groupes.TermineLe'))
                 ->pluck('groupes.IdGroupe')
                 ->all();
 

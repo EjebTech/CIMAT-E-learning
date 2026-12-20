@@ -9,8 +9,10 @@ use App\Http\Requests\FormFichierCorrectionRequest;
 use App\Http\Requests\FormProfilProfesseurRequest;
 use App\Models\Correction;
 use App\Models\Cours;
+use App\Models\Etudiant;
 use App\Models\Evaluation;
 use App\Models\Groupe;
+use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Database\Eloquent\Builder;
@@ -73,7 +75,7 @@ class TeacherController extends Controller
     {
         // Filtre : tous les groupes du professeur. Création : ceux de la session en cours.
         $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
-        $createGroups = $professeur->groupes()->enCours()->orderBy('NomGroupe')->get();
+        $createGroups = $professeur->groupes()->enCours()->actifs()->orderBy('NomGroupe')->get();
         $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
 
         $groupEvaluations = $professeur->evaluationsAccessibles()
@@ -122,7 +124,7 @@ class TeacherController extends Controller
         $correctedCount = (clone $baseSubmissions)->has('correction')->count();
 
         $submissions = $baseSubmissions
-            ->with(['etudiant.groupesActuels', 'evaluation', 'correction'])
+            ->with(['etudiant.groupesActuels', 'evaluation.groupe', 'correction'])
             ->when(in_array($type, ['exercice', 'devoir'], true), fn (Builder $query) => $query->whereHas(
                 'evaluation',
                 fn (Builder $evaluation) => $evaluation->whereRaw('LOWER(TypeEval) = ?', [$type])
@@ -183,6 +185,10 @@ class TeacherController extends Controller
     {
         abort_unless($professeur->evaluationsAccessibles()->whereKey($evaluation->CodeEval)->exists(), 404);
         abort_unless($evaluation->MatProf === $professeur->MatProf, 403);
+        if ($evaluation->groupe?->estTermine()) {
+            return to_route('Professeur.evaluations', $professeur)->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         if ($evaluation->rendus()->exists()) {
             return to_route('Professeur.evaluations', $professeur)
                 ->with('error', 'Impossible de supprimer ce devoir : des rendus y sont associés.');
@@ -206,6 +212,11 @@ class TeacherController extends Controller
     public function storeCorrectionFile(FormFichierCorrectionRequest $request, Professeur $professeur, Evaluation $evaluation): RedirectResponse
     {
         abort_unless($professeur->evaluationsAccessibles()->whereKey($evaluation->CodeEval)->exists(), 404);
+
+        if ($evaluation->groupe?->estTermine()) {
+            return to_route('Professeur.evaluations', $professeur)->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         $previousCorrection = $evaluation->FichierCorrection;
         $evaluation->update($this->withCorrectionFile($request, $request->validated()));
         $this->deletePublicFile($previousCorrection);
@@ -216,6 +227,10 @@ class TeacherController extends Controller
 
     public function storeCorrection(FormCorrectionRequest $request, Professeur $professeur, Rendu $rendu): RedirectResponse
     {
+        if ($rendu->evaluation->groupe?->estTermine()) {
+            return to_route('Professeur.rendus', $professeur)->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         try {
             Correction::updateOrCreate(
                 ['CodeRendu' => $rendu->CodeRendu],
@@ -254,7 +269,7 @@ class TeacherController extends Controller
             ->latest()
             ->paginate(self::ITEMS_PER_PAGE)
             ->withQueryString();
-        $editGroups = $professeur->groupesDeSonModule()->sortBy('NomGroupe')->values();
+        $editGroups = $professeur->groupesDeSonModule()->reject(fn (Groupe $group) => $group->estTermine())->sortBy('NomGroupe')->values();
         $createGroups = $editGroups->filter(fn (Groupe $group) => $group->estEnCours())->values();
 
         return view('Espace Formateur.Formations et Cours.cours', compact('courses', 'courseCounts', 'groupes', 'activeGroupId', 'createGroups', 'editGroups'));
@@ -281,6 +296,10 @@ class TeacherController extends Controller
     {
         abort_unless($course->MatProf === $professeur->MatProf, 404);
         abort_unless($professeur->peutModifierCours($course), 403);
+
+        if ($course->estLieAUnGroupeTermine(tousLesGroupes: true)) {
+            return to_route('Professeur.cours-et-ressources', $professeur)->with('error', Groupe::MESSAGE_TERMINE);
+        }
 
         $data = $request->donneesDuCours();
         $groupIds = Arr::pull($data, 'Groupes');
@@ -310,6 +329,10 @@ class TeacherController extends Controller
         abort_unless($course->MatProf === $professeur->MatProf, 404);
         abort_unless($professeur->peutSupprimerCours($course), 403);
 
+        if ($course->estLieAUnGroupeTermine()) {
+            return to_route('Professeur.cours-et-ressources', $professeur)->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         if ($course->FichierCours && Storage::disk('public')->exists($course->FichierCours)) {
             Storage::disk('public')->delete($course->FichierCours);
         }
@@ -324,7 +347,15 @@ class TeacherController extends Controller
     // Groupes
     public function Groups(Request $request, Professeur $professeur): View
     {
-        $groupes = $professeur->groupes()->enCours()->with('formation')->orderBy('NomGroupe')->get();
+        // Les groupes de la session en cours, plus ceux déjà terminés (par ce formateur ou par tous) qui restent consultables.
+        $groupes = $professeur->groupes()
+            ->where(fn (Builder $query) => $query
+                ->where('groupes.SessionInscription', now()->format('Y-m'))
+                ->orWhereNotNull('groupes.TermineLe')
+                ->orWhereNotNull('groupe_professeur.TermineLe'))
+            ->with('formation')
+            ->orderBy('NomGroupe')
+            ->get();
         $activeGroup = $groupes->firstWhere('IdGroupe', (int) $request->query('groupe')) ?? $groupes->first();
 
         $students = collect();
@@ -352,6 +383,7 @@ class TeacherController extends Controller
         }
 
         return view('Espace Formateur.Groupes.groupes', [
+            'progression' => $activeGroup?->progressionFormateurs(),
             'groupes' => $groupes,
             'activeGroup' => $activeGroup,
             'students' => $students,
@@ -361,6 +393,120 @@ class TeacherController extends Controller
     }
 
     // Visioconférence
+    /**
+     * Le formateur déclare avoir terminé le groupe ; le groupe se clôt quand tous les formateurs l'ont fait.
+     */
+    public function finishGroup(Professeur $professeur, Groupe $group): RedirectResponse
+    {
+        $assignment = $this->assignmentOf($professeur, $group);
+        $redirect = to_route('Professeur.groupes', ['groupe' => $group->IdGroupe]);
+
+        if ($group->estTermine()) {
+            return $redirect->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
+        $pendingCount = Rendu::query()
+            ->whereIn('CodeEval', Evaluation::query()->where('IdGroupe', $group->IdGroupe)->where('IdMod', $assignment->IdMod)->select('CodeEval'))
+            ->doesntHave('correction')
+            ->count();
+
+        if ($pendingCount > 0) {
+            return $redirect->with('error', "Il reste {$pendingCount} rendu(s) à corriger avant de terminer.");
+        }
+
+        DB::table('groupe_professeur')
+            ->where('IdGroupe', $group->IdGroupe)
+            ->where('MatProf', $professeur->MatProf)
+            ->whereNull('TermineLe')
+            ->update(['TermineLe' => now()]);
+
+        if ($group->cloturerSiTousOntTermine()) {
+            return $redirect->with('success', "Le groupe {$group->NomGroupe} est maintenant terminé.");
+        }
+
+        return $redirect->with('success', 'Votre clôture est enregistrée : le groupe se terminera quand tous les formateurs auront terminé.');
+    }
+
+    public function cancelGroupFinish(Professeur $professeur, Groupe $group): RedirectResponse
+    {
+        $this->assignmentOf($professeur, $group);
+        $redirect = to_route('Professeur.groupes', ['groupe' => $group->IdGroupe]);
+
+        if ($group->estTermine()) {
+            return $redirect->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
+        DB::table('groupe_professeur')
+            ->where('IdGroupe', $group->IdGroupe)
+            ->where('MatProf', $professeur->MatProf)
+            ->update(['TermineLe' => null]);
+
+        return $redirect->with('success', 'Votre clôture est annulée.');
+    }
+
+    /**
+     * Bilan des groupes que ce formateur a lui-même terminés : moyenne et résultat de son module, calculés en direct.
+     */
+    public function Bilan(Request $request, Professeur $professeur): View
+    {
+        $groupes = $professeur->groupes()->wherePivotNotNull('TermineLe')->with('formation')->orderBy('NomGroupe')->get();
+        abort_if($groupes->isEmpty(), 404);
+
+        $group = $request->filled('groupe')
+            ? $groupes->firstWhere('IdGroupe', $request->integer('groupe'))
+            : $groupes->first();
+        abort_if($group === null, 404);
+
+        $moduleId = (int) $group->pivot->IdMod;
+        $moduleAverages = $group->moyennesDesMembres($moduleId);
+        $status = in_array($request->query('statut'), ['reussi', 'echoue'], true) ? $request->query('statut') : null;
+
+        $rows = $group->etudiantsActuels()->get()->map(fn (Etudiant $student): array => [
+            'student' => $student,
+            'average' => $moduleAverages->get($student->MatEtud),
+            'result' => Groupe::resultatPour($moduleAverages->get($student->MatEtud)),
+            'finalAverage' => $student->pivot->Moyenne,
+            'finalResult' => $student->pivot->Resultat,
+        ]);
+
+        $evaluated = $rows->whereNotNull('result');
+        $summary = [
+            'students' => $rows->count(),
+            'passed' => $evaluated->where('result', 'reussi')->count(),
+            'failed' => $evaluated->where('result', 'echoue')->count(),
+            'rate' => $evaluated->isEmpty() ? null : round($evaluated->where('result', 'reussi')->count() / $evaluated->count() * 100),
+            'average' => $evaluated->isEmpty() ? null : round($evaluated->avg('average'), 2),
+            'hasEvaluations' => $evaluated->isNotEmpty(),
+        ];
+
+        $rows = $rows
+            ->when($status !== null, fn ($rows) => $rows->where('result', $status))
+            ->sortByDesc(fn (array $row): float => $row['average'] ?? -1)
+            ->values();
+
+        return view('Espace Formateur.Evaluation.Bilan', [
+            'groupes' => $groupes,
+            'group' => $group,
+            'activeGroupId' => $group->IdGroupe,
+            'module' => Module::find($moduleId),
+            'progression' => $group->progressionFormateurs(),
+            'rows' => $rows,
+            'summary' => $summary,
+            'status' => $status,
+        ]);
+    }
+
+    /**
+     * Ligne d'affectation du formateur dans ce groupe, sinon 404.
+     */
+    private function assignmentOf(Professeur $professeur, Groupe $group): object
+    {
+        $assignment = DB::table('groupe_professeur')->where('IdGroupe', $group->IdGroupe)->where('MatProf', $professeur->MatProf)->first();
+        abort_if($assignment === null, 404);
+
+        return $assignment;
+    }
+
     public function Videoconference(Professeur $professeur)
     {
         return view('Espace Formateur.Visioconférence.visio');

@@ -49,6 +49,12 @@
                     <span><i class="fa-solid fa-pen-to-square"></i></span>
                     <h3>Travaux rendus</h3>
                 </a>
+                @if ($professeur->aTermineUnGroupe())
+                    <a href="{{route('Professeur.bilan')}}" class="link {{request()->routeIs('Professeur.bilan') ? 'active' : ''}}">
+                        <span><i class="fa-solid fa-chart-column"></i></span>
+                        <h3>Bilan</h3>
+                    </a>
+                @endif
                 <a href="{{route('Professeur.profil')}}" class="link {{request()->routeIs('Professeur.profil*') ? 'active' : ''}}">
                     <span><i class="fa-regular fa-circle-user"></i></span>
                     <h3>Profil</h3>

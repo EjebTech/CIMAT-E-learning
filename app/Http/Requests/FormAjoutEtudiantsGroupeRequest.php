@@ -52,6 +52,18 @@ class FormAjoutEtudiantsGroupeRequest extends FormRequest
                         return;
                     }
 
+                    if ($student?->aReussiFormation($group->IdForm)) {
+                        $fail($student->messageDejaReussi());
+
+                        return;
+                    }
+
+                    if ($student?->aEchoueSession($group->IdForm, $group->SessionInscription)) {
+                        $fail($student->messageEchecSession($group->SessionInscription));
+
+                        return;
+                    }
+
                     $conflict = $student?->groupeEnConflit($group->SessionInscription);
 
                     if ($conflict !== null) {
@@ -60,7 +72,7 @@ class FormAjoutEtudiantsGroupeRequest extends FormRequest
                         return;
                     }
 
-                    $current = $student?->groupesActuels()->first();
+                    $current = $student?->groupesActifs()->first();
 
                     if ($current !== null) {
                         $fail($student->messageDejaAffecte($current));

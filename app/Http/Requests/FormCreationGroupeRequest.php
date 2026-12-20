@@ -76,6 +76,18 @@ class FormCreationGroupeRequest extends FormRequest
                         return;
                     }
 
+                    if ($student?->aReussiFormation($this->integer('IdForm'))) {
+                        $fail($student->messageDejaReussi());
+
+                        return;
+                    }
+
+                    if ($student?->aEchoueSession($this->integer('IdForm'), $this->input('SessionInscription'))) {
+                        $fail($student->messageEchecSession($this->input('SessionInscription')));
+
+                        return;
+                    }
+
                     $conflict = $student?->groupeEnConflit($this->input('SessionInscription'));
 
                     if ($conflict !== null) {

@@ -31,7 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const sessionIsChosen = () => Boolean(
         selectedFormation() && monthSelect.value && yearSelect.value && endMonthSelect.value && endYearSelect.value,
     );
-    const studentBoxes = () => [...studentList.querySelectorAll('input[type=checkbox]')];
+    const studentBoxes = () => [...studentList.querySelectorAll('input[type=checkbox]:not(:disabled)')];
+    const chosenSession = () => (monthSelect.value && yearSelect.value ? `${yearSelect.value}-${monthSelect.value}` : null);
     const teacherSelects = () => [...teacherFields.querySelectorAll('select')];
 
     const defaultName = () => sessionIsChosen()
@@ -61,9 +62,14 @@ document.addEventListener('DOMContentLoaded', () => {
             box.type = 'checkbox';
             box.name = 'Etudiants[]';
             box.value = student.MatEtud;
-            box.checked = checkedIds === null || checkedIds.includes(String(student.MatEtud));
-            registration.style.color = '#64748b';
-            registration.textContent = registrationLabel(student.SessionInscription);
+            const hasFailedSession = chosenSession() !== null && (student.SessionsEchouees ?? []).includes(chosenSession());
+
+            box.checked = !hasFailedSession && (checkedIds === null || checkedIds.includes(String(student.MatEtud)));
+            box.disabled = hasFailedSession;
+            registration.style.color = hasFailedSession ? '#b91c1c' : '#64748b';
+            registration.textContent = hasFailedSession
+                ? 'A échoué à cette session : il/elle doit rejoindre une autre session'
+                : registrationLabel(student.SessionInscription);
             label.append(box, ` ${student.NomEtud} ${student.PrenomEtud} `, registration);
             studentList.append(label);
         });
@@ -169,6 +175,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     [monthSelect, yearSelect, endMonthSelect, endYearSelect].forEach((select) => {
         select.addEventListener('change', () => {
+            if (select === monthSelect || select === yearSelect) {
+                renderStudents(studentBoxes().filter((box) => box.checked).map((box) => box.value));
+            }
+
             updateDefaultName();
             refresh();
         });

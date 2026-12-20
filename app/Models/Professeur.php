@@ -42,7 +42,15 @@ class Professeur extends Model
     public function groupes(): BelongsToMany
     {
         return $this->belongsToMany(Groupe::class, 'groupe_professeur', 'MatProf', 'IdGroupe')
-            ->withPivot('IdMod');
+            ->withPivot(['IdMod', 'TermineLe']);
+    }
+
+    /**
+     * Le formateur a cliqué sur « Terminer » pour au moins un de ses groupes : le bilan lui est alors accessible.
+     */
+    public function aTermineUnGroupe(): bool
+    {
+        return $this->groupes()->wherePivotNotNull('TermineLe')->exists();
     }
 
     /**

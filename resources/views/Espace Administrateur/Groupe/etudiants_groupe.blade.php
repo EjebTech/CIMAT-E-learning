@@ -7,7 +7,7 @@
             <h1>{{ $group->NomGroupe }}</h1>
             <p>
                 {{ $group->formation?->NomForm ?? 'Aucune formation associée' }}
-                · {{ $group->periodeLibelle() ?? 'Session non renseignée' }}
+                · {{ $group->periodeLibelle() ?? 'Session non renseignée' }}{{ $group->estTermine() ? ' · Groupe terminé' : '' }}
             </p>
         </div>
         <div class="admin_page_actions">
@@ -88,6 +88,14 @@
         </div>
     </div>
 
+    @if ($group->estTermine())
+        <div class="admin_card">
+            <div class="admin_card_header">
+                <h2><i class="fa-solid fa-flag-checkered"></i> Groupe terminé</h2>
+            </div>
+            <p style="padding:20px;margin:0;color:#64748b;">Ce groupe est terminé depuis le {{ $group->TermineLe->format('d/m/Y') }} : il n'accepte plus de nouveaux étudiants. Les membres peuvent encore être retirés ou déplacés ; leur moyenne et leur résultat sont conservés.</p>
+        </div>
+    @else
     <div class="admin_card">
         <div class="admin_card_header">
             <h2><i class="fa-solid fa-user-plus"></i> Ajouter des étudiants</h2>
@@ -131,6 +139,7 @@
             @endforeach
         </div>
     </div>
+    @endif
 
     <div class="admin_card">
         <div class="admin_card_header">

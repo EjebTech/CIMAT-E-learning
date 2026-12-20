@@ -91,7 +91,9 @@
                             @if ($evaluation->FichierEval)
                                 <a href="{{ Storage::disk('public')->url($evaluation->FichierEval) }}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><span>Document</span></a>
                             @endif
-                            @if ($evaluation->MatProf === $professeur->MatProf)
+                            @if ($evaluation->groupe?->estTermine())
+                                <span class="submission_status status-pending">Groupe terminé</span>
+                            @elseif ($evaluation->MatProf === $professeur->MatProf)
                                 <button type="button" class="btn_edit_evaluation" data-modal-open="editEvaluationModal"
                                     data-id="{{ $evaluation->CodeEval }}"
                                     data-type="{{ $evaluation->TypeEval }}"
@@ -208,7 +210,7 @@
                     <select name="IdGroupe" id="edit_evaluation_group" required>
                         <option value="">-- Choisir un de mes groupes --</option>
                         @foreach ($groupes as $groupe)
-                            <option value="{{ $groupe->IdGroupe }}" data-current="{{ $groupe->estEnCours() ? 1 : 0 }}">{{ $groupe->NomGroupe }}{{ $groupe->periodeLibelle() ? ' · '.$groupe->periodeLibelle() : '' }}</option>
+                            <option value="{{ $groupe->IdGroupe }}" data-current="{{ $groupe->estEnCours() && ! $groupe->estTermine() ? 1 : 0 }}">{{ $groupe->NomGroupe }}{{ $groupe->periodeLibelle() ? ' · '.$groupe->periodeLibelle() : '' }}</option>
                         @endforeach
                     </select>
                 </label>

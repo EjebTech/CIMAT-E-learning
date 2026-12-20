@@ -30,7 +30,7 @@ class StudentController extends Controller
         $submissions = $this->submissionsOf($etudiant)->with(['evaluation', 'correction'])->get();
         $submittedIds = $submissions->pluck('CodeEval');
 
-        $pendingEvaluations = $evaluations->reject(fn (Evaluation $evaluation) => $submittedIds->contains($evaluation->CodeEval));
+        $pendingEvaluations = $evaluations->reject(fn (Evaluation $evaluation) => $submittedIds->contains($evaluation->CodeEval) || $evaluation->groupe?->estTermine());
         $courses = $this->coursesOf($etudiant)->with(['module', 'professeur'])->latest()->get();
 
         return view('Espace Apprenant.Dashboard.index', [
@@ -78,12 +78,22 @@ class StudentController extends Controller
             ->keyBy('CodeEval');
         $modules = $this->modulesOf($visibleEvaluations());
 
-        return view('Espace Apprenant.Evaluation.Exercices', compact('evaluations', 'submissions', 'modules', 'currentGroupIds'));
+        // Seuls les groupes actifs permettent de rendre un travail : les autres évaluations sont en lecture seule.
+        return view('Espace Apprenant.Evaluation.Exercices', [
+            'evaluations' => $evaluations,
+            'submissions' => $submissions,
+            'modules' => $modules,
+            'currentGroupIds' => $this->activeGroupIds($etudiant),
+        ]);
     }
 
     public function storeSubmission(FormRenduRequest $request, Etudiant $etudiant, Evaluation $evaluation): RedirectResponse
     {
         abort_unless($this->evaluationsOf($etudiant)->whereKey($evaluation->getKey())->exists(), 404);
+
+        if ($evaluation->groupe?->estTermine()) {
+            return $this->refuseFinishedGroup($etudiant);
+        }
 
         if ($evaluation->estEchue()) {
             return $this->refuseLateSubmission($etudiant);
@@ -116,6 +126,10 @@ class StudentController extends Controller
     {
         abort_unless($this->submissionsOf($etudiant)->whereKey($rendu->getKey())->exists(), 404);
 
+        if ($rendu->evaluation->groupe?->estTermine()) {
+            return $this->refuseFinishedGroup($etudiant);
+        }
+
         if (! $this->belongsToCurrentGroup($etudiant, $rendu)) {
             return to_route('Etudiant.evaluations-et-corrections', $etudiant)
                 ->with('error', 'Ce travail appartient à un ancien groupe : il ne peut plus être modifié.');
@@ -143,6 +157,10 @@ class StudentController extends Controller
     public function destroySubmission(Etudiant $etudiant, Rendu $rendu): RedirectResponse
     {
         abort_unless($this->submissionsOf($etudiant)->whereKey($rendu->getKey())->exists(), 404);
+
+        if ($rendu->evaluation->groupe?->estTermine()) {
+            return $this->refuseFinishedGroup($etudiant);
+        }
 
         if (! $this->belongsToCurrentGroup($etudiant, $rendu)) {
             return to_route('Etudiant.evaluations-et-corrections', $etudiant)
@@ -279,6 +297,11 @@ class StudentController extends Controller
             ->with('error', 'Le délai de rendu est dépassé pour cette évaluation.');
     }
 
+    private function refuseFinishedGroup(Etudiant $etudiant): RedirectResponse
+    {
+        return to_route('Etudiant.evaluations-et-corrections', $etudiant)->with('error', Groupe::MESSAGE_TERMINE);
+    }
+
     private function refuseSecondSubmission(Etudiant $etudiant): RedirectResponse
     {
         return to_route('Etudiant.evaluations-et-corrections', $etudiant)
@@ -291,6 +314,16 @@ class StudentController extends Controller
     private function currentGroupIds(Etudiant $etudiant): \Illuminate\Support\Collection
     {
         return $etudiant->groupesActuels()->pluck('groupes.IdGroupe');
+    }
+
+    /**
+     * Groupes actuels non terminés : cours accessibles et dépôt de rendus.
+     *
+     * @return \Illuminate\Support\Collection<int, int>
+     */
+    private function activeGroupIds(Etudiant $etudiant): \Illuminate\Support\Collection
+    {
+        return $etudiant->groupesActifs()->pluck('groupes.IdGroupe');
     }
 
     /**
@@ -333,13 +366,13 @@ class StudentController extends Controller
     }
 
     /**
-     * Cours envoyés à au moins un des groupes actuels de l'étudiant.
+     * Cours envoyés à au moins un des groupes actifs de l'étudiant : un groupe terminé n'a plus accès aux cours.
      *
      * @return Builder<Cours>
      */
     private function coursesOf(Etudiant $etudiant): Builder
     {
-        return Cours::query()->whereHas('groupes', fn (Builder $query) => $query->whereIn('groupes.IdGroupe', $this->currentGroupIds($etudiant)));
+        return Cours::query()->whereHas('groupes', fn (Builder $query) => $query->whereIn('groupes.IdGroupe', $this->activeGroupIds($etudiant)));
     }
 
     /**

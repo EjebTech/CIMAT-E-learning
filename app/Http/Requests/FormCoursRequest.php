@@ -60,7 +60,7 @@ class FormCoursRequest extends FormRequest
             'Groupes' => ['required', 'array', 'min:1'],
             'Groupes.*' => ['integer', Rule::exists('groupe_professeur', 'IdGroupe')
                 ->where('MatProf', $this->input('MatProf'))
-                ->where('IdMod', $this->courseTeacher()?->IdMod ?? 0), ...($isTeacherCreating ? [$this->currentGroupRule()] : [])],
+                ->where('IdMod', $this->courseTeacher()?->IdMod ?? 0), $this->activeGroupRule(), ...($isTeacherCreating ? [$this->currentGroupRule()] : [])],
         ];
     }
 
@@ -109,6 +109,18 @@ class FormCoursRequest extends FormRequest
     private function courseTeacher(): ?Professeur
     {
         return Professeur::find($this->integer('MatProf'));
+    }
+
+    /**
+     * Aucun cours ne peut être envoyé à un groupe terminé.
+     */
+    private function activeGroupRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (Groupe::query()->whereKey($value)->whereNotNull('TermineLe')->exists()) {
+                $fail(Groupe::MESSAGE_TERMINE);
+            }
+        };
     }
 
     /**

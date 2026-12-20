@@ -61,7 +61,7 @@ class FormEvaluationRequest extends FormRequest
                 ? ['bail', 'required', 'integer', 'exists:modules,IdMod', $this->assignmentRule()]
                 : ['nullable', 'integer'],
             'MatProf' => ['bail', 'required', 'integer', 'exists:professeurs,MatProf', ...($isTeacherSpace ? [] : [$this->moduleInGroupRule()])],
-            'IdGroupe' => ['required', 'integer', $this->groupRule(), ...($isTeacherCreating ? [$this->currentGroupRule()] : [])],
+            'IdGroupe' => ['required', 'integer', $this->groupRule(), $this->activeGroupRule(), ...($isTeacherCreating ? [$this->currentGroupRule()] : [])],
         ];
     }
 
@@ -75,6 +75,10 @@ class FormEvaluationRequest extends FormRequest
         return [
             function (Validator $validator): void {
                 $evaluation = $this->route('evaluation') ?? $this->route('exercise');
+
+                if ($evaluation instanceof Evaluation && $evaluation->groupe?->estTermine()) {
+                    $validator->errors()->add('IdGroupe', Groupe::MESSAGE_TERMINE);
+                }
 
                 if (! $evaluation instanceof Evaluation || ! $evaluation->rendus()->exists()) {
                     return;
@@ -169,6 +173,18 @@ class FormEvaluationRequest extends FormRequest
         return function (string $attribute, mixed $value, Closure $fail): void {
             if ($this->input('IdMod') === null) {
                 $fail('Ce professeur n’est affecté à aucun module dans ce groupe.');
+            }
+        };
+    }
+
+    /**
+     * Aucune évaluation ne peut être créée ni déplacée dans un groupe terminé.
+     */
+    private function activeGroupRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (Groupe::query()->whereKey($value)->whereNotNull('TermineLe')->exists()) {
+                $fail(Groupe::MESSAGE_TERMINE);
             }
         };
     }

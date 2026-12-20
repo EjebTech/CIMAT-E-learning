@@ -129,6 +129,10 @@ class AdminController extends Controller
 
     public function destroyEvaluation(Evaluation $exercise): RedirectResponse
     {
+        if ($exercise->groupe?->estTermine()) {
+            return $this->toList('Administrateur.liste-evaluations')->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         if (Rendu::query()->where('CodeEval', $exercise->CodeEval)->exists()) {
             return $this->toList('Administrateur.liste-evaluations')
                 ->with('error', 'Impossible de supprimer cette évaluation : des rendus y sont associés.');
@@ -163,6 +167,10 @@ class AdminController extends Controller
 
     public function storeCorrection(FormCorrectionRequest $request, Rendu $rendu): RedirectResponse
     {
+        if ($rendu->evaluation->groupe?->estTermine()) {
+            return to_route('Administrateur.liste-corrections')->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         try {
             Correction::updateOrCreate(
                 ['CodeRendu' => $rendu->CodeRendu],
@@ -234,6 +242,10 @@ class AdminController extends Controller
 
     public function updateCourse(FormCoursRequest $request, Cours $course): RedirectResponse
     {
+        if ($course->estLieAUnGroupeTermine(tousLesGroupes: true)) {
+            return $this->toList('Administrateur.cours')->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         $data = $request->donneesDuCours();
         $groupIds = Arr::pull($data, 'Groupes');
         $previousFile = $course->FichierCours;
@@ -262,6 +274,10 @@ class AdminController extends Controller
 
     public function destroyCourse(Cours $course): RedirectResponse
     {
+        if ($course->estLieAUnGroupeTermine()) {
+            return $this->toList('Administrateur.cours')->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         if ($course->FichierCours && Storage::disk('public')->exists($course->FichierCours)) {
             Storage::disk('public')->delete($course->FichierCours);
         }
@@ -420,11 +436,19 @@ class AdminController extends Controller
         // Tout étudiant sans groupe actuel peut être placé, quelle que soit sa date d'inscription.
         $etudiants = Etudiant::query()
             ->whereNotNull('IdForm')
-            ->whereDoesntHave('groupesActuels')
+            ->whereDoesntHave('groupesActifs')
             ->dansValidite()
+            ->sansReussite()
             ->orderBy('NomEtud')
             ->orderBy('PrenomEtud')
-            ->get(['MatEtud', 'NomEtud', 'PrenomEtud', 'IdForm', 'SessionInscription']);
+            ->get(['MatEtud', 'NomEtud', 'PrenomEtud', 'IdForm', 'SessionInscription'])
+            ->each(fn (Etudiant $student) => $student->setAttribute('SessionsEchouees', $student->groupes()
+                ->where('groupes.IdForm', $student->IdForm)
+                ->wherePivot('Resultat', 'echoue')
+                ->pluck('groupes.SessionInscription')
+                ->filter()
+                ->unique()
+                ->values()));
         $professeurs = Professeur::query()->orderBy('NomProf')->orderBy('PrenomProf')->get()
             ->map(fn (Professeur $professeur): array => [
                 'MatProf' => $professeur->MatProf,
@@ -519,16 +543,18 @@ class AdminController extends Controller
         $formerMembers = $group->etudiants()->wherePivotNotNull('DateFin')->orderByPivot('DateFin', 'desc')->get();
         $eligibleStudents = Etudiant::query()
             ->where('IdForm', $group->IdForm)
-            ->whereDoesntHave('groupesActuels')
+            ->whereDoesntHave('groupesActifs')
             ->dansValidite()
+            ->sansReussite($group->IdForm)
             ->orderBy('NomEtud')
             ->orderBy('PrenomEtud')
             ->get();
         // Étudiants sans groupe d'une autre formation.
         $otherStudents = Etudiant::query()
             ->with('formation')
-            ->whereDoesntHave('groupesActuels')
+            ->whereDoesntHave('groupesActifs')
             ->dansValidite()
+            ->sansReussite($group->IdForm)
             ->whereKeyNot($eligibleStudents->modelKeys())
             ->orderBy('NomEtud')
             ->orderBy('PrenomEtud')
@@ -549,13 +575,17 @@ class AdminController extends Controller
 
     public function addStudentsToGroup(FormAjoutEtudiantsGroupeRequest $request, Groupe $group): RedirectResponse
     {
+        if ($group->estTermine()) {
+            return to_route('Administrateur.etudiants-du-groupe', $group)->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         $studentIds = $request->validated('Etudiants');
 
         DB::transaction(function () use ($group, $studentIds): void {
             foreach ($this->lockAvailableStudents($studentIds, $group->SessionInscription) as $student) {
                 // Revérifié sous verrou : un double envoi ne doit pas placer l'étudiant dans deux groupes.
-                if ($student->groupesActuels()->exists()) {
-                    throw ValidationException::withMessages(['Etudiants' => $student->messageDejaAffecte($student->groupesActuels()->first())]);
+                if ($student->groupesActifs()->exists()) {
+                    throw ValidationException::withMessages(['Etudiants' => $student->messageDejaAffecte($student->groupesActifs()->first())]);
                 }
 
                 $this->joinGroup($group, $student->MatEtud);
@@ -572,6 +602,10 @@ class AdminController extends Controller
     public function moveStudent(FormDeplacementEtudiantRequest $request, Groupe $group, Etudiant $student): RedirectResponse
     {
         $target = Groupe::findOrFail($request->validated('IdGroupeCible'));
+
+        if ($target->estTermine()) {
+            return to_route('Administrateur.etudiants-du-groupe', $group)->with('error', Groupe::MESSAGE_TERMINE);
+        }
 
         DB::transaction(function () use ($group, $target, $student): void {
             $this->lockAvailableStudents([$student->MatEtud], $target->SessionInscription, $group->IdGroupe, 'IdGroupeCible');
@@ -696,6 +730,10 @@ class AdminController extends Controller
     {
         abort_unless($group->formation?->modules()->whereKey($module->IdMod)->exists(), 404);
 
+        if ($group->estTermine()) {
+            return to_route('Administrateur.professeurs-du-groupe', $group)->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         $teacher = Professeur::findOrFail($request->validated('MatProf'));
         $moduleIds = $group->formation->modules()->pluck('modules.IdMod');
         $redirect = to_route('Administrateur.professeurs-du-groupe', $group);
@@ -729,11 +767,14 @@ class AdminController extends Controller
             }
 
             $this->recordFormerTeacher($group, $previousId);
+            // Le remplaçant commence sans avoir terminé le groupe.
             DB::table('groupe_professeur')
                 ->where('IdGroupe', $group->IdGroupe)
                 ->where('IdMod', $module->IdMod)
-                ->update(['MatProf' => $teacher->MatProf]);
+                ->update(['MatProf' => $teacher->MatProf, 'TermineLe' => null]);
         });
+
+        $group->cloturerSiTousOntTermine();
 
         return $redirect->with('success', "{$teacher->nom_complet} enseigne le module {$module->NomMod} dans ce groupe.");
     }
@@ -743,6 +784,10 @@ class AdminController extends Controller
      */
     public function removeModuleTeacher(Groupe $group, Module $module): RedirectResponse
     {
+        if ($group->estTermine()) {
+            return to_route('Administrateur.professeurs-du-groupe', $group)->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         $teacher = DB::transaction(function () use ($group, $module): ?Professeur {
             $teacher = $group->professeurs()->wherePivot('IdMod', $module->IdMod)->lockForUpdate()->first();
 
@@ -761,6 +806,8 @@ class AdminController extends Controller
 
         $redirect = to_route('Administrateur.professeurs-du-groupe', $group);
 
+        $group->cloturerSiTousOntTermine();
+
         if ($teacher === null) {
             return $redirect->with('error', "Aucun professeur n’est affecté au module {$module->NomMod} dans ce groupe.");
         }
@@ -773,6 +820,10 @@ class AdminController extends Controller
      */
     public function removeGroupTeacher(Groupe $group, Professeur $teacher): RedirectResponse
     {
+        if ($group->estTermine()) {
+            return to_route('Administrateur.professeurs-du-groupe', $group)->with('error', Groupe::MESSAGE_TERMINE);
+        }
+
         $moduleIds = $group->formation?->modules()->pluck('modules.IdMod') ?? collect();
         $assignment = $group->professeurs()->whereKey($teacher->MatProf)->first();
         $redirect = to_route('Administrateur.professeurs-du-groupe', $group);
@@ -785,6 +836,8 @@ class AdminController extends Controller
             $this->recordFormerTeacher($group, $teacher->MatProf);
             $group->professeurs()->detach($teacher->MatProf);
         });
+
+        $group->cloturerSiTousOntTermine();
 
         return $redirect->with('success', "{$teacher->nom_complet} a été retiré du groupe.");
     }
