@@ -65,7 +65,7 @@
                     <div class="icon"><i class="fa-solid fa-award"></i></div>
                     <div class="info_stat">
                         <p>Moyenne Générale</p>
-                        <p class="stat_num">{{ $average !== null ? number_format($average, 1, ',', '') : '—' }}</p>
+                        <p class="stat_num">{{ $average !== null ? number_format($average, 2, ',', '') : '—' }}</p>
                         <p class="stat_period">Travaux corrigés</p>
                     </div>
                 </div>

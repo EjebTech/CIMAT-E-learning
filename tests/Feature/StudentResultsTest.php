@@ -77,6 +77,45 @@ class StudentResultsTest extends TestCase
             ->assertDontSee('Moyenne générale');
     }
 
+    public function test_the_general_average_card_explains_that_late_unsent_work_counts_zero(): void
+    {
+        $this->createGradedSubmission($this->first, 'Devoir un', 12);
+
+        $this->results()->assertOk()->assertSee('Moyenne générale')->assertSee('Les travaux non rendus dont l\'échéance est dépassée comptent 0.', false)->assertDontSee('Moyenne des travaux notés');
+    }
+
+    public function test_a_finished_group_shows_its_final_result_from_the_pivot(): void
+    {
+        $this->finishGroup($this->first, 8.5, 'echoue');
+        $this->finishGroup($this->second, 12.25, 'reussi');
+
+        $this->results()
+            ->assertOk()
+            ->assertSeeInOrder(['Résultat du groupe Groupe A', '8,50 / 20', 'Échoué'])
+            ->assertSeeInOrder(['Résultat du groupe Groupe B', '12,25 / 20', 'Réussi'])
+            ->assertSee('Résultat final du groupe : toutes les évaluations comptent, une évaluation non rendue compte 0.');
+    }
+
+    public function test_an_active_group_or_a_finished_group_without_result_shows_no_final_card(): void
+    {
+        $this->results()->assertOk()->assertDontSee('Résultat du groupe');
+
+        $this->finishGroup($this->first, null, null);
+
+        $this->results()->assertOk()->assertDontSee('Résultat du groupe');
+    }
+
+    private function finishGroup(Groupe $group, ?float $average, ?string $result): void
+    {
+        $group->update(['TermineLe' => now()]);
+
+        if (! $group->etudiants()->whereKey($this->student->MatEtud)->exists()) {
+            $group->etudiants()->attach($this->student->MatEtud, ['DateDebut' => '2026-01-01', 'DateFin' => '2026-06-01']);
+        }
+
+        $group->etudiants()->updateExistingPivot($this->student->MatEtud, ['Moyenne' => $average, 'Resultat' => $result]);
+    }
+
     private function results(): TestResponse
     {
         return $this->get("/Student/{$this->student->MatEtud}/Results");

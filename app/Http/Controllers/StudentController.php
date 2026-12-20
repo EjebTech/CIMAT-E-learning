@@ -10,6 +10,7 @@ use App\Models\Evaluation;
 use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Rendu;
+use App\Services\MoyenneEtudiant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -24,7 +25,7 @@ class StudentController extends Controller
     private const EVALUATIONS_PER_PAGE = 10;
 
     // Dashboard
-    public function Dashboard(Etudiant $etudiant): View
+    public function Dashboard(Etudiant $etudiant, MoyenneEtudiant $moyennes): View
     {
         $evaluations = $this->evaluationsOf($etudiant)->with(['module', 'groupe'])->latest()->get();
         $submissions = $this->submissionsOf($etudiant)->with(['evaluation', 'correction'])->get();
@@ -39,7 +40,7 @@ class StudentController extends Controller
             'pendingEvaluations' => $pendingEvaluations->take(2),
             'totalPending' => $pendingEvaluations->count(),
             'totalSubmitted' => $submissions->count(),
-            'average' => $this->averageOf($submissions),
+            'average' => $moyennes->generale($etudiant, $evaluations),
         ]);
     }
 
@@ -214,7 +215,7 @@ class StudentController extends Controller
     }
 
     // Résultats
-    public function Results(Etudiant $etudiant): View
+    public function Results(Etudiant $etudiant, MoyenneEtudiant $moyennes): View
     {
         $allCorrected = $this->submissionsOf($etudiant)
             ->has('correction')
@@ -222,29 +223,28 @@ class StudentController extends Controller
             ->latest()
             ->get();
         // Les indicateurs ne portent que sur les groupes actuels.
-        $currentEvaluationIds = $this->evaluationsOf($etudiant)->pluck('CodeEval');
-        $corrected = $allCorrected->whereIn('CodeEval', $currentEvaluationIds)->values();
+        $currentEvaluations = $this->evaluationsOf($etudiant)->with(['module', 'groupe'])->get();
+        $corrected = $allCorrected->whereIn('CodeEval', $currentEvaluations->pluck('CodeEval'))->values();
 
         $formerGroups = $etudiant->groupes()->wherePivotNotNull('DateFin')->with('formation')->orderByPivot('DateFin', 'desc')->get();
-        $formerResults = $formerGroups->map(function (Groupe $group) use ($allCorrected): array {
-            $submissions = $allCorrected->where('evaluation.IdGroupe', $group->IdGroupe)->values();
+        $formerAverages = $moyennes->parGroupe($etudiant, $formerGroups);
+        $formerResults = $formerGroups->map(fn (Groupe $group): array => [
+            'group' => $group,
+            'submissions' => $allCorrected->where('evaluation.IdGroupe', $group->IdGroupe)->values(),
+            'average' => $formerAverages->get($group->IdGroupe),
+        ]);
 
-            return [
-                'group' => $group,
-                'submissions' => $submissions,
-                'average' => $this->averageOf($submissions),
-            ];
-        });
-
-        $average = $this->averageOf($corrected);
+        $notes = $moyennes->notesDe($etudiant, $currentEvaluations);
+        $average = $moyennes->calculer($currentEvaluations, $notes);
         $best = $corrected->sortByDesc(fn (Rendu $rendu) => (float) $rendu->correction->Note)->first();
 
-        $averageByModule = $corrected
-            ->groupBy(fn (Rendu $rendu) => $rendu->evaluation->module?->NomMod ?? 'Autre')
-            ->map(fn (Collection|\Illuminate\Support\Collection $group) => $this->averageOf($group))
+        $averageByModule = $currentEvaluations
+            ->groupBy(fn (Evaluation $evaluation) => $evaluation->module?->NomMod ?? 'Autre')
+            ->map(fn (Collection|\Illuminate\Support\Collection $evaluations) => $moyennes->calculer($evaluations, $notes))
+            ->filter(fn (?float $moduleAverage) => $moduleAverage !== null)
             ->sortDesc();
 
-        [$rank, $classSize] = $this->rankOf($etudiant);
+        [$rank, $classSize] = $this->rankOf($etudiant, $currentEvaluations, $moyennes);
 
         $trend = $corrected->sortBy('created_at')->values();
         $firstScore = $trend->isNotEmpty() ? (float) $trend->first()->correction->Note : null;
@@ -252,6 +252,7 @@ class StudentController extends Controller
         return view('Espace Apprenant.Résultats.index', [
             'corrected' => $corrected,
             'hasCurrentGroup' => $etudiant->groupesActuels()->exists(),
+            'finalResults' => $etudiant->groupes()->whereNotNull('groupes.TermineLe')->wherePivotNotNull('Resultat')->orderBy('groupes.NomGroupe')->get(),
             'formerResults' => $formerResults,
             'average' => $average,
             'best' => $best,
@@ -391,39 +392,18 @@ class StudentController extends Controller
     }
 
     /**
-     * Moyenne des notes des rendus corrigés.
-     *
-     * @param  iterable<Rendu>  $submissions
-     */
-    private function averageOf(iterable $submissions): ?float
-    {
-        $scores = collect($submissions)
-            ->filter(fn (Rendu $rendu) => $rendu->correction !== null)
-            ->map(fn (Rendu $rendu) => (float) $rendu->correction->Note);
-
-        return $scores->isEmpty() ? null : $scores->avg();
-    }
-
-    /**
      * Rang de l'étudiant parmi les membres actuels de ses groupes, sur les évaluations de ces groupes.
      *
      * @return array{?int, int}
      */
-    private function rankOf(Etudiant $etudiant): array
+    private function rankOf(Etudiant $etudiant, \Illuminate\Support\Collection $evaluations, MoyenneEtudiant $moyennes): array
     {
         $classmateIds = Etudiant::query()
             ->whereHas('groupesActuels', fn (Builder $query) => $query->whereIn('groupes.IdGroupe', $this->currentGroupIds($etudiant)))
             ->pluck('MatEtud');
 
-        $averages = Rendu::query()
-            ->whereIn('MatEtud', $classmateIds)
-            ->whereIn('CodeEval', $this->evaluationsOf($etudiant)->select('CodeEval'))
-            ->has('correction')
-            ->with(['evaluation', 'correction'])
-            ->get()
-            ->groupBy('MatEtud')
-            ->map(fn ($group) => $this->averageOf($group));
-
+        $notes = $moyennes->notesDesEtudiants($classmateIds, $evaluations->pluck('CodeEval'));
+        $averages = $classmateIds->mapWithKeys(fn (int $id): array => [$id => $moyennes->calculer($evaluations, $notes->get($id, collect()))]);
         $average = $averages->get($etudiant->MatEtud);
 
         if ($average === null) {

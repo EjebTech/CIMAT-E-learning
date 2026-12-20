@@ -3495,3 +3495,16 @@ textarea {
 .space_pagination a.page_link:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .space_pagination .page_link.current { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
 .space_pagination .page_link.disabled { color: #aab4c1; cursor: default; }
+
+/* Résultat final d'un groupe terminé */
+.group_final_result .badge_status {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    vertical-align: middle;
+}
+.group_final_result .badge_success { background: #dcfce7; color: #15803d; }
+.group_final_result .badge_danger { background: #fee2e2; color: #b91c1c; }

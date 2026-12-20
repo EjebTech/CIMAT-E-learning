@@ -39,13 +39,15 @@ class TeacherController extends Controller
         $totalPending = $submissions->filter(fn (Rendu $submission) => $submission->correction === null)->count();
 
         $statsByGroup = $groupes->mapWithKeys(function ($groupe) use ($submissions) {
+            $averages = $groupe->moyennesDesMembres($groupe->pivot->IdMod)->filter(fn (?float $average) => $average !== null);
+
             $groupSubmissions = $submissions->filter(
                 fn (Rendu $submission) => $submission->evaluation->IdGroupe === $groupe->IdGroupe
             );
 
             return [$groupe->IdGroupe => [
                 'pending' => $groupSubmissions->filter(fn (Rendu $submission) => $submission->correction === null)->count(),
-                'average' => $groupSubmissions->pluck('correction.Note')->filter(fn ($note) => $note !== null)->avg(),
+                'average' => $averages->isEmpty() ? null : $averages->avg(),
             ]];
         });
 
@@ -365,8 +367,9 @@ class TeacherController extends Controller
         if ($activeGroup) {
             $evaluations = $professeur->evaluationsAccessibles()->where('IdGroupe', $activeGroup->IdGroupe)->latest()->get();
             $evaluationIds = $evaluations->pluck('CodeEval');
+            $averages = $activeGroup->moyennesDesMembres($activeGroup->pivot->IdMod);
 
-            $students = $activeGroup->etudiantsActuels()->orderBy('NomEtud')->get()->map(function ($student) use ($evaluationIds) {
+            $students = $activeGroup->etudiantsActuels()->orderBy('NomEtud')->get()->map(function ($student) use ($evaluationIds, $averages) {
                 $submissions = Rendu::query()
                     ->where('MatEtud', $student->MatEtud)
                     ->whereIn('CodeEval', $evaluationIds)
@@ -374,7 +377,7 @@ class TeacherController extends Controller
                     ->get();
 
                 $student->devoirs_rendus = $submissions->count();
-                $student->moyenne = $submissions->pluck('correction.Note')->filter(fn ($note) => $note !== null)->avg();
+                $student->moyenne = $averages->get($student->MatEtud);
 
                 return $student;
             });

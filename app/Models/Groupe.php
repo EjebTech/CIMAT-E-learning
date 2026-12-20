@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasSessionLibelle;
 use App\Models\Concerns\Searchable;
 use App\Models\Concerns\Trackable;
+use App\Services\MoyenneEtudiant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -122,7 +123,7 @@ class Groupe extends Model
 
             $group->update(['TermineLe' => now()]);
 
-            foreach ($group->moyennesDesMembres() as $studentId => $average) {
+            foreach ($group->moyennesDesMembres(toutCompte: true) as $studentId => $average) {
                 $group->etudiants()->updateExistingPivot($studentId, [
                     'Moyenne' => $average,
                     'Resultat' => self::resultatPour($average),
@@ -140,31 +141,13 @@ class Groupe extends Model
     }
 
     /**
-     * Moyenne sur 20 de chaque membre actuel : somme des notes sur les évaluations du groupe (éventuellement d'un seul module)
-     * divisée par leur nombre. Une évaluation sans note compte 0 ; sans évaluation, la moyenne est nulle.
+     * Moyenne sur 20 de chaque membre actuel, selon la règle unique de MoyenneEtudiant (un travail non envoyé compte 0).
      *
      * @return Collection<int, float|null>
      */
-    public function moyennesDesMembres(?int $moduleId = null): Collection
+    public function moyennesDesMembres(?int $moduleId = null, bool $toutCompte = false): Collection
     {
-        $evaluationIds = $this->evaluations()->when($moduleId !== null, fn (Builder $query) => $query->where('IdMod', $moduleId))->pluck('CodeEval');
-        $memberIds = $this->etudiantsActuels()->pluck('etudiants.MatEtud');
-
-        if ($evaluationIds->isEmpty()) {
-            return $memberIds->mapWithKeys(fn (int $id): array => [$id => null]);
-        }
-
-        $totals = Rendu::query()
-            ->join('corrections', 'corrections.CodeRendu', '=', 'rendus.CodeRendu')
-            ->whereIn('rendus.CodeEval', $evaluationIds)
-            ->whereIn('rendus.MatEtud', $memberIds)
-            ->selectRaw('rendus.MatEtud as matricule, SUM(corrections.Note) as total')
-            ->groupBy('rendus.MatEtud')
-            ->pluck('total', 'matricule');
-
-        return $memberIds->mapWithKeys(fn (int $id): array => [
-            $id => round((float) ($totals[$id] ?? 0) / $evaluationIds->count(), 2),
-        ]);
+        return app(MoyenneEtudiant::class)->desMembres($this, $moduleId, $toutCompte);
     }
 
     /**

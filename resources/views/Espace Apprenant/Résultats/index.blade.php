@@ -32,14 +32,31 @@
             @endif
         </section>
 
+        @if ($finalResults->isNotEmpty())
+            <section class="results_stats" aria-label="Résultat final des groupes terminés">
+                @foreach ($finalResults as $group)
+                    <article class="stat result_stat_card group_final_result">
+                        <div class="icon"><i class="fa-solid fa-flag-checkered"></i></div>
+                        <div class="info_stat">
+                            <p>Résultat du groupe {{ $group->NomGroupe }}</p>
+                            <p class="stat_num">{{ number_format((float) $group->pivot->Moyenne, 2, ',', '') }} / 20
+                                <span class="badge_status {{ $group->pivot->Resultat === 'reussi' ? 'badge_success' : 'badge_danger' }}">{{ $group->pivot->Resultat === 'reussi' ? 'Réussi' : 'Échoué' }}</span>
+                            </p>
+                            <p class="stat_period neutral">Résultat final du groupe : toutes les évaluations comptent, une évaluation non rendue compte 0.</p>
+                        </div>
+                    </article>
+                @endforeach
+            </section>
+        @endif
+
         @if ($hasCurrentGroup)
             <section class="results_stats" aria-label="Synthèse des résultats">
                 <article class="stat result_stat_card">
                     <div class="icon"><i class="fa-solid fa-star"></i></div>
                     <div class="info_stat">
                         <p>Moyenne générale</p>
-                        <p class="stat_num">{{ $average !== null ? number_format($average, 1, ',', '') : '—' }}</p>
-                        <p class="stat_period neutral">Travaux corrigés</p>
+                        <p class="stat_num">{{ $average !== null ? number_format($average, 2, ',', '') : '—' }}</p>
+                        <p class="stat_period neutral">Les travaux non rendus dont l'échéance est dépassée comptent 0.</p>
                     </div>
                 </article>
                 <article class="stat result_stat_card">
@@ -104,7 +121,7 @@
                         <div class="subject_grades">
                             @forelse ($averageByModule as $moduleName => $moduleAverage)
                                 <div class="subject_grade">
-                                    <div><span>{{ $moduleName }}</span><strong>{{ number_format($moduleAverage, 1, ',', '') }}</strong></div>
+                                    <div><span>{{ $moduleName }}</span><strong>{{ number_format($moduleAverage, 2, ',', '') }}</strong></div>
                                 </div>
                             @empty
                                 <p style="color: var(--color-text-muted);">Aucune moyenne disponible.</p>
@@ -118,7 +135,7 @@
                         </div>
                         <div class="progress_overview">
                             <div class="progress_score">
-                                <strong>{{ $average !== null ? number_format($average, 1, ',', '') : '—' }}</strong>
+                                <strong>{{ $average !== null ? number_format($average, 2, ',', '') : '—' }}</strong>
                             </div>
                             @if ($average !== null && $firstScore !== null)
                                 @php($gain = $average - $firstScore)

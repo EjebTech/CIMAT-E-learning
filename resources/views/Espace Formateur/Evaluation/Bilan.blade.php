@@ -61,7 +61,7 @@
             <header class="evaluation_section_header">
                 <div>
                     <h2 id="bilan-title">Résultats par étudiant</h2>
-                    <p>Moyenne de votre module, calculée en direct (une évaluation sans note compte 0).</p>
+                    <p>Moyenne de votre module, calculée en direct (un travail non rendu dont l'échéance est dépassée compte 0).</p>
                 </div>
             </header>
 
@@ -78,7 +78,7 @@
                             <th>Étudiant</th>
                             <th>Moyenne du module /20</th>
                             <th>Résultat du module</th>
-                            <th>Résultat final du groupe</th>
+                            <th>Résultat final de l'étudiant (tous modules)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -91,9 +91,9 @@
                                     <td data-label="Moyenne du module /20">{{ number_format($row['average'], 2, ',', '') }}</td>
                                     <td data-label="Résultat du module"><span class="bilan_badge {{ $row['result'] === 'reussi' ? 'is_passed' : 'is_failed' }}">{{ $row['result'] === 'reussi' ? 'Réussi' : 'Échoué' }}</span></td>
                                 @endif
-                                <td data-label="Résultat final du groupe">
+                                <td data-label="Résultat final de l'étudiant (tous modules)">
                                     @if (! $group->estTermine())
-                                        <span class="bilan_muted">En attente de la clôture du groupe</span>
+                                        <span class="bilan_muted">En attente de la clôture du groupe par tous les formateurs</span>
                                     @elseif ($row['finalResult'] === null)
                                         <span class="bilan_muted">Aucune évaluation</span>
                                     @else
@@ -107,6 +107,7 @@
                     </tbody>
                 </table>
             </div>
+            <p class="bilan_note">Résultat du module : moyenne de l'étudiant dans votre matière. Résultat final : moyenne de l'étudiant sur tous les modules de la formation, enregistrée quand tous les formateurs ont terminé.</p>
         </section>
 
         <footer class="teacher_footer">

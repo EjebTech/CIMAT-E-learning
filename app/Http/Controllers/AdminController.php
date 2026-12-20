@@ -25,6 +25,7 @@ use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
+use App\Services\MoyenneEtudiant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -1051,13 +1052,7 @@ class AdminController extends Controller
             ->orderByPivot('DateDebut', 'desc')
             ->orderByPivot('DateFin')
             ->get();
-        $averages = Rendu::query()
-            ->where('MatEtud', $student->MatEtud)
-            ->has('correction')
-            ->with(['evaluation', 'correction'])
-            ->get()
-            ->groupBy(fn (Rendu $submission) => $submission->evaluation?->IdGroupe)
-            ->map(fn (Collection $submissions) => $submissions->avg('correction.Note'));
+        $averages = app(MoyenneEtudiant::class)->parGroupe($student, $groups);
 
         return view(
             'Espace Administrateur.Utilisateurs.Participant.parcours_etudiant',

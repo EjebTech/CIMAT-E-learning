@@ -95,8 +95,8 @@ class GroupClosureTest extends TestCase
 
     public function test_the_average_counts_a_missing_grade_as_zero_and_uses_ten_as_the_threshold(): void
     {
-        $first = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1');
-        $second = $this->createEvaluation($this->englishTeacher, $this->english, 'Devoir 2');
+        $first = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1', now()->subDay());
+        $second = $this->createEvaluation($this->englishTeacher, $this->english, 'Devoir 2', now()->subDay());
         $this->grade($this->alice, $first, 20);
         $this->grade($this->bob, $first, 19.98);
         $this->grade($this->bob, $second, 0);
@@ -330,7 +330,7 @@ class GroupClosureTest extends TestCase
 
     public function test_the_report_waits_for_the_closure_then_shows_the_recorded_final_result(): void
     {
-        $evaluation = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1');
+        $evaluation = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1', now()->subDay());
         $this->grade($this->alice, $evaluation, 16);
         $this->finish($this->safetyTeacher);
 
@@ -350,9 +350,9 @@ class GroupClosureTest extends TestCase
 
     public function test_the_module_report_is_computed_live_with_zero_for_missing_grades_sorted_and_filterable(): void
     {
-        $first = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1');
-        $second = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 2');
-        $this->createEvaluation($this->englishTeacher, $this->english, 'Anglais');
+        $first = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1', now()->subDay());
+        $second = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 2', now()->subDay());
+        $this->createEvaluation($this->englishTeacher, $this->english, 'Anglais', now()->subDay());
         $this->grade($this->alice, $first, 20);
         $this->grade($this->alice, $second, 0);
         $this->grade($this->bob, $first, 19.98);

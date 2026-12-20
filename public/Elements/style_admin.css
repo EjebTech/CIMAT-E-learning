@@ -107,15 +107,14 @@ button, input, select, textarea {
 
 .space_title {
     margin: 4px 0 0;
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     font-weight: 700;
     line-height: 1.2;
     text-align: center;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
     color: #e2e8f0;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .menu_section.close .brand_block {
