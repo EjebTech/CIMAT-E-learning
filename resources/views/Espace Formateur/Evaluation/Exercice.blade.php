@@ -208,7 +208,7 @@
                     <select name="IdGroupe" id="edit_evaluation_group" required>
                         <option value="">-- Choisir un de mes groupes --</option>
                         @foreach ($groupes as $groupe)
-                            <option value="{{ $groupe->IdGroupe }}" data-current="{{ $groupe->estEnCours() ? 1 : 0 }}">{{ $groupe->NomGroupe }}{{ $groupe->session_libelle ? ' · '.$groupe->session_libelle : '' }}</option>
+                            <option value="{{ $groupe->IdGroupe }}" data-current="{{ $groupe->estEnCours() ? 1 : 0 }}">{{ $groupe->NomGroupe }}{{ $groupe->periodeLibelle() ? ' · '.$groupe->periodeLibelle() : '' }}</option>
                         @endforeach
                     </select>
                 </label>

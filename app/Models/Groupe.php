@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Groupe extends Model
 {
@@ -26,6 +27,7 @@ class Groupe extends Model
         'DescGroupe',
         'IdForm',
         'SessionInscription',
+        'SessionFin',
     ];
 
     /**
@@ -44,6 +46,22 @@ class Groupe extends Model
     public function estEnCours(): bool
     {
         return $this->SessionInscription === now()->format('Y-m');
+    }
+
+    /**
+     * Période du groupe en toutes lettres : « Décembre 2026 – février 2027 », ou la seule session de début.
+     */
+    public function periodeLibelle(): ?string
+    {
+        $start = $this->session_libelle;
+
+        if ($start === null || $this->SessionFin === null || $this->SessionFin === $this->SessionInscription) {
+            return $start;
+        }
+
+        $end = Carbon::createFromFormat('!Y-m', $this->SessionFin)->locale('fr')->translatedFormat('F Y');
+
+        return $start.' – '.$end;
     }
 
     public function formation(): BelongsTo

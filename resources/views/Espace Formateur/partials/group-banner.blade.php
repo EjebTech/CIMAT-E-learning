@@ -9,7 +9,7 @@
             <option value="">Tous mes groupes</option>
         @endunless
         @foreach ($groupes as $groupe)
-            <option value="{{ $groupe->IdGroupe }}" @selected($selectedGroupId === $groupe->IdGroupe)>{{ $groupe->NomGroupe }}{{ $groupe->session_libelle ? ' · '.$groupe->session_libelle : '' }}</option>
+            <option value="{{ $groupe->IdGroupe }}" @selected($selectedGroupId === $groupe->IdGroupe)>{{ $groupe->NomGroupe }}{{ $groupe->periodeLibelle() ? ' · '.$groupe->periodeLibelle() : '' }}</option>
         @endforeach
     </select>
 </form>

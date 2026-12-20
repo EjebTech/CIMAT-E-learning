@@ -13,6 +13,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const formationSelect = form.querySelector('#group_formation');
     const monthSelect = form.querySelector('#group_session_month');
     const yearSelect = form.querySelector('#group_session_year');
+    const endMonthSelect = form.querySelector('#group_session_end_month');
+    const endYearSelect = form.querySelector('#group_session_end_year');
     const nameInput = form.querySelector('#group_name');
     const studentList = form.querySelector('#studentList');
     const studentPlaceholder = form.querySelector('#studentPlaceholder');
@@ -26,7 +28,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const selectedFormation = () => data.formations.find(
         (formation) => String(formation.IdForm) === formationSelect.value,
     );
-    const sessionIsChosen = () => Boolean(selectedFormation() && monthSelect.value && yearSelect.value);
+    const sessionIsChosen = () => Boolean(
+        selectedFormation() && monthSelect.value && yearSelect.value && endMonthSelect.value && endYearSelect.value,
+    );
     const studentBoxes = () => [...studentList.querySelectorAll('input[type=checkbox]')];
     const teacherSelects = () => [...teacherFields.querySelectorAll('select')];
 
@@ -131,7 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const missing = [];
 
         if (!sessionIsChosen()) {
-            missing.push('choisir la formation, le mois et l’année');
+            missing.push('choisir la formation, la session de début et la session de fin');
         }
         if (!hasName) {
             missing.push('saisir le nom du groupe');
@@ -163,7 +167,7 @@ document.addEventListener('DOMContentLoaded', () => {
         refresh();
     });
 
-    [monthSelect, yearSelect].forEach((select) => {
+    [monthSelect, yearSelect, endMonthSelect, endYearSelect].forEach((select) => {
         select.addEventListener('change', () => {
             updateDefaultName();
             refresh();

@@ -40,7 +40,7 @@
                         <tr>
                             <td><strong>{{ $group->NomGroupe }}</strong></td>
                             <td>{{ $group->formation?->NomForm ?? '—' }}</td>
-                            <td>{{ $group->session_libelle ?? '—' }}</td>
+                            <td>{{ $group->periodeLibelle() ?? '—' }}</td>
                             <td>{{ $group->pivot->DateDebut ? \Illuminate\Support\Carbon::parse($group->pivot->DateDebut)->format('d/m/Y') : '—' }}</td>
                             <td>{{ $group->pivot->DateFin ? \Illuminate\Support\Carbon::parse($group->pivot->DateFin)->format('d/m/Y') : '—' }}</td>
                             <td><span class="badge_status badge_info">{{ $group->pivot->DateFin ? 'Terminé' : 'Actuel' }}</span></td>

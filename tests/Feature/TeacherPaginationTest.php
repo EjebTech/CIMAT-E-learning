@@ -130,6 +130,15 @@ class TeacherPaginationTest extends TestCase
             ->assertSee('Travaux rendus');
     }
 
+    public function test_teacher_pages_show_the_group_period(): void
+    {
+        $this->group->update(['SessionInscription' => '2026-12', 'SessionFin' => '2027-02']);
+
+        foreach (['/Devoirs-et-evaluations', '/Mes-groupes'] as $page) {
+            $this->get($this->url($page))->assertSee('Décembre 2026 – février 2027');
+        }
+    }
+
     public function test_grading_from_the_submissions_page_returns_to_that_page(): void
     {
         $rendu = $this->createSubmission($this->createEvaluation('Devoir', 'devoir'), 'Marie', 'Traoré');

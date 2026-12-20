@@ -28,6 +28,7 @@ class FormCreationGroupeRequest extends FormRequest
     {
         $this->merge([
             'SessionInscription' => $this->input('SessionAnnee').'-'.$this->input('SessionMois'),
+            'SessionFin' => $this->input('SessionFinAnnee').'-'.$this->input('SessionFinMois'),
         ]);
 
         if (is_array($this->input('Professeurs'))) {
@@ -49,6 +50,17 @@ class FormCreationGroupeRequest extends FormRequest
             'DescGroupe' => ['nullable', 'string'],
             'IdForm' => ['required', 'integer', 'exists:formations,IdForm'],
             'SessionInscription' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'SessionFin' => [
+                'required',
+                'regex:/^\d{4}-(0[1-9]|1[0-2])$/',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $start = $this->input('SessionInscription');
+
+                    if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $start) && $value < $start) {
+                        $fail('La session de fin doit être postérieure ou égale à la session de début.');
+                    }
+                },
+            ],
             'Etudiants' => ['required', 'array', 'min:1'],
             'Etudiants.*' => [
                 'bail',
@@ -120,6 +132,8 @@ class FormCreationGroupeRequest extends FormRequest
             'IdForm.exists' => 'La formation sélectionnée n’existe pas.',
             'SessionInscription.required' => 'La session d’inscription est obligatoire.',
             'SessionInscription.regex' => 'La session d’inscription est invalide : choisissez un mois et une année.',
+            'SessionFin.required' => 'La session de fin est obligatoire.',
+            'SessionFin.regex' => 'La session de fin est invalide : choisissez un mois et une année.',
             'Etudiants.required' => 'Veuillez sélectionner au moins un étudiant.',
             'Etudiants.array' => 'La sélection des étudiants est invalide.',
             'Etudiants.min' => 'Veuillez sélectionner au moins un étudiant.',

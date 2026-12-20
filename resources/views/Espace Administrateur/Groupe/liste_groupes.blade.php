@@ -10,6 +10,7 @@
             '09' => 'Septembre', '10' => 'Octobre', '11' => 'Novembre', '12' => 'Décembre',
         ];
         $years = \App\Models\Groupe::anneesDeSession();
+        $endYears = \App\Models\Groupe::anneesDeSession(2031);
     @endphp
 
     <div class="admin_page_header">
@@ -53,7 +54,7 @@
                             {{ $group->DescGroupe ?? 'Aucune description renseignée.' }}
                         </p>
                         <p style="color: #64748b; font-size: 0.84rem; margin-top: 6px;">
-                            Formation : {{ $group->formation->NomForm ?? 'Aucune formation associée.' }}{{ $group->session_libelle ? ' · '.$group->session_libelle : '' }}
+                            Formation : {{ $group->formation->NomForm ?? 'Aucune formation associée.' }}{{ $group->periodeLibelle() ? ' · '.$group->periodeLibelle() : '' }}
                         </p>
                         <p style="color: #64748b; font-size: 0.84rem; margin-top: 6px;">
                             Effectif : {{ $group->etudiants_actuels_count }} étudiant(s)
@@ -84,6 +85,7 @@
                             data-desc="{{ $group->DescGroupe }}"
                             data-formation="{{ $group->IdForm }}"
                             data-session="{{ $group->SessionInscription }}"
+                            data-session-end="{{ $group->SessionFin }}"
                             title="Modifier le groupe">
                             <i class="fa-regular fa-pen-to-square"></i>
                         </button>
@@ -168,6 +170,25 @@
                                 @endforeach
                             </select>
                         </div>
+                        <div class="admin_form_group">
+                            <label for="edit_group_session_end_month">Mois de fin de session</label>
+                            <select id="edit_group_session_end_month" name="SessionFinMois">
+                                <option value="">-- Aucun --</option>
+                                @foreach ($months as $value => $label)
+                                    <option value="{{ $value }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('SessionFin')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="admin_form_group">
+                            <label for="edit_group_session_end_year">Année de fin de session</label>
+                            <select id="edit_group_session_end_year" name="SessionFinAnnee">
+                                <option value="">-- Aucune --</option>
+                                @foreach ($endYears as $year)
+                                    <option value="{{ $year }}">{{ $year }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_group_description">Description</label>
                             <textarea id="edit_group_description" name="DescGroupe" rows="3"></textarea>
@@ -194,6 +215,18 @@
             });
         };
 
+        // Remplit les listes mois/année de la session de fin, en ajoutant l'année si elle n'est plus proposée.
+        const fillSessionEnd = (form, month, year) => {
+            const yearSelect = form.querySelector('#edit_group_session_end_year');
+
+            if (year && ![...yearSelect.options].some((option) => option.value === year)) {
+                yearSelect.add(new Option(year, year));
+            }
+
+            form.querySelector('#edit_group_session_end_month').value = month ?? '';
+            yearSelect.value = year ?? '';
+        };
+
         document.querySelectorAll('.btn_edit_group').forEach((button) => {
             button.addEventListener('click', () => {
                 const form = document.getElementById('editGroupForm');
@@ -203,6 +236,8 @@
                 form.querySelector('#edit_group_description').value = button.dataset.desc ?? '';
                 form.querySelector('#edit_group_formation').value = button.dataset.formation ?? '';
                 toggleSessionFields(form, button.dataset.session);
+                const [endYear, endMonth] = (button.dataset.sessionEnd || '').split('-');
+                fillSessionEnd(form, endMonth, endYear);
             });
         });
         @if ($editFailed)
@@ -215,6 +250,7 @@
                 toggleSessionFields(editGroupForm, document.querySelector(`.btn_edit_group[data-id="${editGroupForm.querySelector('#edit_group_id').value}"]`)?.dataset.session);
                 editGroupForm.querySelector('#edit_group_session_month').value = @json(old('SessionMois', ''));
                 editGroupForm.querySelector('#edit_group_session_year').value = @json(old('SessionAnnee', ''));
+                fillSessionEnd(editGroupForm, @json(old('SessionFinMois', '')), @json(old('SessionFinAnnee', '')));
                 document.getElementById('editGroupModal')?.removeAttribute('hidden');
         @endif
     </script>

@@ -231,10 +231,96 @@ class AdminGroupCrudTest extends TestCase
             ->assertSee('PNC 2029 · janvier 2029');
     }
 
-    public function test_group_name_is_asked_right_after_the_session(): void
+    public function test_group_name_is_asked_right_after_the_start_and_end_sessions(): void
     {
         $this->get(route('Administrateur.formulaire-creation-groupe'))
-            ->assertSeeInOrder(['id="group_formation"', 'id="group_session_year"', 'id="group_name"', 'id="studentList"', 'id="group_description"'], false);
+            ->assertSeeInOrder([
+                'id="group_formation"', 'id="group_session_year"', 'id="group_session_end_month"', 'id="group_session_end_year"',
+                'id="group_name"', 'id="studentList"', 'id="group_description"',
+            ], false);
+    }
+
+    public function test_end_session_is_required_and_must_not_precede_the_start(): void
+    {
+        [$formation, $safety, $service] = $this->createFormation();
+        $student = $this->createStudent('one@example.test', $formation);
+        $teachers = [
+            $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
+            $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
+        ];
+        $create = fn (array $attributes) => $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+            'Etudiants' => [$student->MatEtud],
+            'Professeurs' => $teachers,
+            ...$attributes,
+        ]));
+
+        $create(['SessionFinMois' => '', 'SessionFinAnnee' => ''])->assertSessionHasErrors(['SessionFin' => 'La session de fin est invalide : choisissez un mois et une année.']);
+        $create(['SessionMois' => '03', 'SessionAnnee' => '2027', 'SessionFinMois' => '02', 'SessionFinAnnee' => '2027'])
+            ->assertSessionHasErrors(['SessionFin' => 'La session de fin doit être postérieure ou égale à la session de début.']);
+        $this->assertDatabaseCount('groupes', 0);
+
+        $create(['SessionMois' => '12', 'SessionAnnee' => '2026', 'SessionFinMois' => '02', 'SessionFinAnnee' => '2027'])->assertSessionHasNoErrors();
+        $this->assertSame('2027-02', Groupe::sole()->SessionFin);
+    }
+
+    public function test_end_session_can_equal_the_start_session(): void
+    {
+        [$formation, $safety, $service] = $this->createFormation();
+        $student = $this->createStudent('one@example.test', $formation);
+
+        $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
+            'SessionFinMois' => '01',
+            'SessionFinAnnee' => '2026',
+            'Etudiants' => [$student->MatEtud],
+            'Professeurs' => [
+                $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
+                $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
+            ],
+        ]))->assertSessionHasNoErrors();
+    }
+
+    public function test_end_session_can_be_changed_or_cleared_when_editing_a_group(): void
+    {
+        [$formation] = $this->createFormation();
+        $group = Groupe::create(['NomGroupe' => 'Ancien', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-12']);
+        $update = fn (array $attributes) => $this->put(route('Administrateur.modifier-groupe', $group), [
+            'NomGroupe' => 'Ancien',
+            'IdForm' => $formation->IdForm,
+            ...$attributes,
+        ]);
+
+        $update([])->assertSessionHasNoErrors();
+        $this->assertNull($group->fresh()->SessionFin);
+
+        $update(['SessionFinMois' => '02', 'SessionFinAnnee' => '2027'])->assertSessionHasNoErrors();
+        $this->assertSame('2027-02', $group->fresh()->SessionFin);
+
+        $update(['SessionFinMois' => '11', 'SessionFinAnnee' => '2026'])
+            ->assertSessionHasErrors(['SessionFin' => 'La session de fin doit être postérieure ou égale à la session de début.']);
+        $this->assertSame('2027-02', $group->fresh()->SessionFin);
+
+        $update(['SessionFinMois' => '', 'SessionFinAnnee' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($group->fresh()->SessionFin);
+    }
+
+    public function test_period_label_shows_the_end_session_only_when_it_exists(): void
+    {
+        $group = new Groupe(['SessionInscription' => '2026-12', 'SessionFin' => '2027-02']);
+
+        $this->assertSame('Décembre 2026 – février 2027', $group->periodeLibelle());
+        $this->assertSame('Décembre 2026', (new Groupe(['SessionInscription' => '2026-12']))->periodeLibelle());
+        $this->assertSame('Décembre 2026', (new Groupe(['SessionInscription' => '2026-12', 'SessionFin' => '2026-12']))->periodeLibelle());
+        $this->assertNull((new Groupe)->periodeLibelle());
+    }
+
+    public function test_group_list_shows_the_period_and_prefills_the_end_session(): void
+    {
+        [$formation] = $this->createFormation();
+        Groupe::create(['NomGroupe' => 'Promo', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-12', 'SessionFin' => '2027-02']);
+
+        $this->get(route('Administrateur.groupes'))
+            ->assertSee('Décembre 2026 – février 2027')
+            ->assertSee('data-session-end="2027-02"', false);
     }
 
     public function test_session_years_go_from_the_current_year_to_2030(): void
@@ -242,11 +328,14 @@ class AdminGroupCrudTest extends TestCase
         $this->travelTo('2026-06-15');
 
         foreach (['formulaire-creation-groupe', 'groupes', 'liste-etudiants'] as $page) {
-            $this->get(route("Administrateur.{$page}"))
+            $content = $this->get(route("Administrateur.{$page}"))
                 ->assertSee('<option value="2026"', false)
                 ->assertSee('<option value="2030"', false)
                 ->assertDontSee('<option value="2024"', false)
-                ->assertDontSee('<option value="2031"', false);
+                ->getContent();
+
+            // 2031 n'est proposé que pour la session de fin d'un groupe.
+            $this->assertSame($page === 'liste-etudiants' ? 0 : 1, substr_count($content, '<option value="2031"'), $page);
         }
 
         $this->travelTo('2032-06-15');
@@ -437,6 +526,8 @@ class AdminGroupCrudTest extends TestCase
             'IdForm' => $formation->IdForm,
             'SessionMois' => '01',
             'SessionAnnee' => '2026',
+            'SessionFinMois' => '12',
+            'SessionFinAnnee' => '2031',
             ...$attributes,
         ];
     }

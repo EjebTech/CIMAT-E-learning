@@ -44,7 +44,7 @@
 				<div class="students_panel_header">
 					<div>
 						<h2>Groupe {{ $activeGroup->NomGroupe }}</h2>
-						<p>Élèves du groupe <span class="groups_count_badge">{{ $students->count() }} inscrits</span>{{ $activeGroup->formation ? ' · '.$activeGroup->formation->NomForm : '' }}</p>
+						<p>Élèves du groupe <span class="groups_count_badge">{{ $students->count() }} inscrits</span>{{ $activeGroup->formation ? ' · '.$activeGroup->formation->NomForm : '' }}{{ $activeGroup->periodeLibelle() ? ' · '.$activeGroup->periodeLibelle() : '' }}</p>
 					</div>
 				</div>
 				<div class="students_toolbar">

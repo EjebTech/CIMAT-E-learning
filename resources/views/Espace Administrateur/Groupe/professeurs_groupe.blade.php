@@ -7,7 +7,7 @@
             <h1>{{ $group->NomGroupe }}</h1>
             <p>
                 {{ $group->formation?->NomForm ?? 'Aucune formation associée' }}
-                · {{ $group->session_libelle ?? 'Session non renseignée' }}
+                · {{ $group->periodeLibelle() ?? 'Session non renseignée' }}
             </p>
         </div>
         <div class="admin_page_actions">

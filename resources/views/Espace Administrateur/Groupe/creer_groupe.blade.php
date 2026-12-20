@@ -48,7 +48,7 @@
                         @error('IdForm')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                     </div>
                     <div class="admin_form_group">
-                        <label for="group_session_month">Mois</label>
+                        <label for="group_session_month">Mois de début</label>
                         <select id="group_session_month" name="SessionMois" required>
                             <option value="">-- Choisir un mois --</option>
                             @foreach ($months as $value => $label)
@@ -58,11 +58,30 @@
                         @error('SessionInscription')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                     </div>
                     <div class="admin_form_group">
-                        <label for="group_session_year">Année</label>
+                        <label for="group_session_year">Année de début</label>
                         <select id="group_session_year" name="SessionAnnee" required>
                             <option value="">-- Choisir une année --</option>
                             @foreach ($years as $year)
                                 <option value="{{ $year }}" @selected(old('SessionAnnee') == $year)>{{ $year }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="admin_form_group">
+                        <label for="group_session_end_month">Mois de fin</label>
+                        <select id="group_session_end_month" name="SessionFinMois" required>
+                            <option value="">-- Choisir un mois --</option>
+                            @foreach ($months as $value => $label)
+                                <option value="{{ $value }}" @selected(old('SessionFinMois') == $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @error('SessionFin')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                    </div>
+                    <div class="admin_form_group">
+                        <label for="group_session_end_year">Année de fin</label>
+                        <select id="group_session_end_year" name="SessionFinAnnee" required>
+                            <option value="">-- Choisir une année --</option>
+                            @foreach ($endYears as $year)
+                                <option value="{{ $year }}" @selected(old('SessionFinAnnee') == $year)>{{ $year }}</option>
                             @endforeach
                         </select>
                     </div>

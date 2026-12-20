@@ -152,7 +152,7 @@
                     <div class="results_panel_header">
                         <div>
                             <h2>{{ $group->NomGroupe }}</h2>
-                            <p>{{ $group->formation?->NomForm ?? '—' }} · du {{ \Illuminate\Support\Carbon::parse($group->pivot->DateDebut)->format('d/m/Y') }} au {{ \Illuminate\Support\Carbon::parse($group->pivot->DateFin)->format('d/m/Y') }}</p>
+                            <p>{{ $group->formation?->NomForm ?? '—' }}{{ $group->periodeLibelle() ? ' · '.$group->periodeLibelle() : '' }} · du {{ \Illuminate\Support\Carbon::parse($group->pivot->DateDebut)->format('d/m/Y') }} au {{ \Illuminate\Support\Carbon::parse($group->pivot->DateFin)->format('d/m/Y') }}</p>
                         </div>
                         <div class="grade_score"><strong>{{ $result['average'] !== null ? number_format($result['average'], 1, ',', '') : '—' }}</strong></div>
                     </div>

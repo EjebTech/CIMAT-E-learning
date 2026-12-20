@@ -75,7 +75,7 @@
                             <td>{{ $etudiant->formation?->NomForm ?? '—' }}</td>
                             <td>
                                 @forelse ($etudiant->groupesActuels as $groupe)
-                                    <div>{{ $groupe->NomGroupe }}{{ $groupe->session_libelle ? ' · '.mb_strtolower($groupe->session_libelle) : '' }}</div>
+                                    <div>{{ $groupe->NomGroupe }}{{ $groupe->periodeLibelle() ? ' · '.mb_strtolower($groupe->periodeLibelle()) : '' }}</div>
                                 @empty
                                     Aucun groupe
                                 @endforelse

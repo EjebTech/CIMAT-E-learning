@@ -103,12 +103,15 @@ body {
 
 .space_title {
     margin: 4px 0 0;
-    font-size: 0.8rem;
-    font-weight: 500;
+    font-size: 1.1rem;
+    font-weight: 700;
     line-height: 1.2;
     text-align: center;
     white-space: nowrap;
-    color: var(--color-text-muted);
+    color: var(--color-primary);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .menu_section.close .brand_block {

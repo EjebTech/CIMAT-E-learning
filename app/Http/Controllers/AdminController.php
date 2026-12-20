@@ -435,10 +435,11 @@ class AdminController extends Controller
             sprintf('%02d', $month) => ucfirst(Carbon::create(2000, $month, 1)->locale('fr')->monthName),
         ]);
         $years = Groupe::anneesDeSession();
+        $endYears = Groupe::anneesDeSession(2031);
 
         return view(
             'Espace Administrateur.Groupe.creer_groupe',
-            compact('formations', 'etudiants', 'professeurs', 'modules', 'months', 'years')
+            compact('formations', 'etudiants', 'professeurs', 'modules', 'months', 'years', 'endYears')
         );
     }
 
