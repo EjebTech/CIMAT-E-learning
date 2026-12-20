@@ -63,6 +63,18 @@ class MoyenneEtudiant
     }
 
     /**
+     * Affichage unique des moyennes : deux décimales, virgule, « — » quand il n'y a rien à afficher.
+     */
+    public static function formater(int|float|string|null $valeur): string
+    {
+        if ($valeur === null || $valeur === '') {
+            return '—';
+        }
+
+        return number_format((float) $valeur, 2, ',', '');
+    }
+
+    /**
      * @param  Collection<int, Evaluation>  $evaluations
      */
     public function generale(Etudiant $student, Collection $evaluations): ?float

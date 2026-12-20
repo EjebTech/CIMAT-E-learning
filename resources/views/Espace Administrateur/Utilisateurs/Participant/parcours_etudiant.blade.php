@@ -31,8 +31,7 @@
                         <th>Arrivée</th>
                         <th>Départ</th>
                         <th>Statut</th>
-                        <th>Moyenne</th>
-                        <th>Bilan du groupe</th>
+                        <th>Moyenne / Résultat</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -44,22 +43,33 @@
                             <td>{{ $group->periodeLibelle() ?? '—' }}</td>
                             <td>{{ $group->pivot->DateDebut ? \Illuminate\Support\Carbon::parse($group->pivot->DateDebut)->format('d/m/Y') : '—' }}</td>
                             <td>{{ $group->pivot->DateFin ? \Illuminate\Support\Carbon::parse($group->pivot->DateFin)->format('d/m/Y') : '—' }}</td>
-                            <td><span class="badge_status badge_info">{{ $group->pivot->DateFin ? 'Terminé' : 'Actuel' }}</span></td>
-                            <td>{{ $average === null ? '—' : rtrim(rtrim(number_format((float) $average, 2, '.', ''), '0'), '.') }}</td>
                             <td>
-                                @if (! $group->estTermine())
-                                    —
-                                @elseif ($group->pivot->Resultat === null)
-                                    Aucune évaluation
+                                @if ($group->estTermine())
+                                    <span class="badge_status badge_slate" title="Terminé le {{ $group->TermineLe->format('d/m/Y') }}">Groupe terminé</span>
+                                @elseif ($group->pivot->DateFin === null)
+                                    <span class="badge_status badge_info">En cours</span>
                                 @else
-                                    {{ rtrim(rtrim(number_format((float) $group->pivot->Moyenne, 2, '.', ''), '0'), '.') }} / 20
-                                    <span class="badge_status {{ $group->pivot->Resultat === 'reussi' ? 'badge_success' : 'badge_danger' }}">{{ $group->pivot->Resultat === 'reussi' ? 'Réussi' : 'Échoué' }}</span>
+                                    <span class="badge_status badge_muted">A quitté le groupe</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($group->estTermine())
+                                    @if ($group->pivot->Resultat === null)
+                                        Aucune évaluation
+                                    @else
+                                        Résultat final : @moyenne($group->pivot->Moyenne) / 20
+                                        <span class="badge_status {{ $group->pivot->Resultat === 'reussi' ? 'badge_success' : 'badge_danger' }}">{{ $group->pivot->Resultat === 'reussi' ? 'Réussi' : 'Échoué' }}</span>
+                                    @endif
+                                @elseif ($group->pivot->DateFin === null)
+                                    Moyenne actuelle : @moyenne($average)
+                                @else
+                                    Moyenne à ce jour : @moyenne($average)
                                 @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="padding:2rem;text-align:center;color:#64748b;">
+                            <td colspan="7" style="padding:2rem;text-align:center;color:#64748b;">
                                 Aucun groupe pour le moment.
                             </td>
                         </tr>
@@ -67,5 +77,6 @@
                 </tbody>
             </table>
         </div>
+        <p style="padding:12px 20px;margin:0;color:#64748b;font-size:0.85rem;">Résultat final : moyenne enregistrée à la clôture du groupe, une évaluation non rendue compte 0. Moyenne actuelle : calculée en direct.</p>
     </div>
 @endsection

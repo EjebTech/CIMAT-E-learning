@@ -23,7 +23,6 @@
 		@php
 			$totalEvaluations = $evaluations->count();
 			$firstStudent = $students->first();
-			$fmt = fn ($value) => $value === null ? '—' : rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
 			$initials = fn ($student) => mb_strtoupper(mb_substr($student->PrenomEtud, 0, 1).mb_substr($student->NomEtud, 0, 1));
 		@endphp
 		<header class="groups_page_header">
@@ -79,7 +78,7 @@
 							data-student-name="{{ $student->PrenomEtud }} {{ $student->NomEtud }}"
 							data-student-id="{{ $student->MatEtud }}"
 							data-student-initials="{{ $initials($student) }}"
-							data-student-average="{{ $fmt($student->moyenne) }}"
+							data-student-average="@moyenne($student->moyenne)"
 							data-student-homework="{{ $student->devoirs_rendus }}"
 							aria-pressed="{{ $loop->first ? 'true' : 'false' }}">
 							<div class="student_card_identity">
@@ -89,7 +88,7 @@
 								</div>
 							</div>
 							<div class="student_metrics">
-								<div><span>Moyenne</span><strong>{{ $fmt($student->moyenne) }}</strong></div>
+								<div><span>Moyenne {{ $moduleName }}</span><strong>@moyenne($student->moyenne)</strong></div>
 								<div><span>Devoirs</span><strong>{{ $student->devoirs_rendus }}/{{ $totalEvaluations }}</strong></div>
 							</div>
 						</button>
@@ -110,9 +109,9 @@
 
 				<div class="student_detail_metrics">
 					<article>
-						<span>Moyenne générale</span>
-						<strong class="student_detail_average"><span id="detailAverage">{{ $fmt($firstStudent?->moyenne) }}</span></strong>
-						<p>Moyenne du groupe : {{ $fmt($groupAverage) }}</p>
+						<span>Moyenne en {{ $moduleName }}</span>
+						<strong class="student_detail_average"><span id="detailAverage">@moyenne($firstStudent?->moyenne)</span></strong>
+						<p>Moyenne de la classe en {{ $moduleName }} : @moyenne($groupAverage)</p>
 					</article>
 					<article>
 						<span>Devoirs rendus</span>

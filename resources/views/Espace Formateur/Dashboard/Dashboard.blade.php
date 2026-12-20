@@ -101,7 +101,7 @@
                         <div class="group_name"><h3>{{ mb_strtoupper($groupe->NomGroupe) }}</h3></div>
                         <div class="stat_group">
                             <div class="number"><p>Élèves</p><p>{{ $groupe->etudiants_count }}</p></div>
-                            <div class="average"><p>Moyenne</p><p>{{ $stats['average'] !== null ? number_format((float) $stats['average'], 1, ',', '') : '—' }}</p></div>
+                            <div class="average" title="Moyenne de vos étudiants dans votre matière"><p>Moyenne {{ $moduleNames->get($groupe->pivot->IdMod) }}<br><small class="average_note">moyenne de vos étudiants dans votre matière</small></p><p>@moyenne($stats['average'])</p></div>
                             <div class="devoir"><p>En attente</p><p>{{ $stats['pending'] }} copie(s)</p></div>
                         </div>
                         <div>

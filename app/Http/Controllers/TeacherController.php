@@ -62,7 +62,10 @@ class TeacherController extends Controller
             ->count();
         $totalEvaluations = $professeur->evaluationsAccessibles()->count();
 
+        $moduleNames = Module::query()->whereIn('IdMod', $groupes->pluck('pivot.IdMod'))->pluck('NomMod', 'IdMod');
+
         return view('Espace Formateur.Dashboard.Dashboard', compact(
+            'moduleNames',
             'groupes',
             'effectif',
             'totalPending',
@@ -391,6 +394,7 @@ class TeacherController extends Controller
             'activeGroup' => $activeGroup,
             'students' => $students,
             'groupAverage' => $groupAverage,
+            'moduleName' => $activeGroup ? Module::query()->whereKey($activeGroup->pivot->IdMod)->value('NomMod') : null,
             'evaluations' => $evaluations,
         ]);
     }

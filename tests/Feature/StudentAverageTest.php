@@ -109,7 +109,7 @@ class StudentAverageTest extends TestCase
 
         $this->assertEquals(5.86, $this->group->etudiants()->whereKey($this->alice->MatEtud)->first()->pivot->Moyenne);
         $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()->assertSee('5,86');
-        $this->get(route('Administrateur.parcours-etudiant', $this->alice))->assertOk()->assertSee('5.86');
+        $this->get(route('Administrateur.parcours-etudiant', $this->alice))->assertOk()->assertSee('5,86');
         $this->assertSame(5.86, $this->group->etudiants()->whereKey($this->alice->MatEtud)->first()->pivot->Moyenne + 0.0);
     }
 
@@ -119,7 +119,7 @@ class StudentAverageTest extends TestCase
 
         $this->assertNull(app(MoyenneEtudiant::class)->desMembres($this->group)->get($this->alice->MatEtud));
         $results = $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk();
-        $this->assertNull($results->viewData('average'));
+        $this->assertNull($results->viewData('groupCards')->first()['average']);
         $this->get(route('Administrateur.parcours-etudiant', $this->alice))->assertOk();
         $this->get("/Student/{$this->alice->MatEtud}")->assertOk();
     }
@@ -155,8 +155,8 @@ class StudentAverageTest extends TestCase
         $alice = $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk();
         $bob = $this->get("/Student/{$this->bob->MatEtud}/Results")->assertOk();
 
-        $this->assertSame(15.0, $alice->viewData('average'));
-        $this->assertSame(5.0, $bob->viewData('average'));
+        $this->assertSame(15.0, $alice->viewData('groupCards')->first()['average']);
+        $this->assertSame(5.0, $bob->viewData('groupCards')->first()['average']);
         $this->assertSame(1, $alice->viewData('rank'));
         $this->assertSame(2, $bob->viewData('rank'));
         $this->assertSame(2, $alice->viewData('classSize'));
@@ -186,6 +186,112 @@ class StudentAverageTest extends TestCase
             ->assertSee('Résultat final de l\'étudiant (tous modules)', false)
             ->assertSee('En attente de la clôture du groupe par tous les formateurs')
             ->assertSee('Résultat du module : moyenne de l\'étudiant dans votre matière. Résultat final : moyenne de l\'étudiant sur tous les modules de la formation, enregistrée quand tous les formateurs ont terminé.', false);
+    }
+
+    public function test_the_average_formatter_uses_two_decimals_and_a_dash_for_null(): void
+    {
+        $this->assertSame('9,00', MoyenneEtudiant::formater(9));
+        $this->assertSame('13,67', MoyenneEtudiant::formater(13.666));
+        $this->assertSame('—', MoyenneEtudiant::formater(null));
+    }
+
+    public function test_the_teacher_groups_page_names_the_module_in_its_average_labels(): void
+    {
+        $evaluation = $this->createEvaluation('Devoir', $this->english, now()->subDay());
+        $this->grade($this->alice, $evaluation, 9);
+
+        $this->get(route('Professeur.groupes', ['professeur' => $this->englishTeacher->MatProf]))
+            ->assertOk()
+            ->assertSee('Moyenne en Anglais')
+            ->assertSee('Moyenne de la classe en Anglais')
+            ->assertSee('9,00')
+            ->assertDontSee('Moyenne générale');
+    }
+
+    public function test_the_teacher_dashboard_shows_the_module_average_with_two_decimals(): void
+    {
+        $evaluation = $this->createEvaluation('Devoir', $this->english, now()->subDay());
+        $this->grade($this->alice, $evaluation, 9);
+
+        $this->get(route('Professeur.tableau-de-bord', ['professeur' => $this->englishTeacher->MatProf]))
+            ->assertOk()
+            ->assertSee('Moyenne Anglais')
+            ->assertSee('moyenne de vos étudiants dans votre matière')
+            ->assertSee('4,50');
+    }
+
+    public function test_the_submitted_work_count_ignores_former_groups(): void
+    {
+        $former = Groupe::create(['NomGroupe' => 'Ancien', 'IdForm' => $this->formation->IdForm, 'SessionInscription' => '2026-01']);
+        $former->etudiants()->attach($this->alice->MatEtud, ['DateDebut' => '2026-01-05', 'DateFin' => '2026-06-01']);
+
+        foreach (range(1, 2) as $index) {
+            $this->grade($this->alice, $this->createEvaluation("Actuel {$index}", $this->english, now()->subDay()), 10);
+        }
+        foreach (range(1, 3) as $index) {
+            $evaluation = Evaluation::create([
+                'TitreEval' => "Ancien {$index}",
+                'TypeEval' => 'devoir',
+                'IdMod' => $this->english->IdMod,
+                'MatProf' => $this->englishTeacher->MatProf,
+                'IdGroupe' => $former->IdGroupe,
+            ]);
+            $this->grade($this->alice, $evaluation, 10);
+        }
+
+        $this->assertSame(2, $this->get("/Student/{$this->alice->MatEtud}")->assertOk()->viewData('totalSubmitted'));
+    }
+
+    public function test_the_evaluations_card_counts_corrected_work_over_all_current_evaluations(): void
+    {
+        foreach (range(1, 7) as $index) {
+            $evaluations[] = $this->createEvaluation("Devoir {$index}", $this->english, now()->addWeek());
+        }
+        foreach (range(0, 2) as $index) {
+            $this->grade($this->alice, $evaluations[$index], 10);
+        }
+
+        $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()
+            ->assertSee('Évaluations corrigées')
+            ->assertSee('3 sur 7')
+            ->assertSee('4 sans note');
+    }
+
+    public function test_the_evaluations_card_shows_zero_on_zero_without_evaluations(): void
+    {
+        $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()
+            ->assertSee('0 sur 0')
+            ->assertDontSee('sans note');
+    }
+
+    public function test_the_progression_card_covers_only_corrected_work_and_shows_the_gain(): void
+    {
+        $this->grade($this->alice, $this->createEvaluation('Premier', $this->english, now()->subDay()), 9);
+        $this->travel(1)->minutes();
+        $this->grade($this->alice, $this->createEvaluation('Second', $this->english, now()->subDay()), 18);
+
+        $page = $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()
+            ->assertSee('Sur vos travaux corrigés')
+            ->assertSee('Moyenne des travaux corrigés')
+            ->assertSee('13,50')
+            ->assertSee('+4,50')
+            ->assertSee('votre première note (9,0)');
+
+        $this->createEvaluation('Non rendu', $this->english, now()->subDay());
+
+        $after = $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk();
+        $this->assertSame($page->viewData('correctedAverage'), $after->viewData('correctedAverage'));
+        $this->assertSame(9.0, $after->viewData('groupCards')->first()['average']);
+        $after->assertSee('13,50')->assertSee('+4,50');
+    }
+
+    public function test_the_progression_card_shows_no_gain_with_a_single_corrected_work(): void
+    {
+        $this->grade($this->alice, $this->createEvaluation('Unique', $this->english, now()->subDay()), 9);
+
+        $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()
+            ->assertSee('Moyenne des travaux corrigés')
+            ->assertDontSee('par rapport à votre première note');
     }
 
     private function deadline(string $kind): mixed

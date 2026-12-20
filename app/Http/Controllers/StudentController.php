@@ -39,8 +39,8 @@ class StudentController extends Controller
             'totalCourses' => $courses->count(),
             'pendingEvaluations' => $pendingEvaluations->take(2),
             'totalPending' => $pendingEvaluations->count(),
-            'totalSubmitted' => $submissions->count(),
-            'average' => $moyennes->generale($etudiant, $evaluations),
+            'totalSubmitted' => $submissions->whereIn('CodeEval', $evaluations->pluck('CodeEval'))->count(),
+            'groupCard' => $this->groupCardsOf($etudiant, $moyennes)->first(),
         ]);
     }
 
@@ -235,7 +235,6 @@ class StudentController extends Controller
         ]);
 
         $notes = $moyennes->notesDe($etudiant, $currentEvaluations);
-        $average = $moyennes->calculer($currentEvaluations, $notes);
         $best = $corrected->sortByDesc(fn (Rendu $rendu) => (float) $rendu->correction->Note)->first();
 
         $averageByModule = $currentEvaluations
@@ -248,18 +247,20 @@ class StudentController extends Controller
 
         $trend = $corrected->sortBy('created_at')->values();
         $firstScore = $trend->isNotEmpty() ? (float) $trend->first()->correction->Note : null;
+        $correctedAverage = $corrected->isNotEmpty() ? round($corrected->avg(fn (Rendu $rendu) => (float) $rendu->correction->Note), 2) : null;
 
         return view('Espace Apprenant.Résultats.index', [
             'corrected' => $corrected,
             'hasCurrentGroup' => $etudiant->groupesActuels()->exists(),
-            'finalResults' => $etudiant->groupes()->whereNotNull('groupes.TermineLe')->wherePivotNotNull('Resultat')->orderBy('groupes.NomGroupe')->get(),
+            'groupCards' => $this->groupCardsOf($etudiant, $moyennes),
             'formerResults' => $formerResults,
-            'average' => $average,
             'best' => $best,
             'averageByModule' => $averageByModule,
             'rank' => $rank,
             'classSize' => $classSize,
             'firstScore' => $firstScore,
+            'correctedAverage' => $correctedAverage,
+            'totalEvaluations' => $currentEvaluations->count(),
             'totalExercises' => $corrected->filter(fn (Rendu $rendu) => mb_strtolower($rendu->evaluation->TypeEval) === 'exercice')->count(),
             'totalHomeworks' => $corrected->filter(fn (Rendu $rendu) => mb_strtolower($rendu->evaluation->TypeEval) !== 'exercice')->count(),
         ]);
@@ -312,6 +313,25 @@ class StudentController extends Controller
     /**
      * @return \Illuminate\Support\Collection<int, int>
      */
+    /**
+     * Une carte par groupe actuel (le plus récent d'abord) : moyenne en direct tant que le groupe est actif, résultat enregistré une fois terminé.
+     *
+     * @return \Illuminate\Support\Collection<int, array{group: Groupe, finished: bool, average: ?float, finalAverage: mixed, result: ?string}>
+     */
+    private function groupCardsOf(Etudiant $etudiant, MoyenneEtudiant $moyennes): \Illuminate\Support\Collection
+    {
+        $groups = $etudiant->groupesActuels()->orderByPivot('DateDebut', 'desc')->get();
+        $liveAverages = $moyennes->parGroupe($etudiant, $groups);
+
+        return $groups->map(fn (Groupe $group): array => [
+            'group' => $group,
+            'finished' => $group->estTermine(),
+            'average' => $liveAverages->get($group->IdGroupe),
+            'finalAverage' => $group->pivot->Moyenne,
+            'result' => $group->pivot->Resultat,
+        ]);
+    }
+
     private function currentGroupIds(Etudiant $etudiant): \Illuminate\Support\Collection
     {
         return $etudiant->groupesActuels()->pluck('groupes.IdGroupe');

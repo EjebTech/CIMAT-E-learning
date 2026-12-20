@@ -3117,3 +3117,9 @@ a.course_filter { display: inline-block; text-decoration: none; }
     .bilan_table td::before { content: attr(data-label) " : "; font-weight: 600; color: #475569; }
 }
 .bilan_note { margin: 14px 0 0; color: #64748b; font-size: 0.85rem; }
+
+.list_groups .groups .group .stat_group .average_note{
+    font-size: 0.7rem;
+    font-weight: normal;
+    color: var(--color-text-muted);
+}

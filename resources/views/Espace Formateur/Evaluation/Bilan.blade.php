@@ -88,7 +88,7 @@
                                 @if ($row['average'] === null)
                                     <td data-label="Moyenne du module /20" colspan="2" class="bilan_muted">Aucune évaluation</td>
                                 @else
-                                    <td data-label="Moyenne du module /20">{{ number_format($row['average'], 2, ',', '') }}</td>
+                                    <td data-label="Moyenne du module /20">@moyenne($row['average'])</td>
                                     <td data-label="Résultat du module"><span class="bilan_badge {{ $row['result'] === 'reussi' ? 'is_passed' : 'is_failed' }}">{{ $row['result'] === 'reussi' ? 'Réussi' : 'Échoué' }}</span></td>
                                 @endif
                                 <td data-label="Résultat final de l'étudiant (tous modules)">
@@ -97,7 +97,7 @@
                                     @elseif ($row['finalResult'] === null)
                                         <span class="bilan_muted">Aucune évaluation</span>
                                     @else
-                                        {{ number_format((float) $row['finalAverage'], 2, ',', '') }} <span class="bilan_badge {{ $row['finalResult'] === 'reussi' ? 'is_passed' : 'is_failed' }}">{{ $row['finalResult'] === 'reussi' ? 'Réussi' : 'Échoué' }}</span>
+                                        @moyenne($row['finalAverage']) <span class="bilan_badge {{ $row['finalResult'] === 'reussi' ? 'is_passed' : 'is_failed' }}">{{ $row['finalResult'] === 'reussi' ? 'Réussi' : 'Échoué' }}</span>
                                     @endif
                                 </td>
                             </tr>

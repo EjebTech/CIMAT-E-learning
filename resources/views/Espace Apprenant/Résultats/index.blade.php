@@ -23,7 +23,7 @@
         <section class="section_header results_banner">
             <div class="section_header_text">
                 <h1>Résultats Académiques</h1>
-                <p>Consultez vos notes, suivez votre progression et analysez vos performances par matière tout au long de la session.</p>
+                <p>Consultez vos notes, la moyenne de chaque groupe, votre progression et analysez vos performances par matière tout au long de la session.</p>
             </div>
             @if ($hasCurrentGroup)
                 <div class="badge_pnc">
@@ -32,33 +32,14 @@
             @endif
         </section>
 
-        @if ($finalResults->isNotEmpty())
-            <section class="results_stats" aria-label="Résultat final des groupes terminés">
-                @foreach ($finalResults as $group)
-                    <article class="stat result_stat_card group_final_result">
-                        <div class="icon"><i class="fa-solid fa-flag-checkered"></i></div>
-                        <div class="info_stat">
-                            <p>Résultat du groupe {{ $group->NomGroupe }}</p>
-                            <p class="stat_num">{{ number_format((float) $group->pivot->Moyenne, 2, ',', '') }} / 20
-                                <span class="badge_status {{ $group->pivot->Resultat === 'reussi' ? 'badge_success' : 'badge_danger' }}">{{ $group->pivot->Resultat === 'reussi' ? 'Réussi' : 'Échoué' }}</span>
-                            </p>
-                            <p class="stat_period neutral">Résultat final du groupe : toutes les évaluations comptent, une évaluation non rendue compte 0.</p>
-                        </div>
-                    </article>
-                @endforeach
-            </section>
-        @endif
-
         @if ($hasCurrentGroup)
             <section class="results_stats" aria-label="Synthèse des résultats">
-                <article class="stat result_stat_card">
-                    <div class="icon"><i class="fa-solid fa-star"></i></div>
-                    <div class="info_stat">
-                        <p>Moyenne générale</p>
-                        <p class="stat_num">{{ $average !== null ? number_format($average, 2, ',', '') : '—' }}</p>
-                        <p class="stat_period neutral">Les travaux non rendus dont l'échéance est dépassée comptent 0.</p>
-                    </div>
-                </article>
+                @foreach ($groupCards as $card)
+                    <article class="stat result_stat_card {{ $card['finished'] ? 'group_final_result' : '' }}">
+                        <div class="icon"><i class="fa-solid {{ $card['finished'] ? 'fa-flag-checkered' : 'fa-star' }}"></i></div>
+                        @include('partials.student-group-average', ['card' => $card])
+                    </article>
+                @endforeach
                 <article class="stat result_stat_card">
                     <div class="icon"><i class="fa-solid fa-award"></i></div>
                     <div class="info_stat">
@@ -70,9 +51,12 @@
                 <article class="stat result_stat_card">
                     <div class="icon"><i class="fa-solid fa-list-check"></i></div>
                     <div class="info_stat">
-                        <p>Évaluations</p>
-                        <p class="stat_num">{{ $corrected->count() }}</p>
-                        <p class="stat_period neutral">{{ $totalHomeworks }} devoirs • {{ $totalExercises }} exercices</p>
+                        <p>Évaluations corrigées</p>
+                        <p class="stat_num">{{ $corrected->count() }} sur {{ $totalEvaluations }}</p>
+                        <p class="stat_period neutral">{{ $totalHomeworks }} {{ $totalHomeworks > 1 ? 'devoirs' : 'devoir' }} · {{ $totalExercises }} {{ $totalExercises > 1 ? 'exercices' : 'exercice' }} corrigés
+                            @if ($totalEvaluations > $corrected->count())
+                                · {{ $totalEvaluations - $corrected->count() }} sans note
+                            @endif</p>
                     </div>
                 </article>
                 <article class="stat result_stat_card">
@@ -121,7 +105,7 @@
                         <div class="subject_grades">
                             @forelse ($averageByModule as $moduleName => $moduleAverage)
                                 <div class="subject_grade">
-                                    <div><span>{{ $moduleName }}</span><strong>{{ number_format($moduleAverage, 2, ',', '') }}</strong></div>
+                                    <div><span>{{ $moduleName }}</span><strong>@moyenne($moduleAverage)</strong></div>
                                 </div>
                             @empty
                                 <p style="color: var(--color-text-muted);">Aucune moyenne disponible.</p>
@@ -131,17 +115,18 @@
 
                     <article class="results_panel progression_panel">
                         <div class="results_panel_header">
-                            <div><h2>Progression</h2><p>Depuis votre première note</p></div>
+                            <div><h2>Progression</h2><p>Sur vos travaux corrigés</p></div>
                         </div>
                         <div class="progress_overview">
                             <div class="progress_score">
-                                <strong>{{ $average !== null ? number_format($average, 2, ',', '') : '—' }}</strong>
+                                <strong>@moyenne($correctedAverage)</strong>
+                                <span>Moyenne des travaux corrigés</span>
                             </div>
-                            @if ($average !== null && $firstScore !== null)
-                                @php($gain = $average - $firstScore)
+                            @if ($corrected->count() > 1)
+                                @php($gain = $correctedAverage - $firstScore)
                                 <div class="progress_gain">
                                     <i class="fa-solid {{ $gain >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down' }}"></i>
-                                    <strong>{{ $gain >= 0 ? '+' : '' }}{{ number_format($gain, 1, ',', '') }} point</strong>
+                                    <strong>{{ $gain >= 0 ? '+' : '' }}{{ number_format($gain, 2, ',', '') }} point(s)</strong>
                                     <span>par rapport à votre première note ({{ number_format($firstScore, 1, ',', '') }})</span>
                                 </div>
                             @endif
@@ -171,7 +156,7 @@
                             <h2>{{ $group->NomGroupe }}</h2>
                             <p>{{ $group->formation?->NomForm ?? '—' }}{{ $group->periodeLibelle() ? ' · '.$group->periodeLibelle() : '' }} · du {{ \Illuminate\Support\Carbon::parse($group->pivot->DateDebut)->format('d/m/Y') }} au {{ \Illuminate\Support\Carbon::parse($group->pivot->DateFin)->format('d/m/Y') }}</p>
                         </div>
-                        <div class="grade_score"><strong>{{ $result['average'] !== null ? number_format($result['average'], 1, ',', '') : '—' }}</strong></div>
+                        <div class="grade_score"><strong>@moyenne($result['average'])</strong></div>
                     </div>
 
                     <div class="grade_list">

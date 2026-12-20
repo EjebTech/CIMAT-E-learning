@@ -949,6 +949,8 @@ button, input, select, textarea {
 .badge_danger  { background: #fee2e2; color: #b91c1c; }
 .badge_info    { background: #e0f2fe; color: #0369a1; }
 .badge_accent  { background: #ffedd5; color: #c2410c; }
+.badge_slate  { background: #e2e8f0; color: #334155; }
+.badge_muted  { background: #f1f5f9; color: #64748b; }
 
 /* VISIO EN DIRECT - CARTE ROUGE & ANIMATION PULSE */
 .visio_live_card_red {

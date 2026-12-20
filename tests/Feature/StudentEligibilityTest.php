@@ -128,7 +128,7 @@ class StudentEligibilityTest extends TestCase
         $group->etudiants()->updateExistingPivot($student->MatEtud, ['Moyenne' => 12.5]);
 
         $this->get(route('Administrateur.liste-etudiants'))->assertSee('Groupe PNC (terminé)', false);
-        $this->get(route('Administrateur.parcours-etudiant', $student))->assertSee('12.5 / 20')->assertSee('Réussi');
+        $this->get(route('Administrateur.parcours-etudiant', $student))->assertSee('12,50 / 20')->assertSee('Réussi');
         $this->get(route('Administrateur.groupes'))->assertSee('Terminé')->assertSee('1/1 formateurs ont terminé');
     }
 

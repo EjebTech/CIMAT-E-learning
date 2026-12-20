@@ -61,13 +61,16 @@
                         <p class="stat_period">En attente</p>
                     </div>
                 </div>
-                <div class="stat">
+                <div class="stat {{ $groupCard && $groupCard['finished'] ? 'group_final_result' : '' }}">
                     <div class="icon"><i class="fa-solid fa-award"></i></div>
-                    <div class="info_stat">
-                        <p>Moyenne Générale</p>
-                        <p class="stat_num">{{ $average !== null ? number_format($average, 2, ',', '') : '—' }}</p>
-                        <p class="stat_period">Travaux corrigés</p>
-                    </div>
+                    @if ($groupCard)
+                        @include('partials.student-group-average', ['card' => $groupCard])
+                    @else
+                        <div class="info_stat">
+                            <p>Moyenne actuelle</p>
+                            <p class="stat_num">—</p>
+                        </div>
+                    @endif
                 </div>
             </div>
 
