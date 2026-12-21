@@ -443,11 +443,9 @@ class TeacherController extends Controller
             return $redirect->with('error', "Il reste {$pendingCount} rendu(s) à corriger avant de terminer.");
         }
 
-        DB::table('groupe_professeur')
-            ->where('IdGroupe', $group->IdGroupe)
-            ->where('MatProf', $professeur->MatProf)
-            ->whereNull('TermineLe')
-            ->update(['TermineLe' => now()]);
+        if (! $group->terminerPar($professeur)) {
+            return $redirect->with('error', Groupe::MESSAGE_TERMINE);
+        }
 
         if ($group->cloturerSiTousOntTermine()) {
             return $redirect->with('success', "Le groupe {$group->NomGroupe} est maintenant terminé.");
@@ -457,17 +455,39 @@ class TeacherController extends Controller
     }
 
     /**
+     * Annule le clic « Terminer » du formateur, tant que le groupe n'est pas terminé.
+     */
+    public function cancelFinishGroup(Professeur $professeur, Groupe $group): RedirectResponse
+    {
+        $this->assignmentOf($professeur, $group);
+        $redirect = to_route('Professeur.groupes', ['groupe' => $group->IdGroupe]);
+
+        if ($group->annulerClotureDe($professeur)) {
+            return $redirect->with('success', "Votre clôture est annulée : votre module est de nouveau ouvert pour le groupe {$group->NomGroupe}.");
+        }
+
+        return $redirect->with('error', $group->fresh()->estTermine() ? Groupe::MESSAGE_TERMINE : 'Vous n\'avez pas terminé ce groupe.');
+    }
+
+    /**
      * Bilan des groupes que ce formateur a lui-même terminés : moyenne et résultat de son module, calculés en direct.
      */
-    public function Bilan(Request $request, Professeur $professeur): View
+    public function Bilan(Request $request, Professeur $professeur): View|RedirectResponse
     {
         $groupes = $professeur->groupes()->wherePivotNotNull('TermineLe')->with('formation')->orderBy('NomGroupe')->get();
-        abort_if($groupes->isEmpty(), 404);
-
         $group = $request->filled('groupe')
             ? $groupes->firstWhere('IdGroupe', $request->integer('groupe'))
             : $groupes->first();
-        abort_if($group === null, 404);
+
+        if ($group === null) {
+            $isOwnGroup = $request->filled('groupe')
+                ? $professeur->groupes()->whereKey($request->integer('groupe'))->exists()
+                : $professeur->groupes()->exists();
+
+            abort_unless($isOwnGroup, 404);
+
+            return to_route('Professeur.groupes')->with('error', 'Le bilan n\'est disponible que pour les groupes que vous avez terminés.');
+        }
 
         $moduleId = (int) $group->pivot->IdMod;
         $moduleAverages = $group->moyennesDesMembres($moduleId);

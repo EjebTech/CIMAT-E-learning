@@ -197,6 +197,8 @@ Route::prefix('Teacher')
 
         Route::post('/Mes-groupes/{group}/Terminer', [TeacherController::class, 'finishGroup'])->name('groupes.terminer');
 
+        Route::post('/Mes-groupes/{group}/Annuler-fin', [TeacherController::class, 'cancelFinishGroup'])->name('groupes.annuler-fin');
+
         Route::post('/Devoirs-et-evaluations/{evaluation}/Fichier-correction', [TeacherController::class, 'storeCorrectionFile'])->name('evaluations.corrige');
 
         // Formation et cours

@@ -50,10 +50,17 @@
 						@if ($activeGroup->estTermine())
 							<span class="group_finish_note">Groupe terminé le {{ $activeGroup->TermineLe->format('d/m/Y') }}</span>
 						@elseif ($activeGroup->pivot->TermineLe)
-							<span class="group_finish_note">Terminé par vous · en attente des autres formateurs ({{ $progression['termines'] }}/{{ $progression['total'] }})</span>
+							<span class="group_finish_note">Vous avez terminé ce groupe · {{ $progression['termines'] }}/{{ $progression['total'] }} formateurs</span>
+							@if ($activeGroup->peutAnnulerCloture($professeur))
+								<form method="POST" action="{{ route('Professeur.groupes.annuler-fin', ['group' => $activeGroup->IdGroupe]) }}"
+									onsubmit="return confirm(@js('Rouvrir votre module pour ce groupe ?'));">
+									@csrf
+									<button type="submit" class="secondary_button">Annuler ma clôture</button>
+								</form>
+							@endif
 						@else
 							<form method="POST" action="{{ route('Professeur.groupes.terminer', ['group' => $activeGroup->IdGroupe]) }}"
-								onsubmit="return confirm(@js("Voulez-vous terminer ce groupe ?\nCette action est irréversible."));">
+								onsubmit="return confirm(@js("Voulez-vous terminer ce groupe ?\nVotre module sera fermé immédiatement. Vous pourrez annuler tant que tous les formateurs n'auront pas terminé ; ensuite, c'est irréversible."));">
 								@csrf
 								<button type="submit" class="primary_button"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> Terminer le groupe</button>
 							</form>

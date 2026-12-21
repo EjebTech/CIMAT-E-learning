@@ -132,6 +132,82 @@ class Groupe extends Model
     }
 
     /**
+     * Le formateur peut annuler son clic : le groupe n'est pas terminé, il a cliqué, et au moins un autre formateur n'a pas encore cliqué.
+     * Toujours relu en base, jamais depuis une valeur déjà chargée.
+     */
+    public function peutAnnulerCloture(Professeur $prof): bool
+    {
+        if (DB::table('groupes')->where('IdGroupe', $this->IdGroupe)->whereNotNull('TermineLe')->exists()) {
+            return false;
+        }
+
+        return self::annulationPossible(
+            DB::table('groupe_professeur')->where('IdGroupe', $this->IdGroupe)->get(['MatProf', 'TermineLe']),
+            $prof->MatProf
+        );
+    }
+
+    /**
+     * Annule le clic « Terminer » du formateur sous verrou : la règle est revérifiée au moment d'écrire.
+     * Les champs Moyenne et Resultat ne sont jamais touchés.
+     */
+    public function annulerClotureDe(Professeur $prof): bool
+    {
+        return DB::transaction(function () use ($prof): bool {
+            $group = self::query()->lockForUpdate()->find($this->IdGroupe);
+
+            if ($group === null || $group->estTermine()) {
+                return false;
+            }
+
+            $assignments = DB::table('groupe_professeur')->where('IdGroupe', $group->IdGroupe)->lockForUpdate()->get(['MatProf', 'TermineLe']);
+
+            if (! self::annulationPossible($assignments, $prof->MatProf)) {
+                return false;
+            }
+
+            DB::table('groupe_professeur')
+                ->where('IdGroupe', $group->IdGroupe)
+                ->where('MatProf', $prof->MatProf)
+                ->update(['TermineLe' => null]);
+
+            return true;
+        });
+    }
+
+    /**
+     * Enregistre le clic « Terminer » du formateur sous verrou ; renvoie faux si le groupe est déjà terminé.
+     */
+    public function terminerPar(Professeur $prof): bool
+    {
+        return DB::transaction(function () use ($prof): bool {
+            $group = self::query()->lockForUpdate()->find($this->IdGroupe);
+
+            if ($group === null || $group->estTermine()) {
+                return false;
+            }
+
+            DB::table('groupe_professeur')
+                ->where('IdGroupe', $group->IdGroupe)
+                ->where('MatProf', $prof->MatProf)
+                ->whereNull('TermineLe')
+                ->update(['TermineLe' => now()]);
+
+            return true;
+        });
+    }
+
+    /**
+     * @param  Collection<int, object{MatProf: int, TermineLe: ?string}>  $assignments
+     */
+    private static function annulationPossible(Collection $assignments, int $matProf): bool
+    {
+        $own = $assignments->firstWhere('MatProf', $matProf);
+
+        return $own !== null && $own->TermineLe !== null && $assignments->contains(fn (object $row): bool => $row->TermineLe === null);
+    }
+
+    /**
      * Clôture le groupe quand tous les formateurs affectés (au moins un) ont terminé, et fige le bilan de chaque membre actuel.
      */
     public function cloturerSiTousOntTermine(): bool
