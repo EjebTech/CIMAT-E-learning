@@ -84,6 +84,25 @@ return [
             ]) : [],
         ],
 
+        'komptech_source' => [
+            'driver' => 'mariadb',
+            'host' => env('DB_SOURCE_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_SOURCE_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_SOURCE_DATABASE', 'komptech_source'),
+            'username' => env('DB_SOURCE_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_SOURCE_PASSWORD', env('DB_PASSWORD', '')),
+            'unix_socket' => env('DB_SOURCE_SOCKET', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? [
+                Mysql::ATTR_INIT_COMMAND => 'SET SESSION TRANSACTION READ ONLY',
+            ] : [],
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
