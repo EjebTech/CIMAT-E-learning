@@ -69,7 +69,7 @@
                         <tr>
                             <td>
                                 <div class="table_user_cell">
-                                    <span class="table_avatar" style="background: linear-gradient(135deg, #0f4c81, #062642); color: #fff;">AD</span>
+                                    <span class="table_avatar" style="background: linear-gradient(135deg, #0f4c81, #062642); color: #fff;">{{ mb_strtoupper(mb_substr($Administrator->PrenomAdmin, 0, 1).mb_substr($Administrator->NomAdmin, 0, 1)) }}</span>
                                     <div>
                                         <strong>{{$Administrator->PrenomAdmin}} {{$Administrator->NomAdmin}}</strong>
 
@@ -85,7 +85,7 @@
                                     color: #0f4c81;" class="badge_status badge_admin"><i class="fa-solid fa-user-shield"></i> Administrateur</span>
                                 @endif
                             </td>
-                            <td>Aujourdhui à 11h40</td>
+                            <td>{{ $Administrator->DerniereConnexion ? $Administrator->DerniereConnexion->format('d/m/Y à H:i') : 'jamais connecté' }}</td>
 
                             <td>
                                 <div class="table_actions">
@@ -261,6 +261,16 @@
                                 placeholder="••••••••••••" minlength="8">
                             <small style="color:#94a3b8;">8 caractères minimum</small>
                             @error('MdpAdmin')
+                                <span style="color:red;font-size:.85rem;">{{ $message }}</span>
+                            @enderror
+                        </div>
+                        <div class="admin_form_group col_full">
+                            <label for="edit_adm_current_password">
+                                Mot de passe actuel
+                                <small style="color:#94a3b8;">(obligatoire pour changer votre propre mot de passe)</small>
+                            </label>
+                            <input type="password" id="edit_adm_current_password" name="current_password" autocomplete="current-password">
+                            @error('current_password')
                                 <span style="color:red;font-size:.85rem;">{{ $message }}</span>
                             @enderror
                         </div>

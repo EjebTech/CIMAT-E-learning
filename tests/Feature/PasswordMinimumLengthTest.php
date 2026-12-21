@@ -73,6 +73,7 @@ class PasswordMinimumLengthTest extends TestCase
     public function test_admin_update_refuses_seven_characters_accepts_eight_and_keeps_an_empty_password(string $role): void
     {
         [$account, $field, $data] = $this->createAccount($role);
+        $this->actingAsAdmin();
         [$method, $route] = match ($role) {
             'admin' => ['put', 'Administrateur.modifier-administrateur'],
             'teacher' => ['post', 'Administrateur.modifier-professeur'],
@@ -88,15 +89,17 @@ class PasswordMinimumLengthTest extends TestCase
         [$account, $field, $data] = $this->createAccount($role);
         $url = $role === 'teacher' ? $this->teacherSpace($account, '/Profil') : $this->studentSpace($account, '/Profile');
 
-        $this->assertPasswordUpdateRules('put', $url, $account, $field, $data);
+        $this->assertPasswordUpdateRules('put', $url, $account, $field, $data, profile: true);
     }
 
     /**
      * @param  array<string, mixed>  $data
      */
-    private function assertPasswordUpdateRules(string $method, string $url, Administrateur|Professeur|Etudiant $account, string $field, array $data): void
+    private function assertPasswordUpdateRules(string $method, string $url, Administrateur|Professeur|Etudiant $account, string $field, array $data, bool $profile = false): void
     {
-        $this->{$method}($url, [...$data, $field => self::SEVEN])
+        $send = fn (string $password) => $this->{$method}($url, [...$data, $field => $password] + ($profile ? ['current_password' => self::INITIAL, "{$field}_confirmation" => $password] : []));
+
+        $send(self::SEVEN)
             ->assertSessionHasErrors([$field => self::MESSAGE]);
         $this->assertTrue(Hash::check(self::INITIAL, $account->fresh()->{$field}));
 
@@ -104,7 +107,7 @@ class PasswordMinimumLengthTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertTrue(Hash::check(self::INITIAL, $account->fresh()->{$field}));
 
-        $this->{$method}($url, [...$data, $field => self::EIGHT])
+        $send(self::EIGHT)
             ->assertSessionHasNoErrors();
         $this->assertTrue(Hash::check(self::EIGHT, $account->fresh()->{$field}));
     }

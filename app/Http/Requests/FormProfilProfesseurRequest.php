@@ -27,7 +27,8 @@ class FormProfilProfesseurRequest extends FormRequest
                 Rule::unique('professeurs', 'EmailProf')->ignore($this->route('professeur'), 'MatProf'),
             ],
             'TelProf' => ['nullable', 'string', 'max:30'],
-            'MdpProf' => ['nullable', 'string', 'min:8'],
+            'MdpProf' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'current_password' => ['required_with:MdpProf', 'nullable', 'current_password:prof'],
         ];
     }
 
@@ -43,6 +44,9 @@ class FormProfilProfesseurRequest extends FormRequest
             'EmailProf.email' => 'L’adresse e-mail doit être valide.',
             'EmailProf.unique' => 'Cette adresse e-mail est déjà utilisée.',
             'MdpProf.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
+            'MdpProf.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
+            'current_password.required_with' => 'Veuillez saisir votre mot de passe actuel pour le changer.',
+            'current_password.current_password' => 'Le mot de passe actuel est incorrect.',
         ];
     }
 }

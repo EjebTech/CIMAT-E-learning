@@ -547,7 +547,13 @@ class TeacherController extends Controller
             $data['MdpProf'] = Hash::make($data['MdpProf']);
         }
 
+        $passwordChanged = isset($data['MdpProf']);
         $professeur->update($data);
+
+        if ($passwordChanged) {
+            $request->session()->regenerate();
+            auth('prof')->login($professeur);
+        }
 
         return to_route('Professeur.profil')->with('success', 'Votre profil a été mis à jour.');
     }

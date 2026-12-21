@@ -289,7 +289,9 @@ class StudentSpaceTest extends TestCase
             'NomEtud' => 'Martin',
             'EmailEtud' => 'jeanne@example.com',
             'TelEtud' => '0102030405',
+            'current_password' => 'secret123',
             'MdpEtud' => 'nouveaumdp',
+            'MdpEtud_confirmation' => 'nouveaumdp',
         ])->assertSessionHas('success');
 
         $this->student->refresh();
@@ -344,7 +346,7 @@ class StudentSpaceTest extends TestCase
             'NomEtud' => 'Dupont',
             'PrenomEtud' => 'Jean',
             'EmailEtud' => $email,
-            'MdpEtud' => 'secret123',
+            'MdpEtud' => Hash::make('secret123'),
         ]);
         $student->groupes()->attach($group->IdGroupe, ['DateDebut' => now()->toDateString()]);
 

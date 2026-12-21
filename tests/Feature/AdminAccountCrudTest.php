@@ -77,6 +77,7 @@ class AdminAccountCrudTest extends TestCase
     public function test_a_new_password_is_hashed_on_update(): void
     {
         $admin = $this->createAdmin('fatou@example.test', 'admin');
+        $this->actingAsAdmin();
 
         $this->put(route('Administrateur.modifier-administrateur', $admin), $this->payload($admin, ['MdpAdmin' => 'nouveau-secret']))
             ->assertSessionHasNoErrors();
@@ -104,6 +105,7 @@ class AdminAccountCrudTest extends TestCase
     {
         $current = $this->createAdmin('courant@example.test', 'admin');
         $other = $this->createAdmin('autre@example.test', 'admin');
+        $this->actingAsAdmin($current);
 
         $this->delete(route('Administrateur.supprimer-administrateur', $current))
             ->assertSessionHas('error', 'Vous ne pouvez pas supprimer votre propre compte.');

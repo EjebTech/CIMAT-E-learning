@@ -37,6 +37,14 @@ class Etudiant extends Authenticatable
         'remember_token',
     ];
 
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['DerniereConnexion' => 'datetime'];
+    }
+
     public function getAuthPassword(): string
     {
         return $this->MdpEtud;

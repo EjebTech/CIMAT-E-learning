@@ -27,7 +27,8 @@ class FormProfilEtudiantRequest extends FormRequest
                 Rule::unique('etudiants', 'EmailEtud')->ignore($this->route('etudiant'), 'MatEtud'),
             ],
             'TelEtud' => ['nullable', 'string', 'max:30'],
-            'MdpEtud' => ['nullable', 'string', 'min:8'],
+            'MdpEtud' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'current_password' => ['required_with:MdpEtud', 'nullable', 'current_password:etudiant'],
         ];
     }
 
@@ -43,6 +44,9 @@ class FormProfilEtudiantRequest extends FormRequest
             'EmailEtud.email' => 'L’adresse e-mail doit être valide.',
             'EmailEtud.unique' => 'Cette adresse e-mail est déjà utilisée.',
             'MdpEtud.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
+            'MdpEtud.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
+            'current_password.required_with' => 'Veuillez saisir votre mot de passe actuel pour le changer.',
+            'current_password.current_password' => 'Le mot de passe actuel est incorrect.',
         ];
     }
 }

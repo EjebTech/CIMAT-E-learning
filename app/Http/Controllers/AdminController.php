@@ -175,7 +175,7 @@ class AdminController extends Controller
         try {
             Correction::updateOrCreate(
                 ['CodeRendu' => $rendu->CodeRendu],
-                [...$request->validated(), 'MatProf' => null, 'MatAdmin' => $this->administrateurCourant()]
+                [...$request->validated(), 'MatProf' => null, 'MatAdmin' => auth('admin')->id()]
             );
         } catch (UniqueConstraintViolationException) {
             return to_route('Administrateur.liste-corrections')->with('error', 'Ce rendu vient d’être corrigé. Rechargez la page avant de modifier la correction.');
@@ -887,7 +887,7 @@ class AdminController extends Controller
                 ->with('error', 'Impossible de supprimer le dernier super administrateur.');
         }
 
-        if ((int) $Admin->MatAdmin === $this->administrateurCourant()) {
+        if ((int) $Admin->MatAdmin === (int) auth('admin')->id()) {
             return $this->toList('Administrateur.liste-administrateurs')
                 ->with('error', 'Vous ne pouvez pas supprimer votre propre compte.');
         }
@@ -911,6 +911,11 @@ class AdminController extends Controller
         }
 
         $admin->update($data_validated);
+
+        if (isset($data_validated['MdpAdmin']) && (int) $admin->MatAdmin === (int) auth('admin')->id()) {
+            $request->session()->regenerate();
+            auth('admin')->login($admin);
+        }
 
         return $this->toList('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->PrenomAdmin} {$request->NomAdmin} a été modifié avec succès");
     }
@@ -1139,12 +1144,6 @@ class AdminController extends Controller
         }
 
         return to_route($route, Arr::only($query, $keepPage ? ['q', 'filtre', 'page'] : ['q', 'filtre']));
-    }
-
-    private function administrateurCourant(): int
-    {
-        // provisoire : sera remplacé par l'administrateur connecté quand l'authentification existera
-        return 1;
     }
 
     /**

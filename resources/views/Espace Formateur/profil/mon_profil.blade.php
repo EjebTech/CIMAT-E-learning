@@ -75,9 +75,18 @@
                             <input id="phone" name="TelProf" type="tel" value="{{ old('TelProf', $professeur->TelProf) }}" placeholder="+225 XX XX XX XX XX">
                         </div>
                         <div class="student_profile_field">
+                            <label for="current_password">Mot de passe actuel</label>
+                            <input id="current_password" name="current_password" type="password" autocomplete="current-password" placeholder="Requis pour changer le mot de passe">
+                            @error('current_password')<small style="color:#b91c1c;">{{ $message }}</small>@enderror
+                        </div>
+                        <div class="student_profile_field">
                             <label for="password">Nouveau mot de passe</label>
                             <input id="password" name="MdpProf" type="password" minlength="8" autocomplete="new-password" placeholder="Laisser vide pour ne pas changer">
                             <small style="color:#94a3b8;">8 caractères minimum</small>
+                        </div>
+                        <div class="student_profile_field">
+                            <label for="password_confirmation">Confirmer le nouveau mot de passe</label>
+                            <input id="password_confirmation" name="MdpProf_confirmation" type="password" minlength="8" autocomplete="new-password">
                         </div>
                     </div>
 

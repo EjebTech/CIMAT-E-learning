@@ -44,6 +44,7 @@ class Administrateur extends Authenticatable
     {
         return [
             'MdpAdmin' => 'hashed',
+            'DerniereConnexion' => 'datetime',
         ];
     }
 }

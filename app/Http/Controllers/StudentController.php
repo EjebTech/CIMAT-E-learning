@@ -293,7 +293,13 @@ class StudentController extends Controller
             $data['MdpEtud'] = Hash::make($data['MdpEtud']);
         }
 
+        $passwordChanged = isset($data['MdpEtud']);
         $etudiant->update($data);
+
+        if ($passwordChanged) {
+            $request->session()->regenerate();
+            auth('etudiant')->login($etudiant);
+        }
 
         return to_route('Etudiant.profil')->with('success', 'Votre profil a été mis à jour.');
     }
