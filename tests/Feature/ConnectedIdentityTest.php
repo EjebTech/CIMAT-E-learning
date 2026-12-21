@@ -41,7 +41,7 @@ class ConnectedIdentityTest extends TestCase
         $evaluation = $this->createEvaluation();
 
         $this->assertSame('administrateur', $evaluation->fresh()->user_type);
-        $this->assertSame($admin->MatAdmin, $evaluation->fresh()->user_id);
+        $this->assertSame($admin->id, $evaluation->fresh()->user_id);
         $this->assertTrue($evaluation->fresh()->auteur->is($admin));
     }
 
@@ -66,7 +66,7 @@ class ConnectedIdentityTest extends TestCase
         $evaluation->update(['TitreEval' => 'Modifié par l’administrateur']);
 
         $this->assertSame('administrateur', $evaluation->fresh()->user_type);
-        $this->assertSame($admin->MatAdmin, $evaluation->fresh()->user_id);
+        $this->assertSame($admin->id, $evaluation->fresh()->user_id);
     }
 
     public function test_without_a_connected_user_the_default_author_is_kept(): void
@@ -79,7 +79,7 @@ class ConnectedIdentityTest extends TestCase
 
     public function test_the_admin_header_shows_the_connected_administrator(): void
     {
-        $admin = Administrateur::create(['NomAdmin' => 'Konan', 'PrenomAdmin' => 'Fatou', 'EmailAdmin' => 'fatou@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'super_admin']);
+        $admin = Administrateur::create(['nom' => 'Konan', 'prenom' => 'Fatou', 'email' => 'fatou@example.test', 'password' => self::PASSWORD, 'role' => 'super_admin']);
         $this->actingAsAdmin($admin);
 
         $this->get(route('Administrateur.tableau-de-bord'))
@@ -90,8 +90,8 @@ class ConnectedIdentityTest extends TestCase
 
     public function test_the_admin_header_shows_name_and_role_for_each_role(): void
     {
-        $super = Administrateur::create(['NomAdmin' => 'Koné', 'PrenomAdmin' => 'Awa', 'EmailAdmin' => 'awa@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'super_admin']);
-        $simple = Administrateur::create(['NomAdmin' => 'Yao', 'PrenomAdmin' => 'Marc', 'EmailAdmin' => 'marc@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'admin']);
+        $super = Administrateur::create(['nom' => 'Koné', 'prenom' => 'Awa', 'email' => 'awa@example.test', 'password' => self::PASSWORD, 'role' => 'super_admin']);
+        $simple = Administrateur::create(['nom' => 'Yao', 'prenom' => 'Marc', 'email' => 'marc@example.test', 'password' => self::PASSWORD, 'role' => 'admin']);
 
         $this->actingAsAdmin($super);
         $this->get(route('Administrateur.tableau-de-bord'))->assertOk()
@@ -111,11 +111,11 @@ class ConnectedIdentityTest extends TestCase
 
     public function test_the_header_follows_changes_to_the_name_and_role(): void
     {
-        $other = Administrateur::create(['NomAdmin' => 'Autre', 'PrenomAdmin' => 'Super', 'EmailAdmin' => 'autre@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'super_admin']);
-        $admin = Administrateur::create(['NomAdmin' => 'Yao', 'PrenomAdmin' => 'Marc', 'EmailAdmin' => 'marc@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'admin']);
+        $other = Administrateur::create(['nom' => 'Autre', 'prenom' => 'Super', 'email' => 'autre@example.test', 'password' => self::PASSWORD, 'role' => 'super_admin']);
+        $admin = Administrateur::create(['nom' => 'Yao', 'prenom' => 'Marc', 'email' => 'marc@example.test', 'password' => self::PASSWORD, 'role' => 'admin']);
         $this->actingAsAdmin($other);
 
-        $this->put(route('Administrateur.modifier-administrateur', $admin), ['NomAdmin' => 'Traoré', 'PrenomAdmin' => 'Ibrahim', 'EmailAdmin' => 'marc@example.test', 'RoleAdmin' => 'super_admin'])
+        $this->put(route('Administrateur.modifier-administrateur', $admin), ['nom' => 'Traoré', 'prenom' => 'Ibrahim', 'email' => 'marc@example.test', 'role' => 'super_admin'])
             ->assertSessionHasNoErrors();
 
         $this->actingAsAdmin($admin->fresh());
@@ -127,7 +127,7 @@ class ConnectedIdentityTest extends TestCase
 
     public function test_the_header_truncates_long_names_with_an_ellipsis_in_the_stylesheet(): void
     {
-        $admin = Administrateur::create(['NomAdmin' => str_repeat('Nom', 20), 'PrenomAdmin' => 'Awa', 'EmailAdmin' => 'awa@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'admin']);
+        $admin = Administrateur::create(['nom' => str_repeat('Nom', 20), 'prenom' => 'Awa', 'email' => 'awa@example.test', 'password' => self::PASSWORD, 'role' => 'admin']);
         $this->actingAsAdmin($admin);
 
         $this->get(route('Administrateur.tableau-de-bord'))->assertOk()->assertSee($admin->nomAffiche().'"', false);
@@ -152,8 +152,8 @@ class ConnectedIdentityTest extends TestCase
 
     public function test_the_last_login_is_recorded_and_shown_in_the_administrators_list(): void
     {
-        $admin = Administrateur::create(['NomAdmin' => 'Konan', 'PrenomAdmin' => 'Fatou', 'EmailAdmin' => 'fatou@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'super_admin']);
-        Administrateur::create(['NomAdmin' => 'Yao', 'PrenomAdmin' => 'Marc', 'EmailAdmin' => 'marc@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'admin']);
+        $admin = Administrateur::create(['nom' => 'Konan', 'prenom' => 'Fatou', 'email' => 'fatou@example.test', 'password' => self::PASSWORD, 'role' => 'super_admin']);
+        Administrateur::create(['nom' => 'Yao', 'prenom' => 'Marc', 'email' => 'marc@example.test', 'password' => self::PASSWORD, 'role' => 'admin']);
         $this->travelTo('2026-12-21 14:35:00');
 
         $this->post(route('connexion.envoyer'), ['email' => 'fatou@example.test', 'password' => self::PASSWORD])->assertRedirect(route('Administrateur.tableau-de-bord'));
@@ -225,23 +225,23 @@ class ConnectedIdentityTest extends TestCase
 
     public function test_an_administrator_changing_their_own_password_must_give_the_current_one(): void
     {
-        $admin = Administrateur::create(['NomAdmin' => 'Konan', 'PrenomAdmin' => 'Fatou', 'EmailAdmin' => 'fatou@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'super_admin']);
+        $admin = Administrateur::create(['nom' => 'Konan', 'prenom' => 'Fatou', 'email' => 'fatou@example.test', 'password' => self::PASSWORD, 'role' => 'super_admin']);
         $this->actingAsAdmin($admin);
-        $payload = ['NomAdmin' => 'Konan', 'PrenomAdmin' => 'Fatou', 'EmailAdmin' => 'fatou@example.test', 'RoleAdmin' => 'super_admin', 'MdpAdmin' => 'nouveau-secret'];
+        $payload = ['nom' => 'Konan', 'prenom' => 'Fatou', 'email' => 'fatou@example.test', 'role' => 'super_admin', 'password' => 'nouveau-secret'];
         $url = route('Administrateur.modifier-administrateur', $admin);
 
         $this->put($url, $payload)->assertSessionHasErrors('current_password');
         $this->put($url, [...$payload, 'current_password' => 'incorrect'])->assertSessionHasErrors('current_password');
-        $this->assertTrue(Hash::check(self::PASSWORD, $admin->fresh()->MdpAdmin));
+        $this->assertTrue(Hash::check(self::PASSWORD, $admin->fresh()->password));
 
         $this->put($url, [...$payload, 'current_password' => self::PASSWORD])->assertSessionHasNoErrors();
-        $this->assertTrue(Hash::check('nouveau-secret', $admin->fresh()->MdpAdmin));
+        $this->assertTrue(Hash::check('nouveau-secret', $admin->fresh()->password));
     }
 
     public function test_an_administrator_cannot_delete_their_own_account_and_the_last_super_administrator_is_protected(): void
     {
-        $admin = Administrateur::create(['NomAdmin' => 'Konan', 'PrenomAdmin' => 'Fatou', 'EmailAdmin' => 'fatou@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'admin']);
-        $super = Administrateur::create(['NomAdmin' => 'Yao', 'PrenomAdmin' => 'Marc', 'EmailAdmin' => 'marc@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'super_admin']);
+        $admin = Administrateur::create(['nom' => 'Konan', 'prenom' => 'Fatou', 'email' => 'fatou@example.test', 'password' => self::PASSWORD, 'role' => 'admin']);
+        $super = Administrateur::create(['nom' => 'Yao', 'prenom' => 'Marc', 'email' => 'marc@example.test', 'password' => self::PASSWORD, 'role' => 'super_admin']);
         $this->actingAsAdmin($admin);
 
         $this->delete(route('Administrateur.supprimer-administrateur', $admin))->assertSessionHas('error', 'Vous ne pouvez pas supprimer votre propre compte.');
@@ -249,7 +249,7 @@ class ConnectedIdentityTest extends TestCase
 
         $this->assertModelExists($admin);
         $this->assertModelExists($super);
-        $this->assertSame($admin->MatAdmin, Auth::guard('admin')->id());
+        $this->assertSame($admin->id, Auth::guard('admin')->id());
     }
 
     private function createTeacher(string $email): Professeur

@@ -25,7 +25,7 @@ trait ConnecteAdministrateur
         $path = trim((string) parse_url($uri, PHP_URL_PATH), '/');
 
         if (($path === 'Admin' || str_starts_with($path, 'Admin/')) && ! Auth::guard('admin')->hasUser()) {
-            $this->actingAsAdmin((new Administrateur)->forceFill(['MatAdmin' => 1, 'NomAdmin' => 'Admin', 'PrenomAdmin' => 'Test', 'EmailAdmin' => 'admin@example.test']));
+            $this->actingAsAdmin((new Administrateur)->forceFill(['id' => 1, 'nom' => 'Admin', 'prenom' => 'Test', 'email' => 'admin@example.test']));
         }
 
         return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);

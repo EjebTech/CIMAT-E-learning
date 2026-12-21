@@ -27,14 +27,14 @@ class FormAdministrateurRequest extends FormRequest
         $admin = $this->route('admin');
 
         return [
-            'NomAdmin' => ['required', 'string', 'max:255'],
-            'PrenomAdmin' => ['required', 'string', 'max:255'],
-            'EmailAdmin' => ['required', 'email', 'max:255', Rule::unique('administrateurs', 'EmailAdmin')->ignore($admin, 'MatAdmin')],
-            'TelAdmin' => ['nullable', 'string', 'max:255'],
-            'MdpAdmin' => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:8'],
+            'nom' => ['required', 'string', 'max:255'],
+            'prenom' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('admins', 'email')->ignore($admin, 'id')],
+            'numero' => ['nullable', 'string', 'max:255'],
+            'password' => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:8'],
             // Un administrateur qui change son propre mot de passe confirme l'actuel.
             'current_password' => [$this->editsOwnPassword() ? 'required' : 'nullable', 'current_password:admin'],
-            'RoleAdmin' => ['required', 'string', 'in:admin,super_admin'],
+            'role' => ['required', 'string', 'in:admin,super_admin'],
         ];
     }
 
@@ -46,11 +46,11 @@ class FormAdministrateurRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'MdpAdmin.required' => 'Le mot de passe est obligatoire.',
-            'MdpAdmin.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
+            'password.required' => 'Le mot de passe est obligatoire.',
+            'password.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
             'current_password.required' => 'Veuillez saisir votre mot de passe actuel.',
             'current_password.current_password' => 'Le mot de passe actuel est incorrect.',
-            'RoleAdmin.in' => 'Le rôle doit être Administrateur ou Super Administrateur.',
+            'role.in' => 'Le rôle doit être Administrateur ou Super Administrateur.',
         ];
     }
 
@@ -59,7 +59,7 @@ class FormAdministrateurRequest extends FormRequest
         $admin = $this->route('admin');
 
         return $admin !== null
-            && $this->filled('MdpAdmin')
+            && $this->filled('password')
             && (int) $admin->getKey() === (int) auth('admin')->id();
     }
 }

@@ -26,7 +26,7 @@ class CreerAdministrateur extends Command
             return self::FAILURE;
         }
 
-        if (Administrateur::query()->where('EmailAdmin', $email)->exists()) {
+        if (Administrateur::query()->where('email', $email)->exists()) {
             $this->components->error('Cette adresse e-mail est déjà utilisée par un administrateur.');
 
             return self::FAILURE;
@@ -41,11 +41,11 @@ class CreerAdministrateur extends Command
         }
 
         Administrateur::create([
-            'NomAdmin' => $this->option('nom') ?: 'Administrateur',
-            'PrenomAdmin' => $this->option('prenom') ?: 'Principal',
-            'EmailAdmin' => $email,
-            'MdpAdmin' => $password,
-            'RoleAdmin' => self::ROLE_LE_PLUS_ELEVE,
+            'nom' => $this->option('nom') ?: 'Administrateur',
+            'prenom' => $this->option('prenom') ?: 'Principal',
+            'email' => $email,
+            'password' => $password,
+            'role' => self::ROLE_LE_PLUS_ELEVE,
         ]);
 
         $this->components->info("Administrateur {$email} créé avec le rôle super administrateur.");

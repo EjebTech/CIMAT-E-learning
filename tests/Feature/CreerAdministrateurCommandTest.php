@@ -19,14 +19,14 @@ class CreerAdministrateurCommandTest extends TestCase
             ->assertSuccessful();
 
         $admin = Administrateur::sole();
-        $this->assertSame('super_admin', $admin->RoleAdmin);
-        $this->assertSame('Dupont', $admin->NomAdmin);
-        $this->assertTrue(Hash::check('un-bon-mot-de-passe', $admin->MdpAdmin));
+        $this->assertSame('super_admin', $admin->role);
+        $this->assertSame('Dupont', $admin->nom);
+        $this->assertTrue(Hash::check('un-bon-mot-de-passe', $admin->password));
     }
 
     public function test_it_refuses_an_email_already_used(): void
     {
-        Administrateur::create(['NomAdmin' => 'A', 'PrenomAdmin' => 'B', 'EmailAdmin' => 'pris@example.test', 'MdpAdmin' => 'secret1234']);
+        Administrateur::create(['nom' => 'A', 'prenom' => 'B', 'email' => 'pris@example.test', 'password' => 'secret1234']);
 
         $this->artisan('cimat:creer-admin', ['email' => 'pris@example.test'])
             ->expectsOutputToContain('déjà utilisée')

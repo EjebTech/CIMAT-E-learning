@@ -69,16 +69,16 @@
                         <tr>
                             <td>
                                 <div class="table_user_cell">
-                                    <span class="table_avatar" style="background: linear-gradient(135deg, #0f4c81, #062642); color: #fff;">{{ mb_strtoupper(mb_substr($Administrator->PrenomAdmin, 0, 1).mb_substr($Administrator->NomAdmin, 0, 1)) }}</span>
+                                    <span class="table_avatar" style="background: linear-gradient(135deg, #0f4c81, #062642); color: #fff;">{{ mb_strtoupper(mb_substr($Administrator->prenom, 0, 1).mb_substr($Administrator->nom, 0, 1)) }}</span>
                                     <div>
-                                        <strong>{{$Administrator->PrenomAdmin}} {{$Administrator->NomAdmin}}</strong>
+                                        <strong>{{$Administrator->prenom}} {{$Administrator->nom}}</strong>
 
                                     </div>
                                 </div>
                             </td>
-                            <td>{{$Administrator->EmailAdmin}}</td>
+                            <td>{{$Administrator->email}}</td>
                             <td>
-                                @if ($Administrator->RoleAdmin=='super_admin')
+                                @if ($Administrator->role=='super_admin')
                                     <span class="badge_status badge_accent"><i class="fa-solid fa-crown"></i> Super Administrateur</span>
                                 @else
                                     <span style="background-color: rgba(15, 76, 129, 0.12);
@@ -91,14 +91,14 @@
                                 <div class="table_actions">
                                     <button class="action_icon_btn" title="Modifier mot de passe"><i class="fa-solid fa-lock"></i></button>
                                     <button
-                                        data-id="{{ $Administrator->MatAdmin}}"
-                                        data-action="{{ route('Administrateur.modifier-administrateur', $Administrator->MatAdmin) }}"
-                                        data-prenom="{{ $Administrator->PrenomAdmin}}"
-                                        data-nom="{{ $Administrator->NomAdmin}}"
-                                        data-email="{{ $Administrator->EmailAdmin}}"
+                                        data-id="{{ $Administrator->id}}"
+                                        data-action="{{ route('Administrateur.modifier-administrateur', $Administrator->id) }}"
+                                        data-prenom="{{ $Administrator->prenom}}"
+                                        data-nom="{{ $Administrator->nom}}"
+                                        data-email="{{ $Administrator->email}}"
 
-                                        data-role="{{ $Administrator->RoleAdmin }}"
-                                        data-telephone="{{ $Administrator->TelAdmin}}"
+                                        data-role="{{ $Administrator->role }}"
+                                        data-telephone="{{ $Administrator->numero}}"
 
                                         class="action_icon_btn btn_edit_admin"
                                         title="Modifier">
@@ -106,7 +106,7 @@
                                     </button>
 
                                     {{-- Bouton Supprimer --}}
-                                    <form action="{{ route('Administrateur.supprimer-administrateur', $Administrator->MatAdmin) }}"
+                                    <form action="{{ route('Administrateur.supprimer-administrateur', $Administrator->id) }}"
                                         method="POST" style="display:inline;"
                                         onsubmit="return confirm('Voulez-vous vraiment supprimer cet administrateur ?');">
                                         @csrf
@@ -150,19 +150,19 @@
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
                             <label for="adm_last_name">Nom</label>
-                            <input type="text" id="adm_last_name" name="NomAdmin" placeholder="Ex: Konan" required>
+                            <input type="text" id="adm_last_name" name="nom" placeholder="Ex: Konan" required>
                         </div>
                         <div class="admin_form_group">
                             <label for="adm_first_name">Prénom</label>
-                            <input type="text" id="adm_first_name" name="PrenomAdmin" placeholder="Ex: Fatou" required>
+                            <input type="text" id="adm_first_name" name="prenom" placeholder="Ex: Fatou" required>
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="adm_email">Adresse e-mail</label>
-                            <input type="email" id="adm_email" name="EmailAdmin" placeholder="utilisateur@cimat-ci.net" required>
+                            <input type="email" id="adm_email" name="email" placeholder="utilisateur@cimat-ci.net" required>
                         </div>
                         <div class="admin_form_group">
                             <label for="adm_role">Rôle</label>
-                            <select id="adm_role" name="RoleAdmin" required>
+                            <select id="adm_role" name="role" required>
                                 <option value="">--- Choississez un rôle ---</option>
                                 <option value="super_admin">Super Administrateur</option>
                                 <option value="admin">Administrateur</option>
@@ -170,11 +170,11 @@
                         </div>
                         <div class="admin_form_group">
                             <label for="adm_phone">Téléphone</label>
-                            <input type="tel" id="adm_phone" name="TelAdmin" placeholder="+225 XX XX XX XX XX">
+                            <input type="tel" id="adm_phone" name="numero" placeholder="+225 XX XX XX XX XX">
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="adm_password">Mot de passe</label>
-                            <input type="password" id="adm_password" name="MdpAdmin" placeholder="••••••••••••" minlength="8" required>
+                            <input type="password" id="adm_password" name="password" placeholder="••••••••••••" minlength="8" required>
                             <small style="color:#94a3b8;">8 caractères minimum</small>
                         </div>
                     </div>
@@ -210,57 +210,57 @@
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
                             <label for="edit_adm_last_name">Nom</label>
-                            <input type="text" id="edit_adm_last_name" name="NomAdmin"
+                            <input type="text" id="edit_adm_last_name" name="nom"
                                 placeholder="Ex: Konan"
-                                value="{{ $editFailed ? old('NomAdmin') : '' }}" required>
-                            @error('NomAdmin')
+                                value="{{ $editFailed ? old('nom') : '' }}" required>
+                            @error('nom')
                                 <span style="color:red;font-size:.85rem;">{{ $message }}</span>
                             @enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_adm_first_name">Prénom</label>
-                            <input type="text" id="edit_adm_first_name" name="PrenomAdmin"
+                            <input type="text" id="edit_adm_first_name" name="prenom"
                                 placeholder="Ex: Fatou"
-                                value="{{ $editFailed ? old('PrenomAdmin') : '' }}" required>
-                            @error('PrenomAdmin')
+                                value="{{ $editFailed ? old('prenom') : '' }}" required>
+                            @error('prenom')
                                 <span style="color:red;font-size:.85rem;">{{ $message }}</span>
                             @enderror
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_adm_email">Adresse e-mail</label>
-                            <input type="email" id="edit_adm_email" name="EmailAdmin"
+                            <input type="email" id="edit_adm_email" name="email"
                                 placeholder="utilisateur@cimat-ci.net"
-                                value="{{ $editFailed ? old('EmailAdmin') : '' }}" required>
-                            @error('EmailAdmin')
+                                value="{{ $editFailed ? old('email') : '' }}" required>
+                            @error('email')
                                 <span style="color:red;font-size:.85rem;">{{ $message }}</span>
                             @enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_adm_role">Rôle</label>
-                            <select id="edit_adm_role" name="RoleAdmin" required>
+                            <select id="edit_adm_role" name="role" required>
                                 <option value="">--- Choisissez un rôle ---</option>
-                                <option value="super_admin" {{ $editFailed && old('RoleAdmin') === 'super_admin' ? 'selected' : '' }}>Super Administrateur</option>
-                                <option value="admin" {{ $editFailed && old('RoleAdmin') === 'admin' ? 'selected' : '' }}>Administrateur</option>
+                                <option value="super_admin" {{ $editFailed && old('role') === 'super_admin' ? 'selected' : '' }}>Super Administrateur</option>
+                                <option value="admin" {{ $editFailed && old('role') === 'admin' ? 'selected' : '' }}>Administrateur</option>
                             </select>
-                            @error('RoleAdmin')
+                            @error('role')
                                 <span style="color:red;font-size:.85rem;">{{ $message }}</span>
                             @enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_adm_phone">Téléphone</label>
-                            <input type="tel" id="edit_adm_phone" name="TelAdmin"
+                            <input type="tel" id="edit_adm_phone" name="numero"
                                 placeholder="+225 XX XX XX XX XX"
-                                value="{{ $editFailed ? old('TelAdmin') : '' }}">
+                                value="{{ $editFailed ? old('numero') : '' }}">
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_adm_password">
                                 Nouveau mot de passe
                                 <small style="color:#94a3b8;">(laisser vide pour conserver l'actuel)</small>
                             </label>
-                            <input type="password" id="edit_adm_password" name="MdpAdmin"
+                            <input type="password" id="edit_adm_password" name="password"
                                 placeholder="••••••••••••" minlength="8">
                             <small style="color:#94a3b8;">8 caractères minimum</small>
-                            @error('MdpAdmin')
+                            @error('password')
                                 <span style="color:red;font-size:.85rem;">{{ $message }}</span>
                             @enderror
                         </div>

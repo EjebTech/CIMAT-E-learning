@@ -46,8 +46,8 @@ class PasswordMinimumLengthTest extends TestCase
     public function test_creation_refuses_seven_characters_and_accepts_eight(string $role): void
     {
         [$route, $model, $field, $data] = match ($role) {
-            'admin' => ['Administrateur.creer-administrateur', Administrateur::class, 'MdpAdmin', [
-                'NomAdmin' => 'Konan', 'PrenomAdmin' => 'Fatou', 'EmailAdmin' => 'fatou@example.test', 'RoleAdmin' => 'admin',
+            'admin' => ['Administrateur.creer-administrateur', Administrateur::class, 'password', [
+                'nom' => 'Konan', 'prenom' => 'Fatou', 'email' => 'fatou@example.test', 'role' => 'admin',
             ]],
             'teacher' => ['Administrateur.creer-professeur', Professeur::class, 'MdpProf', [
                 'NomProf' => 'Koné', 'PrenomProf' => 'Ali', 'EmailProf' => 'ali@example.test',
@@ -118,9 +118,9 @@ class PasswordMinimumLengthTest extends TestCase
     private function createAccount(string $role): array
     {
         if ($role === 'admin') {
-            $data = ['NomAdmin' => 'Konan', 'PrenomAdmin' => 'Fatou', 'EmailAdmin' => 'fatou@example.test', 'RoleAdmin' => 'admin'];
+            $data = ['nom' => 'Konan', 'prenom' => 'Fatou', 'email' => 'fatou@example.test', 'role' => 'admin'];
 
-            return [Administrateur::create([...$data, 'MdpAdmin' => self::INITIAL]), 'MdpAdmin', $data];
+            return [Administrateur::create([...$data, 'password' => self::INITIAL]), 'password', $data];
         }
 
         if ($role === 'teacher') {

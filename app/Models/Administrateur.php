@@ -11,31 +11,23 @@ class Administrateur extends Authenticatable
     use Searchable;
     use Trackable;
 
-    protected $primaryKey = 'MatAdmin';
+    protected $table = 'admins';
+
+    protected $primaryKey = 'id';
 
     protected $fillable = [
-        'NomAdmin',
-        'PrenomAdmin',
-        'EmailAdmin',
-        'TelAdmin',
-        'MdpAdmin',
-        'RoleAdmin',
+        'nom',
+        'prenom',
+        'email',
+        'numero',
+        'password',
+        'role',
     ];
 
     protected $hidden = [
-        'MdpAdmin',
+        'password',
         'remember_token',
     ];
-
-    public function getAuthPassword(): string
-    {
-        return $this->MdpAdmin;
-    }
-
-    public function getAuthPasswordName(): string
-    {
-        return 'MdpAdmin';
-    }
 
     public const ROLE_SUPER_ADMIN = 'super_admin';
 
@@ -44,7 +36,7 @@ class Administrateur extends Authenticatable
      */
     public function libelleRole(): string
     {
-        return $this->RoleAdmin === self::ROLE_SUPER_ADMIN ? 'Super Admin' : 'Admin';
+        return $this->role === self::ROLE_SUPER_ADMIN ? 'Super Admin' : 'Admin';
     }
 
     /**
@@ -52,7 +44,7 @@ class Administrateur extends Authenticatable
      */
     public function nomAffiche(): string
     {
-        return "{$this->PrenomAdmin} {$this->NomAdmin} ({$this->libelleRole()})";
+        return "{$this->prenom} {$this->nom} ({$this->libelleRole()})";
     }
 
     /**
@@ -60,7 +52,7 @@ class Administrateur extends Authenticatable
      */
     public function initiales(): string
     {
-        return mb_strtoupper(mb_substr((string) $this->PrenomAdmin, 0, 1).mb_substr((string) $this->NomAdmin, 0, 1));
+        return mb_strtoupper(mb_substr((string) $this->prenom, 0, 1).mb_substr((string) $this->nom, 0, 1));
     }
 
     /**
@@ -69,7 +61,7 @@ class Administrateur extends Authenticatable
     protected function casts(): array
     {
         return [
-            'MdpAdmin' => 'hashed',
+            'password' => 'hashed',
             'DerniereConnexion' => 'datetime',
         ];
     }

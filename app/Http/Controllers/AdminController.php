@@ -861,13 +861,13 @@ class AdminController extends Controller
         $search = $this->searchTerm($request);
         $roles = ['super_admin' => 'super_admin Super Administrateur', 'admin' => 'admin Administrateur'];
         $Administrators = Administrateur::query()
-            ->recherche($search, ['NomAdmin', 'PrenomAdmin', 'EmailAdmin'], [], fn (Builder $query, string $word) => $query->orWhereIn(
-                'RoleAdmin',
+            ->recherche($search, ['nom', 'prenom', 'email'], [], fn (Builder $query, string $word) => $query->orWhereIn(
+                'role',
                 array_keys(array_filter($roles, fn (string $label) => str_contains(Administrateur::normaliserRecherche($label), $word)))
             ))
-            ->orderByDesc('MatAdmin')->paginate(6)->withQueryString();
+            ->orderByDesc('id')->paginate(6)->withQueryString();
         $total_admin = Administrateur::count();
-        $total_super_admin = Administrateur::where('RoleAdmin', 'super_admin')->count();
+        $total_super_admin = Administrateur::where('role', 'super_admin')->count();
 
         return view('Espace Administrateur.Utilisateurs.Administrateur.liste_administrateur', compact('Administrators', 'total_admin', 'total_super_admin', 'search'));
     }
@@ -877,7 +877,7 @@ class AdminController extends Controller
         $data_validated = $request->validated();
         Administrateur::create($data_validated);
 
-        return $this->toList('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->PrenomAdmin} {$request->NomAdmin} a été enregistré avec succès");
+        return $this->toList('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->prenom} {$request->nom} a été enregistré avec succès");
     }
 
     public function DeleteAdmin(Administrateur $Admin)
@@ -887,12 +887,12 @@ class AdminController extends Controller
                 ->with('error', 'Impossible de supprimer le dernier super administrateur.');
         }
 
-        if ((int) $Admin->MatAdmin === (int) auth('admin')->id()) {
+        if ((int) $Admin->id === (int) auth('admin')->id()) {
             return $this->toList('Administrateur.liste-administrateurs')
                 ->with('error', 'Vous ne pouvez pas supprimer votre propre compte.');
         }
 
-        $name = "{$Admin->PrenomAdmin} {$Admin->NomAdmin}";
+        $name = "{$Admin->prenom} {$Admin->nom}";
         $Admin->delete();
 
         return $this->toList('Administrateur.liste-administrateurs', keepPage: false)->with('success', "L'administrateur \"{$name}\" a été supprimée avec succès");
@@ -901,29 +901,29 @@ class AdminController extends Controller
     public function UpdateAdmin(FormAdministrateurRequest $request, Administrateur $admin)
     {
         $data_validated = $request->validated();
-        if (empty($data_validated['MdpAdmin'])) {
-            unset($data_validated['MdpAdmin']);
+        if (empty($data_validated['password'])) {
+            unset($data_validated['password']);
         } // si le champ de mot de passe est vide il faut le retirer pour ne pas écraser le mot de passe existant par un champ vide
 
-        if ($data_validated['RoleAdmin'] !== 'super_admin' && $this->isLastSuperAdmin($admin)) {
+        if ($data_validated['role'] !== 'super_admin' && $this->isLastSuperAdmin($admin)) {
             return $this->toList('Administrateur.liste-administrateurs')
                 ->with('error', 'Impossible de retirer le rôle au dernier super administrateur.');
         }
 
         $admin->update($data_validated);
 
-        if (isset($data_validated['MdpAdmin']) && (int) $admin->MatAdmin === (int) auth('admin')->id()) {
+        if (isset($data_validated['password']) && (int) $admin->id === (int) auth('admin')->id()) {
             $request->session()->regenerate();
             auth('admin')->login($admin);
         }
 
-        return $this->toList('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->PrenomAdmin} {$request->NomAdmin} a été modifié avec succès");
+        return $this->toList('Administrateur.liste-administrateurs')->with('success', "L'administrateur {$request->prenom} {$request->nom} a été modifié avec succès");
     }
 
     private function isLastSuperAdmin(Administrateur $admin): bool
     {
-        return $admin->RoleAdmin === 'super_admin'
-            && Administrateur::query()->where('RoleAdmin', 'super_admin')->count() === 1;
+        return $admin->role === 'super_admin'
+            && Administrateur::query()->where('role', 'super_admin')->count() === 1;
     }
 
     // Utilisateurs : Formateurs

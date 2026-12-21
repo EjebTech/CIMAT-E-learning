@@ -174,7 +174,7 @@
                         <span class="admin_profile_avatar">{{ $connectedAdmin?->initiales() }}</span>
                         <div class="admin_profile_meta" title="{{ $connectedAdmin?->nomAffiche() }}">
                             <strong>{{ $connectedAdmin?->nomAffiche() }}</strong>
-                            <small>{{ $connectedAdmin?->EmailAdmin }}</small>
+                            <small>{{ $connectedAdmin?->email }}</small>
                         </div>
                     </a>
                 </div>

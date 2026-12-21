@@ -12,11 +12,11 @@ abstract class TestCase extends BaseTestCase
     protected function actingAsAdmin(?Administrateur $admin = null): Administrateur
     {
         $admin ??= Administrateur::create([
-            'NomAdmin' => 'Admin',
-            'PrenomAdmin' => 'Test',
-            'EmailAdmin' => 'admin-'.uniqid().'@example.test',
-            'MdpAdmin' => 'secret1234',
-            'RoleAdmin' => 'super_admin',
+            'nom' => 'Admin',
+            'prenom' => 'Test',
+            'email' => 'admin-'.uniqid().'@example.test',
+            'password' => 'secret1234',
+            'role' => 'super_admin',
         ]);
 
         $this->actingAs($admin, 'admin');

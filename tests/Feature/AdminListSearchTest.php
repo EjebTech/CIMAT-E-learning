@@ -127,11 +127,11 @@ class AdminListSearchTest extends TestCase
 
     public function test_administrators_are_searched_by_name_and_role(): void
     {
-        $super = Administrateur::create(['NomAdmin' => 'Kouamé', 'PrenomAdmin' => 'Serge', 'EmailAdmin' => 'serge@example.test', 'MdpAdmin' => 'secret123', 'RoleAdmin' => 'super_admin']);
-        Administrateur::create(['NomAdmin' => 'Bakayoko', 'PrenomAdmin' => 'Mariam', 'EmailAdmin' => 'mariam@example.test', 'MdpAdmin' => 'secret123', 'RoleAdmin' => 'admin']);
+        $super = Administrateur::create(['nom' => 'Kouamé', 'prenom' => 'Serge', 'email' => 'serge@example.test', 'password' => 'secret123', 'role' => 'super_admin']);
+        Administrateur::create(['nom' => 'Bakayoko', 'prenom' => 'Mariam', 'email' => 'mariam@example.test', 'password' => 'secret123', 'role' => 'admin']);
 
-        $this->assertSame([$super->MatAdmin], $this->listed('liste-administrateurs', 'Administrators', ['q' => 'kouame']));
-        $this->assertSame([$super->MatAdmin], $this->listed('liste-administrateurs', 'Administrators', ['q' => 'super administrateur']));
+        $this->assertSame([$super->id], $this->listed('liste-administrateurs', 'Administrators', ['q' => 'kouame']));
+        $this->assertSame([$super->id], $this->listed('liste-administrateurs', 'Administrators', ['q' => 'super administrateur']));
     }
 
     public function test_formations_are_searched_by_name(): void

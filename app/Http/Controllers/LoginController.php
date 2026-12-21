@@ -20,7 +20,7 @@ class LoginController extends Controller
      * @var array<string, string>
      */
     private const GUARDS = [
-        'admin' => 'EmailAdmin',
+        'admin' => 'email',
         'prof' => 'EmailProf',
         'etudiant' => 'EmailEtud',
     ];

@@ -272,7 +272,7 @@ class AuthenticationTest extends TestCase
 
     private function createAdmin(string $email): Administrateur
     {
-        return Administrateur::create(['NomAdmin' => 'Admin', 'PrenomAdmin' => 'Test', 'EmailAdmin' => $email, 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'admin']);
+        return Administrateur::create(['nom' => 'Admin', 'prenom' => 'Test', 'email' => $email, 'password' => self::PASSWORD, 'role' => 'admin']);
     }
 
     private function createTeacher(string $email): Professeur
