@@ -84,7 +84,7 @@
                     <tbody>
                         @forelse ($rows as $row)
                             <tr>
-                                <td data-label="Étudiant">{{ $row['student']->PrenomEtud }} {{ $row['student']->NomEtud }}</td>
+                                <td data-label="Étudiant">{{ $row['student']->prenom }} {{ $row['student']->nom }}</td>
                                 @if ($row['average'] === null)
                                     <td data-label="Moyenne du module /20" colspan="2" class="bilan_muted">Aucune évaluation</td>
                                 @else

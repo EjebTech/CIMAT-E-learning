@@ -85,7 +85,7 @@ class MoyenneEtudiant
      */
     public function notesDe(Etudiant $student, Collection $evaluations): Collection
     {
-        return $this->notesDesEtudiants([$student->MatEtud], $evaluations->pluck('CodeEval'))->get($student->MatEtud, collect());
+        return $this->notesDesEtudiants([$student->id], $evaluations->pluck('CodeEval'))->get($student->id, collect());
     }
 
     /**
@@ -150,7 +150,7 @@ class MoyenneEtudiant
      */
     public function desMembres(Groupe $group, ?int $moduleId = null, bool $toutCompte = false): Collection
     {
-        $memberIds = $group->etudiantsActuels()->pluck('etudiants.MatEtud');
+        $memberIds = $group->etudiantsActuels()->pluck('etudiants.id');
         $evaluations = $group->evaluations()
             ->when($moduleId !== null, fn ($query) => $query->where('IdMod', $moduleId))
             ->get()

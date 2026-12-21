@@ -53,7 +53,7 @@ class ConnectedIdentityTest extends TestCase
         $evaluation = $this->createEvaluation();
 
         $this->assertSame('etudiant', $evaluation->fresh()->user_type);
-        $this->assertSame($student->MatEtud, $evaluation->fresh()->user_id);
+        $this->assertSame($student->id, $evaluation->fresh()->user_id);
     }
 
     public function test_an_update_by_another_user_replaces_the_author(): void
@@ -178,20 +178,20 @@ class ConnectedIdentityTest extends TestCase
     {
         $student = $this->createStudent('etudiant@example.test');
         $this->actingAsStudent($student);
-        $payload = ['PrenomEtud' => 'Jean', 'NomEtud' => 'Dupont', 'EmailEtud' => 'etudiant@example.test', 'MdpEtud' => 'nouveau-secret', 'MdpEtud_confirmation' => 'nouveau-secret'];
+        $payload = ['prenom' => 'Jean', 'nom' => 'Dupont', 'email' => 'etudiant@example.test', 'password' => 'nouveau-secret', 'password_confirmation' => 'nouveau-secret'];
 
         $this->put('/Student/Profile', [...$payload, 'current_password' => 'incorrect'])
             ->assertSessionHasErrors(['current_password' => 'Le mot de passe actuel est incorrect.']);
         $this->put('/Student/Profile', $payload)
             ->assertSessionHasErrors('current_password');
-        $this->assertTrue(Hash::check(self::PASSWORD, $student->fresh()->MdpEtud));
+        $this->assertTrue(Hash::check(self::PASSWORD, $student->fresh()->password));
 
-        $this->put('/Student/Profile', [...$payload, 'current_password' => self::PASSWORD, 'MdpEtud_confirmation' => 'autre'])
-            ->assertSessionHasErrors('MdpEtud');
+        $this->put('/Student/Profile', [...$payload, 'current_password' => self::PASSWORD, 'password_confirmation' => 'autre'])
+            ->assertSessionHasErrors('password');
 
         $this->put('/Student/Profile', [...$payload, 'current_password' => self::PASSWORD])->assertSessionHasNoErrors();
 
-        $this->assertTrue(Hash::check('nouveau-secret', $student->fresh()->MdpEtud));
+        $this->assertTrue(Hash::check('nouveau-secret', $student->fresh()->password));
         $this->assertAuthenticatedAs($student->fresh(), 'etudiant');
     }
 
@@ -215,12 +215,12 @@ class ConnectedIdentityTest extends TestCase
         $student = $this->createStudent('etudiant@example.test');
         $this->createStudent('autre@example.test');
         $this->actingAsStudent($student);
-        $payload = ['PrenomEtud' => 'Jean', 'NomEtud' => 'Dupont', 'EmailEtud' => 'etudiant@example.test'];
+        $payload = ['prenom' => 'Jean', 'nom' => 'Dupont', 'email' => 'etudiant@example.test'];
 
         $this->put('/Student/Profile', $payload)->assertSessionHasNoErrors();
-        $this->put('/Student/Profile', [...$payload, 'EmailEtud' => 'autre@example.test'])->assertSessionHasErrors('EmailEtud');
+        $this->put('/Student/Profile', [...$payload, 'email' => 'autre@example.test'])->assertSessionHasErrors('email');
         $this->createTeacher('prof@example.test');
-        $this->put('/Student/Profile', [...$payload, 'EmailEtud' => 'prof@example.test'])->assertSessionHasNoErrors();
+        $this->put('/Student/Profile', [...$payload, 'email' => 'prof@example.test'])->assertSessionHasNoErrors();
     }
 
     public function test_an_administrator_changing_their_own_password_must_give_the_current_one(): void
@@ -259,7 +259,7 @@ class ConnectedIdentityTest extends TestCase
 
     private function createStudent(string $email): Etudiant
     {
-        return Etudiant::create(['NomEtud' => 'Dupont', 'PrenomEtud' => 'Jean', 'EmailEtud' => $email, 'MdpEtud' => Hash::make(self::PASSWORD)]);
+        return Etudiant::create(['nom' => 'Dupont', 'prenom' => 'Jean', 'email' => $email, 'password' => Hash::make(self::PASSWORD)]);
     }
 
     private function createEvaluation(): Evaluation

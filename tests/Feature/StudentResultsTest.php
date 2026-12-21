@@ -34,14 +34,14 @@ class StudentResultsTest extends TestCase
         $this->first = Groupe::create(['NomGroupe' => 'Groupe A', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-12']);
         $this->second = Groupe::create(['NomGroupe' => 'Groupe B', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-12']);
         $this->student = Etudiant::create([
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
-            'IdForm' => $formation->IdForm,
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
+            'password' => 'not-used-in-this-test',
+            'formation_id' => $formation->IdForm,
             'SessionInscription' => '2026-12',
         ]);
-        $this->first->etudiants()->attach($this->student->MatEtud, ['DateDebut' => '2026-09-01']);
+        $this->first->etudiants()->attach($this->student->id, ['DateDebut' => '2026-09-01']);
     }
 
     public function test_indicators_cover_the_current_group_and_former_groups_are_listed_apart(): void
@@ -75,7 +75,7 @@ class StudentResultsTest extends TestCase
 
     public function test_student_without_a_current_group_sees_a_message_and_the_former_groups(): void
     {
-        $this->first->etudiants()->updateExistingPivot($this->student->MatEtud, ['DateFin' => '2026-12-01']);
+        $this->first->etudiants()->updateExistingPivot($this->student->id, ['DateFin' => '2026-12-01']);
 
         $this->results()
             ->assertOk()
@@ -117,7 +117,7 @@ class StudentResultsTest extends TestCase
 
     public function test_two_current_groups_give_two_cards_and_no_combined_average(): void
     {
-        $this->second->etudiants()->attach($this->student->MatEtud, ['DateDebut' => '2026-11-01']);
+        $this->second->etudiants()->attach($this->student->id, ['DateDebut' => '2026-11-01']);
         $this->createGradedSubmission($this->first, 'Devoir un', 10);
         $this->createGradedSubmission($this->second, 'Devoir deux', 16);
 
@@ -140,7 +140,7 @@ class StudentResultsTest extends TestCase
 
     public function test_the_dashboard_shows_the_card_of_the_most_recent_current_group(): void
     {
-        $this->second->etudiants()->attach($this->student->MatEtud, ['DateDebut' => '2026-11-01']);
+        $this->second->etudiants()->attach($this->student->id, ['DateDebut' => '2026-11-01']);
         $this->createGradedSubmission($this->first, 'Devoir un', 10);
         $this->createGradedSubmission($this->second, 'Devoir deux', 16);
 
@@ -148,7 +148,7 @@ class StudentResultsTest extends TestCase
             ->assertSeeInOrder(['Moyenne actuelle', '16,00', 'Groupe B'])
             ->assertDontSee('Moyenne Générale');
 
-        $this->second->etudiants()->updateExistingPivot($this->student->MatEtud, ['Moyenne' => 5.86, 'Resultat' => 'echoue']);
+        $this->second->etudiants()->updateExistingPivot($this->student->id, ['Moyenne' => 5.86, 'Resultat' => 'echoue']);
         $this->second->update(['TermineLe' => now()]);
 
         $this->get($this->studentSpace($this->student))->assertOk()
@@ -168,11 +168,11 @@ class StudentResultsTest extends TestCase
     {
         $group->update(['TermineLe' => now()]);
 
-        if (! $group->etudiants()->whereKey($this->student->MatEtud)->exists()) {
-            $group->etudiants()->attach($this->student->MatEtud, ['DateDebut' => '2026-01-01', 'DateFin' => '2026-06-01']);
+        if (! $group->etudiants()->whereKey($this->student->id)->exists()) {
+            $group->etudiants()->attach($this->student->id, ['DateDebut' => '2026-01-01', 'DateFin' => '2026-06-01']);
         }
 
-        $group->etudiants()->updateExistingPivot($this->student->MatEtud, ['Moyenne' => $average, 'Resultat' => $result]);
+        $group->etudiants()->updateExistingPivot($this->student->id, ['Moyenne' => $average, 'Resultat' => $result]);
     }
 
     private function results(): TestResponse
@@ -183,7 +183,7 @@ class StudentResultsTest extends TestCase
     private function createGradedSubmission(Groupe $group, string $title, int $grade): void
     {
         $evaluation = Evaluation::create(['TitreEval' => $title, 'TypeEval' => 'devoir', 'MatProf' => 1, 'IdGroupe' => $group->IdGroupe]);
-        $submission = Rendu::create(['FichierRendu' => 'rendus/copie.pdf', 'MatEtud' => $this->student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $submission = Rendu::create(['FichierRendu' => 'rendus/copie.pdf', 'MatEtud' => $this->student->id, 'CodeEval' => $evaluation->CodeEval]);
         Correction::create(['CodeRendu' => $submission->CodeRendu, 'Note' => $grade]);
     }
 }

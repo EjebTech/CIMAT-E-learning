@@ -20,17 +20,17 @@ class AdminDashboardTest extends TestCase
     public function test_dashboard_counts_and_recent_students_come_from_the_database(): void
     {
         Etudiant::create([
-            'NomEtud' => 'Ancien',
-            'PrenomEtud' => 'Apprenant',
-            'EmailEtud' => 'ancien@example.test',
-            'MdpEtud' => 'password',
+            'nom' => 'Ancien',
+            'prenom' => 'Apprenant',
+            'email' => 'ancien@example.test',
+            'password' => 'password',
             'created_at' => now()->subDays(2),
         ]);
         Etudiant::create([
-            'NomEtud' => 'Récent',
-            'PrenomEtud' => 'Apprenant',
-            'EmailEtud' => 'recent@example.test',
-            'MdpEtud' => 'password',
+            'nom' => 'Récent',
+            'prenom' => 'Apprenant',
+            'email' => 'recent@example.test',
+            'password' => 'password',
             'created_at' => now(),
         ]);
         $professeur = Professeur::create([
@@ -70,7 +70,7 @@ class AdminDashboardTest extends TestCase
 
         $this->assertSame(
             ['recent@example.test', 'ancien@example.test'],
-            $response->viewData('etudiants')->pluck('EmailEtud')->all()
+            $response->viewData('etudiants')->pluck('email')->all()
         );
     }
 

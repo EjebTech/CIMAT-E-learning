@@ -94,8 +94,8 @@
                     <tbody>
                         @forelse ($etudiants as $etudiant)
                             @php
-                                $firstName = $etudiant->PrenomEtud ?? '';
-                                $lastName = $etudiant->NomEtud ?? '';
+                                $firstName = $etudiant->prenom ?? '';
+                                $lastName = $etudiant->nom ?? '';
                                 $fullName = trim($firstName . ' ' . $lastName);
                             @endphp
                             <tr>
@@ -104,11 +104,11 @@
                                         <span class="table_avatar">{{ mb_strtoupper(mb_substr($firstName, 0, 1) . mb_substr($lastName, 0, 1)) }}</span>
                                         <div>
                                             <strong>{{ $fullName }}</strong>
-                                            <small>{{ $etudiant->EmailEtud }}</small>
+                                            <small>{{ $etudiant->email }}</small>
                                         </div>
                                     </div>
                                 </td>
-                                <td>{{ $etudiant->TelEtud ?? '—' }}</td>
+                                <td>{{ $etudiant->tel ?? '—' }}</td>
                                 <td>{{ $etudiant->created_at?->format('d/m/Y') ?? '—' }}</td>
                                 <td>
                                     <div class="table_actions">

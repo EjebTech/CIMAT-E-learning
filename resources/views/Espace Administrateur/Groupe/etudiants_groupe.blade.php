@@ -37,7 +37,7 @@
                     @forelse ($members as $student)
                         @php($currentFormation = $student->formation ?? $group->formation)
                         <tr>
-                            <td><strong>{{ $student->PrenomEtud }} {{ $student->NomEtud }}</strong></td>
+                            <td><strong>{{ $student->prenom }} {{ $student->nom }}</strong></td>
                             <td>{{ \Illuminate\Support\Carbon::parse($student->pivot->DateDebut)->format('d/m/Y') }}</td>
                             <td>
                                 <div class="table_actions">
@@ -49,7 +49,7 @@
                                                 <select name="IdGroupeCible" required
                                                     data-formation="{{ $currentFormation?->IdForm }}"
                                                     data-formation-name="{{ $currentFormation?->NomForm }}"
-                                                    aria-label="Groupe de destination de {{ $student->PrenomEtud }} {{ $student->NomEtud }}">
+                                                    aria-label="Groupe de destination de {{ $student->prenom }} {{ $student->nom }}">
                                                     <option value="">-- Autre groupe --</option>
                                                     @foreach ($otherGroups as $formationName => $formationGroups)
                                                         <optgroup label="{{ $formationName }}">
@@ -116,16 +116,16 @@
                 <div class="group_student_list">
                     @foreach ($eligibleStudents as $student)
                         <label>
-                            <input type="checkbox" name="Etudiants[]" value="{{ $student->MatEtud }}"
-                                @checked(in_array($student->MatEtud, (array) old('Etudiants', [])))>
-                            {{ $student->PrenomEtud }} {{ $student->NomEtud }}
+                            <input type="checkbox" name="Etudiants[]" value="{{ $student->id }}"
+                                @checked(in_array($student->id, (array) old('Etudiants', [])))>
+                            {{ $student->prenom }} {{ $student->nom }}
                         </label>
                     @endforeach
                     @foreach ($otherStudents as $student)
                         <label data-other-student style="display:none;">
-                            <input type="checkbox" name="Etudiants[]" value="{{ $student->MatEtud }}"
-                                @checked(in_array($student->MatEtud, (array) old('Etudiants', [])))>
-                            {{ $student->PrenomEtud }} {{ $student->NomEtud }}
+                            <input type="checkbox" name="Etudiants[]" value="{{ $student->id }}"
+                                @checked(in_array($student->id, (array) old('Etudiants', [])))>
+                            {{ $student->prenom }} {{ $student->nom }}
                             <small style="color:#64748b;">{{ $student->formation?->NomForm ?? 'Formation non renseignée' }} · {{ $student->session_libelle ? 'Inscrit en '.mb_strtolower($student->session_libelle) : 'Inscription non renseignée' }}</small>
                         </label>
                     @endforeach
@@ -148,7 +148,7 @@
         <div style="padding:20px;">
             @forelse ($formerMembers as $student)
                 <p style="margin:0 0 6px;">
-                    {{ $student->PrenomEtud }} {{ $student->NomEtud }},
+                    {{ $student->prenom }} {{ $student->nom }},
                     du {{ \Illuminate\Support\Carbon::parse($student->pivot->DateDebut)->format('d/m/Y') }}
                     au {{ \Illuminate\Support\Carbon::parse($student->pivot->DateFin)->format('d/m/Y') }}
                 </p>

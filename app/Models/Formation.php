@@ -29,7 +29,7 @@ class Formation extends Model
 
     public function etudiants(): HasMany
     {
-        return $this->hasMany(Etudiant::class, 'IdForm', 'IdForm');
+        return $this->hasMany(Etudiant::class, 'formation_id', 'IdForm');
     }
 
     public function modules(): BelongsToMany

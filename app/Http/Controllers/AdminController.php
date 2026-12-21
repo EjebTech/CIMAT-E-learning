@@ -53,7 +53,7 @@ class AdminController extends Controller
         $professeurs = Professeur::query()->with(['groupes', 'specialite'])->get();
         $etudiants = Etudiant::query()
             ->latest('created_at')
-            ->latest('MatEtud')
+            ->latest('id')
             ->limit(5)
             ->get();
 
@@ -436,15 +436,15 @@ class AdminController extends Controller
             ]);
         // Tout étudiant sans groupe actuel peut être placé, quelle que soit sa date d'inscription.
         $etudiants = Etudiant::query()
-            ->whereNotNull('IdForm')
+            ->whereNotNull('formation_id')
             ->whereDoesntHave('groupesActifs')
             ->dansValidite()
             ->sansReussite()
-            ->orderBy('NomEtud')
-            ->orderBy('PrenomEtud')
-            ->get(['MatEtud', 'NomEtud', 'PrenomEtud', 'IdForm', 'SessionInscription'])
+            ->orderBy('nom')
+            ->orderBy('prenom')
+            ->get(['id', 'nom', 'prenom', 'formation_id', 'SessionInscription'])
             ->each(fn (Etudiant $student) => $student->setAttribute('SessionsEchouees', $student->groupes()
-                ->where('groupes.IdForm', $student->IdForm)
+                ->where('groupes.IdForm', $student->formation_id)
                 ->wherePivot('Resultat', 'echoue')
                 ->pluck('groupes.SessionInscription')
                 ->filter()
@@ -540,15 +540,15 @@ class AdminController extends Controller
     public function groupStudents(Groupe $group): View
     {
         $group->load('formation');
-        $members = $group->etudiantsActuels()->with('formation')->orderBy('NomEtud')->orderBy('PrenomEtud')->get();
+        $members = $group->etudiantsActuels()->with('formation')->orderBy('nom')->orderBy('prenom')->get();
         $formerMembers = $group->etudiants()->wherePivotNotNull('DateFin')->orderByPivot('DateFin', 'desc')->get();
         $eligibleStudents = Etudiant::query()
-            ->where('IdForm', $group->IdForm)
+            ->where('formation_id', $group->IdForm)
             ->whereDoesntHave('groupesActifs')
             ->dansValidite()
             ->sansReussite($group->IdForm)
-            ->orderBy('NomEtud')
-            ->orderBy('PrenomEtud')
+            ->orderBy('nom')
+            ->orderBy('prenom')
             ->get();
         // Étudiants sans groupe d'une autre formation.
         $otherStudents = Etudiant::query()
@@ -557,8 +557,8 @@ class AdminController extends Controller
             ->dansValidite()
             ->sansReussite($group->IdForm)
             ->whereKeyNot($eligibleStudents->modelKeys())
-            ->orderBy('NomEtud')
-            ->orderBy('PrenomEtud')
+            ->orderBy('nom')
+            ->orderBy('prenom')
             ->get();
         $otherGroups = Groupe::query()
             ->with('formation')
@@ -589,7 +589,7 @@ class AdminController extends Controller
                     throw ValidationException::withMessages(['Etudiants' => $student->messageDejaAffecte($student->groupesActifs()->first())]);
                 }
 
-                $this->joinGroup($group, $student->MatEtud);
+                $this->joinGroup($group, $student->id);
                 $this->alignFormation($student, $group);
             }
         });
@@ -609,26 +609,26 @@ class AdminController extends Controller
         }
 
         DB::transaction(function () use ($group, $target, $student): void {
-            $this->lockAvailableStudents([$student->MatEtud], $target->SessionInscription, $group->IdGroupe, 'IdGroupeCible');
+            $this->lockAvailableStudents([$student->id], $target->SessionInscription, $group->IdGroupe, 'IdGroupeCible');
 
-            $this->leaveGroup($group, $student->MatEtud);
-            $this->joinGroup($target, $student->MatEtud);
+            $this->leaveGroup($group, $student->id);
+            $this->joinGroup($target, $student->id);
 
             $this->alignFormation($student, $target);
         });
 
         return to_route('Administrateur.etudiants-du-groupe', $group)
-            ->with('success', "{$student->PrenomEtud} {$student->NomEtud} a été déplacé vers le groupe {$target->NomGroupe}.");
+            ->with('success', "{$student->prenom} {$student->nom} a été déplacé vers le groupe {$target->NomGroupe}.");
     }
 
     public function removeStudent(Groupe $group, Etudiant $student): RedirectResponse
     {
         $removed = DB::transaction(function () use ($group, $student): bool {
-            if (! $group->etudiantsActuels()->whereKey($student->MatEtud)->exists()) {
+            if (! $group->etudiantsActuels()->whereKey($student->id)->exists()) {
                 return false;
             }
 
-            $this->leaveGroup($group, $student->MatEtud);
+            $this->leaveGroup($group, $student->id);
 
             return true;
         });
@@ -639,7 +639,7 @@ class AdminController extends Controller
         }
 
         return to_route('Administrateur.etudiants-du-groupe', $group)
-            ->with('success', "{$student->PrenomEtud} {$student->NomEtud} a été retiré du groupe.");
+            ->with('success', "{$student->prenom} {$student->nom} a été retiré du groupe.");
     }
 
     /**
@@ -653,7 +653,7 @@ class AdminController extends Controller
      */
     private function lockAvailableStudents(array $studentIds, ?string $session, ?int $ignoredGroupId = null, string $errorKey = 'Etudiants'): Collection
     {
-        $students = Etudiant::query()->whereKey($studentIds)->orderBy('MatEtud')->lockForUpdate()->get();
+        $students = Etudiant::query()->whereKey($studentIds)->orderBy('id')->lockForUpdate()->get();
 
         foreach ($students as $student) {
             $conflict = $student->groupeEnConflit($session, $ignoredGroupId);
@@ -686,12 +686,12 @@ class AdminController extends Controller
      */
     private function alignFormation(Etudiant $student, Groupe $group): void
     {
-        if ($group->IdForm === null || $student->IdForm === $group->IdForm) {
+        if ($group->IdForm === null || $student->formation_id === $group->IdForm) {
             return;
         }
 
         $student->update([
-            'IdForm' => $group->IdForm,
+            'formation_id' => $group->IdForm,
             'SessionInscription' => $group->SessionInscription ?? $student->SessionInscription,
         ]);
     }
@@ -1041,17 +1041,17 @@ class AdminController extends Controller
             ->filter()
             ->mapWithKeys(fn (string $session): array => [$session => Carbon::createFromFormat('!Y-m', $session)->locale('fr')->translatedFormat('F Y')]);
         $etudiants = Etudiant::query()->with(['formation', 'groupesActuels'])
-            ->when($formationFilter !== null, fn (Builder $query) => $query->where('etudiants.IdForm', $formationFilter))
+            ->when($formationFilter !== null, fn (Builder $query) => $query->where('etudiants.formation_id', $formationFilter))
             ->when($sessionFilter === 'sans-groupe', fn (Builder $query) => $query->whereDoesntHave('groupesActuels'))
             ->when($sessionFilter !== null && $sessionFilter !== 'sans-groupe', fn (Builder $query) => $query->whereHas(
                 'groupesActuels',
                 fn (Builder $groups) => $groups->where('groupes.SessionInscription', $sessionFilter)
             ))
-            ->recherche($search, ['NomEtud', 'PrenomEtud', 'EmailEtud'], ['formation' => ['NomForm'], 'groupesActuels' => ['NomGroupe']], fn (Builder $query, string $word) => $query->orWhereHas(
+            ->recherche($search, ['nom', 'prenom', 'email'], ['formation' => ['NomForm'], 'groupesActuels' => ['NomGroupe']], fn (Builder $query, string $word) => $query->orWhereHas(
                 'groupesActuels',
                 fn (Builder $groups) => $groups->whereIn('groupes.SessionInscription', Groupe::sessionsCorrespondant($word))
             ))
-            ->orderByDesc('MatEtud')->paginate(10)->withQueryString();
+            ->orderByDesc('id')->paginate(10)->withQueryString();
         $total_etudiants = Etudiant::count();
 
         return view(
@@ -1081,12 +1081,12 @@ class AdminController extends Controller
     public function store(FormEtudiantRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $data['MdpEtud'] = Hash::make($data['MdpEtud']);
+        $data['password'] = Hash::make($data['password']);
         $etudiant = Etudiant::create($data);
 
         return $this->toList('Administrateur.liste-etudiants')->with(
             'success',
-            "L’étudiant {$etudiant->PrenomEtud} {$etudiant->NomEtud} a été enregistré avec succès."
+            "L’étudiant {$etudiant->prenom} {$etudiant->nom} a été enregistré avec succès."
         );
     }
 
@@ -1094,30 +1094,30 @@ class AdminController extends Controller
     {
         $data = $request->validated();
 
-        if (! array_key_exists('MdpEtud', $data) || $data['MdpEtud'] === null) {
-            unset($data['MdpEtud']);
+        if (! array_key_exists('password', $data) || $data['password'] === null) {
+            unset($data['password']);
         } else {
-            $data['MdpEtud'] = Hash::make($data['MdpEtud']);
+            $data['password'] = Hash::make($data['password']);
         }
 
         $student->update($data);
 
         return $this->toList('Administrateur.liste-etudiants')->with(
             'success',
-            "Les informations de l’étudiant {$student->PrenomEtud} {$student->NomEtud} ont été modifiées avec succès."
+            "Les informations de l’étudiant {$student->prenom} {$student->nom} ont été modifiées avec succès."
         );
     }
 
     public function destroy(Etudiant $student): RedirectResponse
     {
         if (
-            Rendu::query()->where('MatEtud', $student->MatEtud)->exists()
+            Rendu::query()->where('MatEtud', $student->id)->exists()
         ) {
             return $this->toList('Administrateur.liste-etudiants')
                 ->with('error', 'Impossible de supprimer cet étudiant : des rendus lui sont associés.');
         }
 
-        $name = "{$student->PrenomEtud} {$student->NomEtud}";
+        $name = "{$student->prenom} {$student->nom}";
         $student->groupes()->detach();
         $student->delete();
 

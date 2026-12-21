@@ -49,10 +49,10 @@ class ClotureCancellationTest extends TestCase
         $this->group->professeurs()->attach($this->safetyTeacher->MatProf, ['IdMod' => $this->safety->IdMod]);
         $this->group->professeurs()->attach($this->englishTeacher->MatProf, ['IdMod' => $this->english->IdMod]);
         $this->alice = Etudiant::create([
-            'NomEtud' => 'Alice', 'PrenomEtud' => 'Test', 'EmailEtud' => 'alice@example.test', 'MdpEtud' => 'x',
-            'IdForm' => $formation->IdForm, 'SessionInscription' => now()->format('Y-m'),
+            'nom' => 'Alice', 'prenom' => 'Test', 'email' => 'alice@example.test', 'password' => 'x',
+            'formation_id' => $formation->IdForm, 'SessionInscription' => now()->format('Y-m'),
         ]);
-        $this->group->etudiants()->attach($this->alice->MatEtud, ['DateDebut' => now()->toDateString()]);
+        $this->group->etudiants()->attach($this->alice->id, ['DateDebut' => now()->toDateString()]);
     }
 
     public function test_a_teacher_cancels_their_click_while_a_colleague_has_not_clicked(): void
@@ -72,7 +72,7 @@ class ClotureCancellationTest extends TestCase
     {
         $graded = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Corrigé');
         $open = $this->createEvaluation($this->safetyTeacher, $this->safety, 'À rendre');
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $graded->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $graded->CodeEval]);
         Correction::create(['Note' => 10, 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->safetyTeacher->MatProf]);
         $this->finish($this->safetyTeacher);
 
@@ -89,7 +89,7 @@ class ClotureCancellationTest extends TestCase
         $this->gradeRequest($this->safetyTeacher, $rendu)->assertSessionHas('success');
         $this->courseRequest($this->safetyTeacher)->assertSessionHasNoErrors();
         $this->submitRequest($open)->assertSessionHas('success');
-        $this->assertDatabaseHas('rendus', ['MatEtud' => $this->alice->MatEtud, 'CodeEval' => $open->CodeEval]);
+        $this->assertDatabaseHas('rendus', ['MatEtud' => $this->alice->id, 'CodeEval' => $open->CodeEval]);
         $this->assertDatabaseHas('evaluations', ['TitreEval' => 'Nouveau']);
         $this->assertDatabaseHas('cours', ['TitreCours' => 'Nouveau cours']);
         $this->assertEquals(15, $rendu->correction()->first()->Note);
@@ -124,12 +124,12 @@ class ClotureCancellationTest extends TestCase
         $this->grade($this->alice, $evaluation, 14);
         $this->finish($this->safetyTeacher);
         $this->finish($this->englishTeacher);
-        $pivot = $this->group->etudiants()->whereKey($this->alice->MatEtud)->first()->pivot;
+        $pivot = $this->group->etudiants()->whereKey($this->alice->id)->first()->pivot;
         $this->assertEquals(14, $pivot->Moyenne);
 
         $this->cancel($this->safetyTeacher)->assertSessionHas('error', Groupe::MESSAGE_TERMINE);
 
-        $after = $this->group->etudiants()->whereKey($this->alice->MatEtud)->first()->pivot;
+        $after = $this->group->etudiants()->whereKey($this->alice->id)->first()->pivot;
         $this->assertTrue($this->group->fresh()->estTermine());
         $this->assertEquals(14, $after->Moyenne);
         $this->assertSame('reussi', $after->Resultat);
@@ -137,12 +137,12 @@ class ClotureCancellationTest extends TestCase
 
     public function test_a_cancellation_never_touches_average_and_result(): void
     {
-        $this->group->etudiants()->updateExistingPivot($this->alice->MatEtud, ['Moyenne' => 12.5, 'Resultat' => 'reussi']);
+        $this->group->etudiants()->updateExistingPivot($this->alice->id, ['Moyenne' => 12.5, 'Resultat' => 'reussi']);
         $this->finish($this->safetyTeacher);
 
         $this->cancel($this->safetyTeacher)->assertSessionHas('success');
 
-        $pivot = $this->group->etudiants()->whereKey($this->alice->MatEtud)->first()->pivot;
+        $pivot = $this->group->etudiants()->whereKey($this->alice->id)->first()->pivot;
         $this->assertEquals(12.5, $pivot->Moyenne);
         $this->assertSame('reussi', $pivot->Resultat);
     }
@@ -171,13 +171,13 @@ class ClotureCancellationTest extends TestCase
 
         $this->finish($this->safetyTeacher);
 
-        $this->assertSame(0.0, $this->group->moyennesDesMembres()->get($this->alice->MatEtud));
+        $this->assertSame(0.0, $this->group->moyennesDesMembres()->get($this->alice->id));
         $this->get($this->studentSpace($this->alice, '/Results'))->assertOk()->assertSee('0,00');
         $parcours()->assertSee('Moyenne actuelle : 0,00');
 
         $this->cancel($this->safetyTeacher);
 
-        $this->assertNull($this->group->moyennesDesMembres()->get($this->alice->MatEtud));
+        $this->assertNull($this->group->moyennesDesMembres()->get($this->alice->id));
         $this->assertNull($this->get($this->studentSpace($this->alice, '/Results'))->viewData('groupCards')->first()['average']);
         $parcours()->assertSee('Moyenne actuelle : —');
     }
@@ -269,7 +269,7 @@ class ClotureCancellationTest extends TestCase
 
     private function grade(Etudiant $student, Evaluation $evaluation, float $note): void
     {
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $student->id, 'CodeEval' => $evaluation->CodeEval]);
         Correction::create(['Note' => $note, 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $evaluation->MatProf]);
     }
 }

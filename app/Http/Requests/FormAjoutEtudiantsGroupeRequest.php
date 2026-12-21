@@ -38,9 +38,9 @@ class FormAjoutEtudiantsGroupeRequest extends FormRequest
                 'bail',
                 'integer',
                 'distinct',
-                Rule::exists('etudiants', 'MatEtud')->where(function ($query) use ($group, $allStudents): void {
+                Rule::exists('etudiants', 'id')->where(function ($query) use ($group, $allStudents): void {
                     if (! $allStudents) {
-                        $query->where('IdForm', $group->IdForm);
+                        $query->where('formation_id', $group->IdForm);
                     }
                 }),
                 function (string $attribute, mixed $value, Closure $fail) use ($group): void {

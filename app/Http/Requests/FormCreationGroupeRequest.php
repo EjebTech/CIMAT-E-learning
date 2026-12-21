@@ -66,7 +66,7 @@ class FormCreationGroupeRequest extends FormRequest
                 'bail',
                 'integer',
                 'distinct',
-                Rule::exists('etudiants', 'MatEtud')->where('IdForm', $this->input('IdForm')),
+                Rule::exists('etudiants', 'id')->where('formation_id', $this->input('IdForm')),
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $student = Etudiant::find($value);
 

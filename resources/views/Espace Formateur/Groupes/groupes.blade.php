@@ -23,7 +23,7 @@
 		@php
 			$totalEvaluations = $evaluations->count();
 			$firstStudent = $students->first();
-			$initials = fn ($student) => mb_strtoupper(mb_substr($student->PrenomEtud, 0, 1).mb_substr($student->NomEtud, 0, 1));
+			$initials = fn ($student) => mb_strtoupper(mb_substr($student->prenom, 0, 1).mb_substr($student->nom, 0, 1));
 		@endphp
 		<header class="groups_page_header">
 			<div>
@@ -77,8 +77,8 @@
 				<div class="students_grid">
 					@forelse ($students as $student)
 						<button class="student_card {{ $loop->first ? 'student_card-selected' : '' }}" type="button"
-							data-student-name="{{ $student->PrenomEtud }} {{ $student->NomEtud }}"
-							data-student-id="{{ $student->MatEtud }}"
+							data-student-name="{{ $student->prenom }} {{ $student->nom }}"
+							data-student-id="{{ $student->id }}"
 							data-student-initials="{{ $initials($student) }}"
 							data-student-average="@moyenne($student->moyenne)"
 							data-student-homework="{{ $student->devoirs_rendus }}"
@@ -86,7 +86,7 @@
 							<div class="student_card_identity">
 								<span class="student_initials initials-blue" aria-hidden="true">{{ $initials($student) }}</span>
 								<div>
-									<h3>{{ $student->PrenomEtud }} {{ $student->NomEtud }}</h3>
+									<h3>{{ $student->prenom }} {{ $student->nom }}</h3>
 								</div>
 							</div>
 							<div class="student_metrics">
@@ -104,7 +104,7 @@
 				<header class="student_detail_header">
 					<span class="student_initials student_detail_avatar initials-blue" id="detailInitials" aria-hidden="true">{{ $firstStudent ? $initials($firstStudent) : '' }}</span>
 					<div>
-						<h2 id="student-detail-title">{{ $firstStudent ? $firstStudent->PrenomEtud.' '.$firstStudent->NomEtud : 'Aucun apprenant' }}</h2>
+						<h2 id="student-detail-title">{{ $firstStudent ? $firstStudent->prenom.' '.$firstStudent->nom : 'Aucun apprenant' }}</h2>
 						<span>Groupe {{ $activeGroup->NomGroupe }}</span>
 					</div>
 				</header>

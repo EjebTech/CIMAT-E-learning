@@ -53,9 +53,9 @@ class PasswordMinimumLengthTest extends TestCase
                 'NomProf' => 'Koné', 'PrenomProf' => 'Ali', 'EmailProf' => 'ali@example.test',
                 'IdMod' => Module::create(['NomMod' => 'Accueil'])->IdMod,
             ]],
-            'student' => ['Administrateur.creer-etudiant', Etudiant::class, 'MdpEtud', [
-                'NomEtud' => 'Sy', 'PrenomEtud' => 'Moussa', 'EmailEtud' => 'moussa@example.test',
-                'IdForm' => Formation::create(['NomForm' => 'PNC'])->IdForm,
+            'student' => ['Administrateur.creer-etudiant', Etudiant::class, 'password', [
+                'nom' => 'Sy', 'prenom' => 'Moussa', 'email' => 'moussa@example.test',
+                'formation_id' => Formation::create(['NomForm' => 'PNC'])->IdForm,
                 'SessionMois' => '01', 'SessionAnnee' => (string) now()->year,
             ]],
         };
@@ -134,11 +134,11 @@ class PasswordMinimumLengthTest extends TestCase
 
         $formation = Formation::create(['NomForm' => 'PNC']);
         $data = [
-            'NomEtud' => 'Sy', 'PrenomEtud' => 'Moussa', 'EmailEtud' => 'moussa@example.test',
-            'IdForm' => $formation->IdForm, 'SessionInscription' => now()->format('Y-m'),
+            'nom' => 'Sy', 'prenom' => 'Moussa', 'email' => 'moussa@example.test',
+            'formation_id' => $formation->IdForm, 'SessionInscription' => now()->format('Y-m'),
         ];
-        $student = Etudiant::create([...$data, 'MdpEtud' => Hash::make(self::INITIAL)]);
+        $student = Etudiant::create([...$data, 'password' => Hash::make(self::INITIAL)]);
 
-        return [$student, 'MdpEtud', [...$data, 'SessionMois' => now()->format('m'), 'SessionAnnee' => now()->format('Y')]];
+        return [$student, 'password', [...$data, 'SessionMois' => now()->format('m'), 'SessionAnnee' => now()->format('Y')]];
     }
 }

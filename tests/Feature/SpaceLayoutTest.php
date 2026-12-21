@@ -43,10 +43,10 @@ class SpaceLayoutTest extends TestCase
     public function test_the_student_space_shows_its_title(): void
     {
         $student = Etudiant::create([
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
+            'password' => 'not-used-in-this-test',
         ]);
 
         $this->get($this->studentSpace($student))

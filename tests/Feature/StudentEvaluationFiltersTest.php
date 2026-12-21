@@ -46,10 +46,10 @@ class StudentEvaluationFiltersTest extends TestCase
             'IdMod' => $this->english->IdMod,
         ]);
         $this->student = Etudiant::create([
-            'NomEtud' => 'Dupont',
-            'PrenomEtud' => 'Jean',
-            'EmailEtud' => 'jean@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
+            'nom' => 'Dupont',
+            'prenom' => 'Jean',
+            'email' => 'jean@example.test',
+            'password' => 'not-used-in-this-test',
         ]);
         $this->student->groupes()->attach($this->group->IdGroupe, ['DateDebut' => '2026-12-01']);
     }
@@ -195,7 +195,7 @@ class StudentEvaluationFiltersTest extends TestCase
         ]);
 
         if ($grade !== null || $submitted) {
-            $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+            $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->student->id, 'CodeEval' => $evaluation->CodeEval]);
 
             if ($grade !== null) {
                 Correction::create(['Note' => $grade, 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->teacher->MatProf]);

@@ -207,15 +207,15 @@ class AuthenticationTest extends TestCase
     {
         $first = $this->createStudent('premier@example.test');
         $second = $this->createStudent('second@example.test');
-        $first->update(['PrenomEtud' => 'Premiere']);
-        $second->update(['PrenomEtud' => 'Seconde']);
+        $first->update(['prenom' => 'Premiere']);
+        $second->update(['prenom' => 'Seconde']);
 
         $this->actingAsStudent($first);
         $this->get('/Student/Profile')->assertOk()->assertSee('premier@example.test')->assertDontSee('second@example.test');
 
         $this->actingAsStudent($second);
         $this->get('/Student/Profile')->assertOk()->assertSee('second@example.test')->assertDontSee('premier@example.test');
-        $this->assertSame($second->MatEtud, $this->get('/Student/Results')->viewData('etudiant')->MatEtud);
+        $this->assertSame($second->id, $this->get('/Student/Results')->viewData('etudiant')->id);
     }
 
     public function test_each_teacher_only_gets_their_own_data_at_the_same_address(): void
@@ -239,7 +239,7 @@ class AuthenticationTest extends TestCase
         $this->actingAsStudent($student);
         $this->actingAsTeacher($teacher);
 
-        $this->get("/Student/{$student->MatEtud}/Results")->assertNotFound();
+        $this->get("/Student/{$student->id}/Results")->assertNotFound();
         $this->get("/Teacher/{$teacher->MatProf}/Bilan")->assertNotFound();
     }
 
@@ -282,6 +282,6 @@ class AuthenticationTest extends TestCase
 
     private function createStudent(string $email): Etudiant
     {
-        return Etudiant::create(['NomEtud' => 'Etudiant', 'PrenomEtud' => 'Test', 'EmailEtud' => $email, 'MdpEtud' => Hash::make(self::PASSWORD)]);
+        return Etudiant::create(['nom' => 'Etudiant', 'prenom' => 'Test', 'email' => $email, 'password' => Hash::make(self::PASSWORD)]);
     }
 }

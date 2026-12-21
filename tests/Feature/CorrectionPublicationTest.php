@@ -177,7 +177,7 @@ class CorrectionPublicationTest extends TestCase
         $student = $this->createStudent('jean@example.test', $this->group);
         $rendu = Rendu::create([
             'FichierRendu' => 'rendus/devoir.pdf',
-            'MatEtud' => $student->MatEtud,
+            'MatEtud' => $student->id,
             'CodeEval' => $this->createEvaluation()->CodeEval,
         ]);
         $url = route('Administrateur.enregistrer-correction', $rendu);
@@ -198,7 +198,7 @@ class CorrectionPublicationTest extends TestCase
         $student = $this->createStudent('jean@example.test', $this->group);
         $rendu = Rendu::create([
             'FichierRendu' => 'rendus/devoir.pdf',
-            'MatEtud' => $student->MatEtud,
+            'MatEtud' => $student->id,
             'CodeEval' => $this->createEvaluation()->CodeEval,
         ]);
         Correction::create(['Note' => 10, 'CodeRendu' => $rendu->CodeRendu, 'MatAdmin' => 1]);
@@ -240,10 +240,10 @@ class CorrectionPublicationTest extends TestCase
     private function createStudent(string $email, Groupe $group): Etudiant
     {
         $student = Etudiant::create([
-            'NomEtud' => 'Dupont',
-            'PrenomEtud' => 'Jean',
-            'EmailEtud' => $email,
-            'MdpEtud' => 'not-used-in-this-test',
+            'nom' => 'Dupont',
+            'prenom' => 'Jean',
+            'email' => $email,
+            'password' => 'not-used-in-this-test',
         ]);
         $student->groupes()->attach($group->IdGroupe, ['DateDebut' => '2026-01-05']);
 

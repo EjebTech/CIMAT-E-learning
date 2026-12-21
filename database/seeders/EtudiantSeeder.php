@@ -24,13 +24,13 @@ class EtudiantSeeder extends Seeder
             $group = $groups[$index % $groups->count()];
 
             $etudiant = Etudiant::firstOrCreate(
-                ['EmailEtud' => $email],
+                ['email' => $email],
                 [
-                    'NomEtud' => $nom,
-                    'PrenomEtud' => $prenom,
-                    'TelEtud' => $tel,
-                    'MdpEtud' => Hash::make('password123'),
-                    'IdForm' => $group->IdForm,
+                    'nom' => $nom,
+                    'prenom' => $prenom,
+                    'tel' => $tel,
+                    'password' => Hash::make('password123'),
+                    'formation_id' => $group->IdForm,
                     'SessionInscription' => now()->format('Y-m'),
                 ]
             );

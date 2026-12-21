@@ -48,14 +48,14 @@ class ModuleClosureTest extends TestCase
         $this->group->professeurs()->attach($this->safetyTeacher->MatProf, ['IdMod' => $this->safety->IdMod]);
         $this->group->professeurs()->attach($this->englishTeacher->MatProf, ['IdMod' => $this->english->IdMod]);
         $this->alice = Etudiant::create([
-            'NomEtud' => 'Alice',
-            'PrenomEtud' => 'Test',
-            'EmailEtud' => 'alice@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
-            'IdForm' => $formation->IdForm,
+            'nom' => 'Alice',
+            'prenom' => 'Test',
+            'email' => 'alice@example.test',
+            'password' => 'not-used-in-this-test',
+            'formation_id' => $formation->IdForm,
             'SessionInscription' => now()->format('Y-m'),
         ]);
-        $this->group->etudiants()->attach($this->alice->MatEtud, ['DateDebut' => now()->toDateString()]);
+        $this->group->etudiants()->attach($this->alice->id, ['DateDebut' => now()->toDateString()]);
     }
 
     public function test_the_module_is_closed_as_soon_as_its_teacher_finishes_while_the_group_stays_active(): void
@@ -74,7 +74,7 @@ class ModuleClosureTest extends TestCase
     public function test_a_teacher_who_finished_can_no_longer_write_in_the_group_but_the_other_teacher_can(): void
     {
         $evaluation = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir sécurité');
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $evaluation->CodeEval]);
         Correction::create(['Note' => 10, 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->safetyTeacher->MatProf]);
         $this->finish($this->safetyTeacher)->assertSessionHas('success');
 
@@ -127,9 +127,9 @@ class ModuleClosureTest extends TestCase
     {
         $evaluation = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir sécurité');
         $englishEvaluation = $this->createEvaluation($this->englishTeacher, $this->english, 'Devoir anglais');
-        $englishRendu = Rendu::create(['FichierRendu' => 'rendus/b.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $englishEvaluation->CodeEval]);
+        $englishRendu = Rendu::create(['FichierRendu' => 'rendus/b.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $englishEvaluation->CodeEval]);
         $this->finish($this->safetyTeacher);
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $evaluation->CodeEval]);
         $payload = ['TitreEval' => 'Admin', 'TypeEval' => 'devoir', 'IdGroupe' => $this->group->IdGroupe, 'DateEcheance' => now()->addDay()->format('Y-m-d\TH:i')];
 
         $this->post(route('Administrateur.creer-evaluation'), [...$payload, 'MatProf' => $this->safetyTeacher->MatProf])
@@ -154,7 +154,7 @@ class ModuleClosureTest extends TestCase
         $safetyEvaluation = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir sécurité');
         $englishEvaluation = $this->createEvaluation($this->englishTeacher, $this->english, 'Devoir anglais');
         $this->finish($this->safetyTeacher);
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $safetyEvaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $safetyEvaluation->CodeEval]);
         $student = fn (string $path) => $this->studentSpace($this->alice, "{$path}");
         $file = fn () => ['FichierRendu' => UploadedFile::fake()->create('r.pdf', 10, 'application/pdf')];
 
@@ -167,7 +167,7 @@ class ModuleClosureTest extends TestCase
         $this->assertSame(1, substr_count($page->getContent(), 'onclick="openSubmissionForm('));
 
         $this->post($student("/Homework/{$englishEvaluation->CodeEval}/Submission"), $file())->assertSessionHas('success');
-        $this->assertDatabaseHas('rendus', ['MatEtud' => $this->alice->MatEtud, 'CodeEval' => $englishEvaluation->CodeEval]);
+        $this->assertDatabaseHas('rendus', ['MatEtud' => $this->alice->id, 'CodeEval' => $englishEvaluation->CodeEval]);
     }
 
     public function test_an_unsent_evaluation_of_a_closed_module_counts_zero_before_its_deadline(): void
@@ -175,13 +175,13 @@ class ModuleClosureTest extends TestCase
         $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir sécurité', now()->addMonth());
         $this->createEvaluation($this->englishTeacher, $this->english, 'Devoir anglais', now()->addMonth());
 
-        $this->assertNull($this->group->moyennesDesMembres()->get($this->alice->MatEtud));
+        $this->assertNull($this->group->moyennesDesMembres()->get($this->alice->id));
 
         $this->finish($this->safetyTeacher);
 
-        $this->assertSame(0.0, $this->group->moyennesDesMembres()->get($this->alice->MatEtud));
-        $this->assertSame(0.0, $this->group->moyennesDesMembres($this->safety->IdMod)->get($this->alice->MatEtud));
-        $this->assertNull($this->group->moyennesDesMembres($this->english->IdMod)->get($this->alice->MatEtud));
+        $this->assertSame(0.0, $this->group->moyennesDesMembres()->get($this->alice->id));
+        $this->assertSame(0.0, $this->group->moyennesDesMembres($this->safety->IdMod)->get($this->alice->id));
+        $this->assertNull($this->group->moyennesDesMembres($this->english->IdMod)->get($this->alice->id));
     }
 
     public function test_replacing_the_teacher_who_finished_reopens_the_module(): void

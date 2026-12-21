@@ -104,10 +104,10 @@ class AdminStudentPathTest extends TestCase
     private function createStudent(): Etudiant
     {
         return Etudiant::create([
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
+            'password' => 'not-used-in-this-test',
         ]);
     }
 
@@ -121,7 +121,7 @@ class AdminStudentPathTest extends TestCase
     private function createGradedSubmission(Etudiant $student, Groupe $group, int $grade): void
     {
         $evaluation = Evaluation::create(['TitreEval' => 'Devoir', 'TypeEval' => 'devoir', 'MatProf' => 1, 'IdGroupe' => $group->IdGroupe]);
-        $submission = Rendu::create(['FichierRendu' => 'rendus/copie.pdf', 'MatEtud' => $student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $submission = Rendu::create(['FichierRendu' => 'rendus/copie.pdf', 'MatEtud' => $student->id, 'CodeEval' => $evaluation->CodeEval]);
         Correction::create(['CodeRendu' => $submission->CodeRendu, 'Note' => $grade]);
     }
 }

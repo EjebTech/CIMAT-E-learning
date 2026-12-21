@@ -21,7 +21,7 @@ class Rendu extends Model
 
     public function etudiant(): BelongsTo
     {
-        return $this->belongsTo(Etudiant::class, 'MatEtud', 'MatEtud');
+        return $this->belongsTo(Etudiant::class, 'MatEtud', 'id');
     }
 
     public function evaluation(): BelongsTo

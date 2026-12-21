@@ -48,11 +48,11 @@ class AdminStudentFiltersTest extends TestCase
         $december = $this->createStudent('Alice', $this->pnc, $this->decemberGroup);
         $this->createStudent('Bob', $this->escale, $this->januaryGroup);
         $former = $this->createStudent('Claire', $this->pnc);
-        $this->januaryGroup->etudiants()->attach($former->MatEtud, ['DateDebut' => '2026-01-01', 'DateFin' => '2026-02-01']);
+        $this->januaryGroup->etudiants()->attach($former->id, ['DateDebut' => '2026-01-01', 'DateFin' => '2026-02-01']);
 
         $this->get(route('Administrateur.liste-etudiants', ['session' => '2026-12']))
             ->assertOk()
-            ->assertSee($december->EmailEtud)
+            ->assertSee($december->email)
             ->assertDontSee('bob@example.test')
             ->assertDontSee('claire@example.test');
         $this->get(route('Administrateur.liste-etudiants', ['session' => '2027-01']))
@@ -64,7 +64,7 @@ class AdminStudentFiltersTest extends TestCase
     {
         $this->createStudent('Alice', $this->pnc, $this->decemberGroup);
         $former = $this->createStudent('Claire', $this->pnc);
-        $this->decemberGroup->etudiants()->attach($former->MatEtud, ['DateDebut' => '2026-01-01', 'DateFin' => '2026-02-01']);
+        $this->decemberGroup->etudiants()->attach($former->id, ['DateDebut' => '2026-01-01', 'DateFin' => '2026-02-01']);
         $this->createStudent('Dan', $this->pnc);
 
         $this->get(route('Administrateur.liste-etudiants', ['session' => 'sans-groupe']))
@@ -135,15 +135,15 @@ class AdminStudentFiltersTest extends TestCase
     private function createStudent(string $name, Formation $formation, ?Groupe $group = null): Etudiant
     {
         $student = Etudiant::create([
-            'NomEtud' => $name,
-            'PrenomEtud' => 'Test',
-            'EmailEtud' => strtolower($name).'@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
-            'IdForm' => $formation->IdForm,
+            'nom' => $name,
+            'prenom' => 'Test',
+            'email' => strtolower($name).'@example.test',
+            'password' => 'not-used-in-this-test',
+            'formation_id' => $formation->IdForm,
             'SessionInscription' => '2026-12',
         ]);
 
-        $group?->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-12-01']);
+        $group?->etudiants()->attach($student->id, ['DateDebut' => '2026-12-01']);
 
         return $student;
     }

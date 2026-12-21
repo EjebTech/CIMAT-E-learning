@@ -49,14 +49,14 @@ class DataConsistencyTest extends TestCase
             'IdMod' => $this->module->IdMod,
         ]);
         $this->student = Etudiant::create([
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
+            'password' => 'not-used-in-this-test',
         ]);
         $this->group = $this->createGroup('Promo Décembre', '2026-12');
         $this->group->professeurs()->attach($this->teacher->MatProf, ['IdMod' => $this->module->IdMod]);
-        $this->group->etudiants()->attach($this->student->MatEtud, ['DateDebut' => '2026-12-01']);
+        $this->group->etudiants()->attach($this->student->id, ['DateDebut' => '2026-12-01']);
     }
 
     public function test_module_used_as_a_specialty_or_taught_in_a_group_cannot_be_deleted(): void
@@ -170,12 +170,12 @@ class DataConsistencyTest extends TestCase
         $former = $this->createGroup('Promo Mars', '2026-03');
         $former->professeurs()->attach($this->teacher->MatProf, ['IdMod' => $this->module->IdMod]);
         $formerStudent = Etudiant::create([
-            'NomEtud' => 'Traoré',
-            'PrenomEtud' => 'Binta',
-            'EmailEtud' => 'binta@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
+            'nom' => 'Traoré',
+            'prenom' => 'Binta',
+            'email' => 'binta@example.test',
+            'password' => 'not-used-in-this-test',
         ]);
-        $former->etudiants()->attach($formerStudent->MatEtud, ['DateDebut' => '2026-03-01']);
+        $former->etudiants()->attach($formerStudent->id, ['DateDebut' => '2026-03-01']);
 
         foreach ([$this->group, $former] as $group) {
             Cours::create(['TitreCours' => $group->NomGroupe, 'TypeCours' => 'video', 'IdMod' => $this->module->IdMod, 'MatProf' => $this->teacher->MatProf])
@@ -227,7 +227,7 @@ class DataConsistencyTest extends TestCase
 
         return Rendu::create([
             'FichierRendu' => 'rendus/copie.pdf',
-            'MatEtud' => $this->student->MatEtud,
+            'MatEtud' => $this->student->id,
             'CodeEval' => $evaluation->CodeEval,
         ]);
     }

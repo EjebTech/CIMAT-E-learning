@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
         studentList.replaceChildren();
 
         const students = selectedFormation()
-            ? data.etudiants.filter((student) => String(student.IdForm) === formationSelect.value)
+            ? data.etudiants.filter((student) => String(student.formation_id) === formationSelect.value)
             : [];
 
         students.forEach((student) => {
@@ -61,16 +61,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
             box.type = 'checkbox';
             box.name = 'Etudiants[]';
-            box.value = student.MatEtud;
+            box.value = student.id;
             const hasFailedSession = chosenSession() !== null && (student.SessionsEchouees ?? []).includes(chosenSession());
 
-            box.checked = !hasFailedSession && (checkedIds === null || checkedIds.includes(String(student.MatEtud)));
+            box.checked = !hasFailedSession && (checkedIds === null || checkedIds.includes(String(student.id)));
             box.disabled = hasFailedSession;
             registration.style.color = hasFailedSession ? '#b91c1c' : '#64748b';
             registration.textContent = hasFailedSession
                 ? 'A échoué à cette session : il/elle doit rejoindre une autre session'
                 : registrationLabel(student.SessionInscription);
-            label.append(box, ` ${student.NomEtud} ${student.PrenomEtud} `, registration);
+            label.append(box, ` ${student.nom} ${student.prenom} `, registration);
             studentList.append(label);
         });
 

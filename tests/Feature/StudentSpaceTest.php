@@ -128,7 +128,7 @@ class StudentSpaceTest extends TestCase
             ->assertSessionHas('success');
 
         $rendu = Rendu::firstOrFail();
-        $this->assertSame($this->student->MatEtud, $rendu->MatEtud);
+        $this->assertSame($this->student->id, $rendu->MatEtud);
         Storage::disk('public')->assertExists($rendu->FichierRendu);
     }
 
@@ -277,7 +277,7 @@ class StudentSpaceTest extends TestCase
     public function test_rank_only_counts_current_members(): void
     {
         $leaver = $this->createStudent('parti@example.com', $this->group);
-        $this->group->etudiants()->updateExistingPivot($leaver->MatEtud, ['DateFin' => now()->toDateString()]);
+        $this->group->etudiants()->updateExistingPivot($leaver->id, ['DateFin' => now()->toDateString()]);
 
         $this->get($this->url('/Results'))->assertOk()->assertViewHas('classSize', 1);
     }
@@ -285,38 +285,38 @@ class StudentSpaceTest extends TestCase
     public function test_student_can_update_profile_and_password(): void
     {
         $this->put($this->url('/Profile'), [
-            'PrenomEtud' => 'Jeanne',
-            'NomEtud' => 'Martin',
-            'EmailEtud' => 'jeanne@example.com',
-            'TelEtud' => '0102030405',
+            'prenom' => 'Jeanne',
+            'nom' => 'Martin',
+            'email' => 'jeanne@example.com',
+            'tel' => '0102030405',
             'current_password' => 'secret123',
-            'MdpEtud' => 'nouveaumdp',
-            'MdpEtud_confirmation' => 'nouveaumdp',
+            'password' => 'nouveaumdp',
+            'password_confirmation' => 'nouveaumdp',
         ])->assertSessionHas('success');
 
         $this->student->refresh();
-        $this->assertSame('Jeanne', $this->student->PrenomEtud);
-        $this->assertTrue(Hash::check('nouveaumdp', $this->student->MdpEtud));
+        $this->assertSame('Jeanne', $this->student->prenom);
+        $this->assertTrue(Hash::check('nouveaumdp', $this->student->password));
     }
 
     public function test_profile_update_keeps_password_when_left_empty_and_rejects_taken_email(): void
     {
         $this->createStudent('pris@example.com', $this->group);
-        $before = $this->student->MdpEtud;
+        $before = $this->student->password;
 
         $this->put($this->url('/Profile'), [
-            'PrenomEtud' => 'Jean',
-            'NomEtud' => 'Dupont',
-            'EmailEtud' => 'pris@example.com',
-        ])->assertSessionHasErrors('EmailEtud');
+            'prenom' => 'Jean',
+            'nom' => 'Dupont',
+            'email' => 'pris@example.com',
+        ])->assertSessionHasErrors('email');
 
         $this->put($this->url('/Profile'), [
-            'PrenomEtud' => 'Jean',
-            'NomEtud' => 'Dupont',
-            'EmailEtud' => 'jean@example.com',
+            'prenom' => 'Jean',
+            'nom' => 'Dupont',
+            'email' => 'jean@example.com',
         ])->assertSessionHas('success');
 
-        $this->assertSame($before, $this->student->fresh()->MdpEtud);
+        $this->assertSame($before, $this->student->fresh()->password);
     }
 
     private function url(string $path = '', ?Etudiant $student = null): string
@@ -343,10 +343,10 @@ class StudentSpaceTest extends TestCase
     private function createStudent(string $email, Groupe $group): Etudiant
     {
         $student = Etudiant::create([
-            'NomEtud' => 'Dupont',
-            'PrenomEtud' => 'Jean',
-            'EmailEtud' => $email,
-            'MdpEtud' => Hash::make('secret123'),
+            'nom' => 'Dupont',
+            'prenom' => 'Jean',
+            'email' => $email,
+            'password' => Hash::make('secret123'),
         ]);
         $student->groupes()->attach($group->IdGroupe, ['DateDebut' => now()->toDateString()]);
 
@@ -366,7 +366,7 @@ class StudentSpaceTest extends TestCase
 
         return Rendu::create([
             'FichierRendu' => 'rendus/ancien.pdf',
-            'MatEtud' => $this->student->MatEtud,
+            'MatEtud' => $this->student->id,
             'CodeEval' => $this->evaluation->CodeEval,
         ]);
     }

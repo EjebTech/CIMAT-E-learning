@@ -53,7 +53,7 @@ class StudentValidityTest extends TestCase
         $student = $this->createStudent('Test', $session);
 
         $this->assertSame($isValid, $student->estDansValidite());
-        $this->assertSame($isValid, Etudiant::query()->dansValidite()->whereKey($student->MatEtud)->exists());
+        $this->assertSame($isValid, Etudiant::query()->dansValidite()->whereKey($student->id)->exists());
         $this->assertSame($isValid, $student->estDansValidite(Carbon::parse($now)));
     }
 
@@ -80,7 +80,7 @@ class StudentValidityTest extends TestCase
 
         $students = $this->get(route('Administrateur.formulaire-creation-groupe'))->assertOk()->viewData('etudiants');
 
-        $this->assertSame([$valid->MatEtud], $students->pluck('MatEtud')->all());
+        $this->assertSame([$valid->id], $students->pluck('id')->all());
     }
 
     public function test_group_creation_refuses_a_student_past_their_delay(): void
@@ -89,7 +89,7 @@ class StudentValidityTest extends TestCase
         $expired = $this->createStudent('Expire', '2026-12');
         $teacher = $this->createTeacher();
 
-        $this->post(route('Administrateur.creer-groupe'), $this->creationPayload([$expired->MatEtud], $teacher))
+        $this->post(route('Administrateur.creer-groupe'), $this->creationPayload([$expired->id], $teacher))
             ->assertSessionHasErrors(['Etudiants.0' => $expired->messageValidite()]);
 
         $this->assertDatabaseCount('groupes', 0);
@@ -102,7 +102,7 @@ class StudentValidityTest extends TestCase
         $student = $this->createStudent('Limite', '2026-12');
         $teacher = $this->createTeacher();
 
-        $this->post(route('Administrateur.creer-groupe'), $this->creationPayload([$student->MatEtud], $teacher))
+        $this->post(route('Administrateur.creer-groupe'), $this->creationPayload([$student->id], $teacher))
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('etudiant_groupe', 1);
@@ -120,10 +120,10 @@ class StudentValidityTest extends TestCase
 
         $page = $this->get(route('Administrateur.etudiants-du-groupe', $group))->assertOk();
 
-        $this->assertSame([$valid->MatEtud], $page->viewData('eligibleStudents')->pluck('MatEtud')->all());
-        $this->assertSame([$otherValid->MatEtud], $page->viewData('otherStudents')->pluck('MatEtud')->all());
-        $this->assertNotContains($expired->MatEtud, $page->viewData('eligibleStudents')->pluck('MatEtud')->all());
-        $this->assertNotContains($otherExpired->MatEtud, $page->viewData('otherStudents')->pluck('MatEtud')->all());
+        $this->assertSame([$valid->id], $page->viewData('eligibleStudents')->pluck('id')->all());
+        $this->assertSame([$otherValid->id], $page->viewData('otherStudents')->pluck('id')->all());
+        $this->assertNotContains($expired->id, $page->viewData('eligibleStudents')->pluck('id')->all());
+        $this->assertNotContains($otherExpired->id, $page->viewData('otherStudents')->pluck('id')->all());
     }
 
     public function test_adding_students_to_a_group_is_all_or_nothing_when_one_is_past_their_delay(): void
@@ -134,14 +134,14 @@ class StudentValidityTest extends TestCase
         $expired = $this->createStudent('Expire', '2026-12');
         $otherFormationExpired = $this->createStudent('Autre', '2026-06', Formation::create(['NomForm' => 'Fret']));
 
-        $this->post(route('Administrateur.ajouter-etudiants', $group), ['Etudiants' => [$valid->MatEtud, $expired->MatEtud]])
+        $this->post(route('Administrateur.ajouter-etudiants', $group), ['Etudiants' => [$valid->id, $expired->id]])
             ->assertSessionHasErrors(['Etudiants.1' => $expired->messageValidite()]);
-        $this->post(route('Administrateur.ajouter-etudiants', $group), ['Etudiants' => [$otherFormationExpired->MatEtud], 'AutresFormations' => 1])
+        $this->post(route('Administrateur.ajouter-etudiants', $group), ['Etudiants' => [$otherFormationExpired->id], 'AutresFormations' => 1])
             ->assertSessionHasErrors(['Etudiants.0' => $otherFormationExpired->messageValidite()]);
 
         $this->assertDatabaseCount('etudiant_groupe', 0);
 
-        $this->post(route('Administrateur.ajouter-etudiants', $group), ['Etudiants' => [$valid->MatEtud]])->assertSessionHasNoErrors();
+        $this->post(route('Administrateur.ajouter-etudiants', $group), ['Etudiants' => [$valid->id]])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('etudiant_groupe', 1);
     }
 
@@ -151,7 +151,7 @@ class StudentValidityTest extends TestCase
         $source = $this->createGroup('Source');
         $target = $this->createGroup('Cible');
         $student = $this->createStudent('Membre', '2026-12');
-        $source->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-03-01']);
+        $source->etudiants()->attach($student->id, ['DateDebut' => '2026-03-01']);
 
         $this->travelTo('2028-02-01');
         $this->assertFalse($student->estDansValidite());
@@ -167,7 +167,7 @@ class StudentValidityTest extends TestCase
         $this->travelTo('2028-01-15');
         $this->createStudent('Expire', '2026-12');
         $member = $this->createStudent('MembreExpire', '2026-12');
-        $this->createGroup()->etudiants()->attach($member->MatEtud, ['DateDebut' => '2026-12-01']);
+        $this->createGroup()->etudiants()->attach($member->id, ['DateDebut' => '2026-12-01']);
         $this->createStudent('Valide', '2027-06');
 
         $content = $this->get(route('Administrateur.liste-etudiants'))->assertOk()->getContent();
@@ -212,11 +212,11 @@ class StudentValidityTest extends TestCase
     private function createStudent(string $name, ?string $session, ?Formation $formation = null): Etudiant
     {
         return Etudiant::create([
-            'NomEtud' => $name,
-            'PrenomEtud' => 'Awa',
-            'EmailEtud' => strtolower($name).'@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
-            'IdForm' => ($formation ?? $this->formation)->IdForm,
+            'nom' => $name,
+            'prenom' => 'Awa',
+            'email' => strtolower($name).'@example.test',
+            'password' => 'not-used-in-this-test',
+            'formation_id' => ($formation ?? $this->formation)->IdForm,
             'SessionInscription' => $session,
         ]);
     }

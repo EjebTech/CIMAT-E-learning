@@ -54,7 +54,7 @@ class StudentAverageTest extends TestCase
         $this->group->professeurs()->attach($this->safetyTeacher->MatProf, ['IdMod' => $this->safety->IdMod]);
         $this->alice = $this->createStudent('Alice');
         $this->bob = $this->createStudent('Bob');
-        $this->group->etudiants()->attach([$this->alice->MatEtud, $this->bob->MatEtud], ['DateDebut' => '2026-12-01']);
+        $this->group->etudiants()->attach([$this->alice->id, $this->bob->id], ['DateDebut' => '2026-12-01']);
     }
 
     /**
@@ -80,7 +80,7 @@ class StudentAverageTest extends TestCase
         $evaluation = $this->createEvaluation('Devoir', $this->english, $this->deadline($deadline));
 
         if ($submitted || $graded !== null) {
-            $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+            $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $evaluation->CodeEval]);
 
             if ($graded !== null) {
                 Correction::create(['Note' => 14, 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->englishTeacher->MatProf]);
@@ -95,7 +95,7 @@ class StudentAverageTest extends TestCase
         $service = app(MoyenneEtudiant::class);
 
         $this->assertSame($expected, $service->generale($this->alice, $evaluations));
-        $this->assertSame($expected, $service->desMembres($this->group->fresh())->get($this->alice->MatEtud));
+        $this->assertSame($expected, $service->desMembres($this->group->fresh())->get($this->alice->id));
     }
 
     public function test_seven_evaluations_with_three_grades_give_the_same_average_everywhere(): void
@@ -109,17 +109,17 @@ class StudentAverageTest extends TestCase
         }
         $this->finishWithTeachers();
 
-        $this->assertEquals(5.86, $this->group->etudiants()->whereKey($this->alice->MatEtud)->first()->pivot->Moyenne);
+        $this->assertEquals(5.86, $this->group->etudiants()->whereKey($this->alice->id)->first()->pivot->Moyenne);
         $this->get($this->studentSpace($this->alice, '/Results'))->assertOk()->assertSee('5,86');
         $this->get(route('Administrateur.parcours-etudiant', $this->alice))->assertOk()->assertSee('5,86');
-        $this->assertSame(5.86, $this->group->etudiants()->whereKey($this->alice->MatEtud)->first()->pivot->Moyenne + 0.0);
+        $this->assertSame(5.86, $this->group->etudiants()->whereKey($this->alice->id)->first()->pivot->Moyenne + 0.0);
     }
 
     public function test_without_any_counted_evaluation_the_average_is_null_and_pages_still_render(): void
     {
         $this->createEvaluation('Futur', $this->english, now()->addWeek());
 
-        $this->assertNull(app(MoyenneEtudiant::class)->desMembres($this->group)->get($this->alice->MatEtud));
+        $this->assertNull(app(MoyenneEtudiant::class)->desMembres($this->group)->get($this->alice->id));
         $results = $this->get($this->studentSpace($this->alice, '/Results'))->assertOk();
         $this->assertNull($results->viewData('groupCards')->first()['average']);
         $this->get(route('Administrateur.parcours-etudiant', $this->alice))->assertOk();
@@ -142,7 +142,7 @@ class StudentAverageTest extends TestCase
         $student->assertSee('9,00');
 
         $report = $this->get($this->teacherSpace($this->englishTeacher, '/Bilan'))->assertOk();
-        $this->assertSame(9.0, $report->viewData('rows')->firstWhere('student.NomEtud', 'Alice')['average']);
+        $this->assertSame(9.0, $report->viewData('rows')->firstWhere('student.nom', 'Alice')['average']);
         $report->assertSee('9,00');
     }
 
@@ -225,7 +225,7 @@ class StudentAverageTest extends TestCase
     public function test_the_submitted_work_count_ignores_former_groups(): void
     {
         $former = Groupe::create(['NomGroupe' => 'Ancien', 'IdForm' => $this->formation->IdForm, 'SessionInscription' => '2026-01']);
-        $former->etudiants()->attach($this->alice->MatEtud, ['DateDebut' => '2026-01-05', 'DateFin' => '2026-06-01']);
+        $former->etudiants()->attach($this->alice->id, ['DateDebut' => '2026-01-05', 'DateFin' => '2026-06-01']);
 
         foreach (range(1, 2) as $index) {
             $this->grade($this->alice, $this->createEvaluation("Actuel {$index}", $this->english, now()->subDay()), 10);
@@ -325,11 +325,11 @@ class StudentAverageTest extends TestCase
     private function createStudent(string $name): Etudiant
     {
         return Etudiant::create([
-            'NomEtud' => $name,
-            'PrenomEtud' => 'Test',
-            'EmailEtud' => strtolower($name).'@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
-            'IdForm' => $this->formation->IdForm,
+            'nom' => $name,
+            'prenom' => 'Test',
+            'email' => strtolower($name).'@example.test',
+            'password' => 'not-used-in-this-test',
+            'formation_id' => $this->formation->IdForm,
             'SessionInscription' => '2026-12',
         ]);
     }
@@ -348,7 +348,7 @@ class StudentAverageTest extends TestCase
 
     private function grade(Etudiant $student, Evaluation $evaluation, float $note): void
     {
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $student->id, 'CodeEval' => $evaluation->CodeEval]);
         Correction::create(['Note' => $note, 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $evaluation->MatProf]);
     }
 }

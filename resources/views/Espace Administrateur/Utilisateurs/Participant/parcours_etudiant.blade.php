@@ -4,7 +4,7 @@
 @section('content')
     <div class="admin_page_header">
         <div class="admin_page_header_info">
-            <h1>{{ $student->PrenomEtud }} {{ $student->NomEtud }}</h1>
+            <h1>{{ $student->prenom }} {{ $student->nom }}</h1>
             <p>
                 {{ $student->formation?->NomForm ?? 'Aucune formation associée' }}
                 · {{ $student->session_libelle ?? 'Session non renseignée' }}

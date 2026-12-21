@@ -140,7 +140,7 @@ class TeacherController extends Controller
             ->when($status === 'pending', fn (Builder $query) => $query->doesntHave('correction'))
             ->when($status === 'corrected', fn (Builder $query) => $query->has('correction'))
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
-                ->whereHas('etudiant', fn (Builder $student) => $student->recherche($search, ['NomEtud', 'PrenomEtud']))
+                ->whereHas('etudiant', fn (Builder $student) => $student->recherche($search, ['nom', 'prenom']))
                 ->orWhereHas('evaluation', fn (Builder $evaluation) => $evaluation->recherche($search, ['TitreEval']))))
             ->latest()
             ->paginate(self::ITEMS_PER_PAGE)
@@ -394,15 +394,15 @@ class TeacherController extends Controller
             $evaluationIds = $evaluations->pluck('CodeEval');
             $averages = $activeGroup->moyennesDesMembres($activeGroup->pivot->IdMod);
 
-            $students = $activeGroup->etudiantsActuels()->orderBy('NomEtud')->get()->map(function ($student) use ($evaluationIds, $averages) {
+            $students = $activeGroup->etudiantsActuels()->orderBy('nom')->get()->map(function ($student) use ($evaluationIds, $averages) {
                 $submissions = Rendu::query()
-                    ->where('MatEtud', $student->MatEtud)
+                    ->where('MatEtud', $student->id)
                     ->whereIn('CodeEval', $evaluationIds)
                     ->with('correction')
                     ->get();
 
                 $student->devoirs_rendus = $submissions->count();
-                $student->moyenne = $averages->get($student->MatEtud);
+                $student->moyenne = $averages->get($student->id);
 
                 return $student;
             });
@@ -495,8 +495,8 @@ class TeacherController extends Controller
 
         $rows = $group->etudiantsActuels()->get()->map(fn (Etudiant $student): array => [
             'student' => $student,
-            'average' => $moduleAverages->get($student->MatEtud),
-            'result' => Groupe::resultatPour($moduleAverages->get($student->MatEtud)),
+            'average' => $moduleAverages->get($student->id),
+            'result' => Groupe::resultatPour($moduleAverages->get($student->id)),
             'finalAverage' => $student->pivot->Moyenne,
             'finalResult' => $student->pivot->Resultat,
         ]);

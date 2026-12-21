@@ -26,20 +26,20 @@ class AdminStudentCrudTest extends TestCase
         $formation = Formation::create(['NomForm' => 'PNC']);
 
         $response = $this->post(route('Administrateur.creer-etudiant'), [
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
-            'TelEtud' => '+22500000000',
-            'IdForm' => $formation->IdForm,
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
+            'tel' => '+22500000000',
+            'formation_id' => $formation->IdForm,
             'SessionMois' => '01',
             'SessionAnnee' => '2026',
-            'MdpEtud' => 'clear-password',
+            'password' => 'clear-password',
         ]);
 
         $response->assertRedirect(route('Administrateur.liste-etudiants'));
-        $etudiant = Etudiant::where('EmailEtud', 'aicha@example.test')->firstOrFail();
-        $this->assertNotSame('clear-password', $etudiant->MdpEtud);
-        $this->assertTrue(Hash::check('clear-password', $etudiant->MdpEtud));
+        $etudiant = Etudiant::where('email', 'aicha@example.test')->firstOrFail();
+        $this->assertNotSame('clear-password', $etudiant->password);
+        $this->assertTrue(Hash::check('clear-password', $etudiant->password));
 
         $listResponse = $this->get(route('Administrateur.liste-etudiants'));
         $listResponse->assertOk()
@@ -47,7 +47,7 @@ class AdminStudentCrudTest extends TestCase
             ->assertSee('<td>PNC</td>', false)
             ->assertDontSee('Janvier 2026')
             ->assertDontSee('clear-password')
-            ->assertDontSee($etudiant->MdpEtud);
+            ->assertDontSee($etudiant->password);
     }
 
     public function test_student_is_created_with_a_formation_and_session_and_no_group(): void
@@ -55,18 +55,18 @@ class AdminStudentCrudTest extends TestCase
         $formation = Formation::create(['NomForm' => 'PNC']);
 
         $response = $this->post(route('Administrateur.creer-etudiant'), [
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
-            'IdForm' => $formation->IdForm,
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
+            'formation_id' => $formation->IdForm,
             'SessionMois' => '01',
             'SessionAnnee' => '2026',
-            'MdpEtud' => 'clear-password',
+            'password' => 'clear-password',
         ]);
 
         $response->assertRedirect(route('Administrateur.liste-etudiants'));
-        $etudiant = Etudiant::where('EmailEtud', 'aicha@example.test')->firstOrFail();
-        $this->assertSame($formation->IdForm, $etudiant->IdForm);
+        $etudiant = Etudiant::where('email', 'aicha@example.test')->firstOrFail();
+        $this->assertSame($formation->IdForm, $etudiant->formation_id);
         $this->assertSame('2026-01', $etudiant->SessionInscription);
         $this->assertDatabaseCount('etudiant_groupe', 0);
     }
@@ -76,18 +76,18 @@ class AdminStudentCrudTest extends TestCase
         $etudiant = $this->createStudent('aicha@example.test', 'existing-password');
 
         $response = $this->post(route('Administrateur.modifier-etudiant', $etudiant), [
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha Marie',
-            'EmailEtud' => 'aicha@example.test',
-            'TelEtud' => null,
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha Marie',
+            'email' => 'aicha@example.test',
+            'tel' => null,
             ...$this->enrolment(),
-            'MdpEtud' => '',
+            'password' => '',
         ]);
 
         $response->assertRedirect(route('Administrateur.liste-etudiants'));
         $etudiant->refresh();
-        $this->assertSame('Aïcha Marie', $etudiant->PrenomEtud);
-        $this->assertTrue(Hash::check('existing-password', $etudiant->MdpEtud));
+        $this->assertSame('Aïcha Marie', $etudiant->prenom);
+        $this->assertTrue(Hash::check('existing-password', $etudiant->password));
     }
 
     public function test_student_email_must_be_unique(): void
@@ -96,14 +96,14 @@ class AdminStudentCrudTest extends TestCase
         $duplicate = $this->createStudent('two@example.test');
 
         $response = $this->post(route('Administrateur.modifier-etudiant', $duplicate), [
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'one@example.test',
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'one@example.test',
             ...$this->enrolment(),
-            'MdpEtud' => '',
+            'password' => '',
         ]);
 
-        $response->assertSessionHasErrors(['EmailEtud' => 'Cette adresse e-mail est déjà utilisée.']);
+        $response->assertSessionHasErrors(['email' => 'Cette adresse e-mail est déjà utilisée.']);
     }
 
     public function test_updating_a_student_does_not_change_their_group(): void
@@ -113,16 +113,16 @@ class AdminStudentCrudTest extends TestCase
         $etudiant->groupes()->attach($group->IdGroupe, ['DateDebut' => '2026-01-15']);
 
         $response = $this->post(route('Administrateur.modifier-etudiant', $etudiant), [
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
             ...$this->enrolment(),
         ]);
 
         $response->assertRedirect(route('Administrateur.liste-etudiants'));
         $this->assertSame('2026-03', $etudiant->refresh()->SessionInscription);
         $this->assertDatabaseHas('etudiant_groupe', [
-            'MatEtud' => $etudiant->MatEtud,
+            'MatEtud' => $etudiant->id,
             'IdGroupe' => $group->IdGroupe,
             'DateDebut' => '2026-01-15',
         ]);
@@ -131,15 +131,15 @@ class AdminStudentCrudTest extends TestCase
     public function test_student_requires_a_formation(): void
     {
         $response = $this->post(route('Administrateur.creer-etudiant'), [
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
             'SessionMois' => '01',
             'SessionAnnee' => '2026',
-            'MdpEtud' => 'clear-password',
+            'password' => 'clear-password',
         ]);
 
-        $response->assertSessionHasErrors(['IdForm' => 'Veuillez sélectionner une formation.']);
+        $response->assertSessionHasErrors(['formation_id' => 'Veuillez sélectionner une formation.']);
         $this->assertDatabaseCount('etudiants', 0);
     }
 
@@ -152,13 +152,13 @@ class AdminStudentCrudTest extends TestCase
         $formation = Formation::create(['NomForm' => 'PNC']);
 
         $response = $this->post(route('Administrateur.creer-etudiant'), [
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
-            'IdForm' => $formation->IdForm,
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
+            'formation_id' => $formation->IdForm,
             'SessionMois' => $month,
             'SessionAnnee' => $year,
-            'MdpEtud' => 'clear-password',
+            'password' => 'clear-password',
         ]);
 
         $response->assertSessionHasErrors([
@@ -191,7 +191,7 @@ class AdminStudentCrudTest extends TestCase
         ]);
         Rendu::create([
             'FichierRendu' => 'rendus/copied.pdf',
-            'MatEtud' => $etudiant->MatEtud,
+            'MatEtud' => $etudiant->id,
             'CodeEval' => $evaluation->CodeEval,
         ]);
 
@@ -205,23 +205,46 @@ class AdminStudentCrudTest extends TestCase
     private function createStudent(string $email, string $password = 'existing-password'): Etudiant
     {
         return Etudiant::create([
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => $email,
-            'MdpEtud' => Hash::make($password),
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => $email,
+            'password' => Hash::make($password),
         ]);
     }
 
     /**
-     * @return array{IdForm: int, SessionMois: string, SessionAnnee: string}
+     * @return array{formation_id: int, SessionMois: string, SessionAnnee: string}
      */
     private function enrolment(): array
     {
         return [
-            'IdForm' => Formation::create(['NomForm' => 'PNC'])->IdForm,
+            'formation_id' => Formation::create(['NomForm' => 'PNC'])->IdForm,
             'SessionMois' => '03',
             'SessionAnnee' => '2026',
         ];
+    }
+
+    public function test_the_edit_form_exposes_and_keeps_a_session_year_in_the_past(): void
+    {
+        $formation = Formation::create(['NomForm' => 'PNC']);
+        $etudiant = Etudiant::create(['nom' => 'Aka', 'prenom' => 'Aicha', 'email' => 'aicha@example.test', 'password' => 'secret1234', 'formation_id' => $formation->IdForm, 'SessionInscription' => '2025-09']);
+
+        $this->get(route('Administrateur.liste-etudiants'))
+            ->assertOk()
+            ->assertSee('data-session-year="2025"', false)
+            ->assertSee('data-session-month="09"', false);
+
+        $this->post(route('Administrateur.modifier-etudiant', $etudiant), [
+            'nom' => 'Akaa',
+            'prenom' => 'Aicha',
+            'email' => 'aicha@example.test',
+            'formation_id' => $formation->IdForm,
+            'SessionMois' => '09',
+            'SessionAnnee' => '2025',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Akaa', $etudiant->fresh()->nom);
+        $this->assertSame('2025-09', $etudiant->fresh()->SessionInscription);
     }
 
     private function createGroup(): Groupe

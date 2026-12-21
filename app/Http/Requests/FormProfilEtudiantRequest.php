@@ -19,16 +19,16 @@ class FormProfilEtudiantRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'PrenomEtud' => ['required', 'string', 'max:255'],
-            'NomEtud' => ['required', 'string', 'max:255'],
-            'EmailEtud' => [
+            'prenom' => ['required', 'string', 'max:255'],
+            'nom' => ['required', 'string', 'max:255'],
+            'email' => [
                 'required',
                 'email',
-                Rule::unique('etudiants', 'EmailEtud')->ignore($this->route('etudiant'), 'MatEtud'),
+                Rule::unique('etudiants', 'email')->ignore($this->route('etudiant'), 'id'),
             ],
-            'TelEtud' => ['nullable', 'string', 'max:30'],
-            'MdpEtud' => ['nullable', 'string', 'min:8', 'confirmed'],
-            'current_password' => ['required_with:MdpEtud', 'nullable', 'current_password:etudiant'],
+            'tel' => ['nullable', 'string', 'max:30'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'current_password' => ['required_with:password', 'nullable', 'current_password:etudiant'],
         ];
     }
 
@@ -38,13 +38,13 @@ class FormProfilEtudiantRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'PrenomEtud.required' => 'Le prénom est obligatoire.',
-            'NomEtud.required' => 'Le nom est obligatoire.',
-            'EmailEtud.required' => 'L’adresse e-mail est obligatoire.',
-            'EmailEtud.email' => 'L’adresse e-mail doit être valide.',
-            'EmailEtud.unique' => 'Cette adresse e-mail est déjà utilisée.',
-            'MdpEtud.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
-            'MdpEtud.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
+            'prenom.required' => 'Le prénom est obligatoire.',
+            'nom.required' => 'Le nom est obligatoire.',
+            'email.required' => 'L’adresse e-mail est obligatoire.',
+            'email.email' => 'L’adresse e-mail doit être valide.',
+            'email.unique' => 'Cette adresse e-mail est déjà utilisée.',
+            'password.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
+            'password.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
             'current_password.required_with' => 'Veuillez saisir votre mot de passe actuel pour le changer.',
             'current_password.current_password' => 'Le mot de passe actuel est incorrect.',
         ];

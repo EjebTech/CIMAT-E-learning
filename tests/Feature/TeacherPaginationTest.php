@@ -168,14 +168,14 @@ class TeacherPaginationTest extends TestCase
     private function createSubmission(Evaluation $evaluation, string $firstName, string $lastName): Rendu
     {
         $student = Etudiant::create([
-            'NomEtud' => $lastName,
-            'PrenomEtud' => $firstName,
-            'EmailEtud' => 'eleve'.Etudiant::count().'@example.test',
-            'MdpEtud' => 'secret123',
+            'nom' => $lastName,
+            'prenom' => $firstName,
+            'email' => 'eleve'.Etudiant::count().'@example.test',
+            'password' => 'secret123',
         ]);
         $student->groupes()->attach($evaluation->IdGroupe, ['DateDebut' => now()->toDateString()]);
 
-        return Rendu::create(['FichierRendu' => 'rendus/devoir.pdf', 'MatEtud' => $student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        return Rendu::create(['FichierRendu' => 'rendus/devoir.pdf', 'MatEtud' => $student->id, 'CodeEval' => $evaluation->CodeEval]);
     }
 
     private function url(string $path): string

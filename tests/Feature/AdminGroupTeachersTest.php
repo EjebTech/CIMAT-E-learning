@@ -229,7 +229,7 @@ class AdminGroupTeachersTest extends TestCase
     {
         $submission = Rendu::create([
             'FichierRendu' => 'rendus/copie.pdf',
-            'MatEtud' => $this->createStudent()->MatEtud,
+            'MatEtud' => $this->createStudent()->id,
             'CodeEval' => $this->createEvaluation('Devoir rendu')->CodeEval,
         ]);
         $this->removeTeacher($this->safety);
@@ -335,14 +335,14 @@ class AdminGroupTeachersTest extends TestCase
         $evaluation = $this->createEvaluation('Devoir hérité');
         $student = $this->createStudent();
         $classmate = Etudiant::create([
-            'NomEtud' => 'Traoré',
-            'PrenomEtud' => 'Ali',
-            'EmailEtud' => 'ali@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
+            'nom' => 'Traoré',
+            'prenom' => 'Ali',
+            'email' => 'ali@example.test',
+            'password' => 'not-used-in-this-test',
         ]);
         [$pending, $graded] = array_map(fn (Etudiant $author): Rendu => Rendu::create([
             'FichierRendu' => 'rendus/copie.pdf',
-            'MatEtud' => $author->MatEtud,
+            'MatEtud' => $author->id,
             'CodeEval' => $evaluation->CodeEval,
         ]), [$student, $classmate]);
         Correction::create(['CodeRendu' => $graded->CodeRendu, 'Note' => 9, 'MatProf' => $this->teacher->MatProf]);
@@ -410,10 +410,10 @@ class AdminGroupTeachersTest extends TestCase
     private function createStudent(): Etudiant
     {
         $student = Etudiant::create([
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
+            'password' => 'not-used-in-this-test',
         ]);
         $student->groupes()->attach($this->group->IdGroupe, ['DateDebut' => '2026-01-05']);
 

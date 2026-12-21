@@ -41,10 +41,10 @@ abstract class TestCase extends BaseTestCase
     protected function actingAsStudent(?Etudiant $student = null): Etudiant
     {
         $student ??= Etudiant::create([
-            'NomEtud' => 'Etudiant',
-            'PrenomEtud' => 'Test',
-            'EmailEtud' => 'etudiant-'.uniqid().'@example.test',
-            'MdpEtud' => 'secret1234',
+            'nom' => 'Etudiant',
+            'prenom' => 'Test',
+            'email' => 'etudiant-'.uniqid().'@example.test',
+            'password' => 'secret1234',
         ]);
 
         $this->actingAs($student, 'etudiant');

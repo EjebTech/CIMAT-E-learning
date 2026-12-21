@@ -54,7 +54,7 @@ class FormDeplacementEtudiantRequest extends FormRequest
                 /** @var Etudiant $student */
                 $student = $this->route('student');
 
-                if (! $group->etudiantsActuels()->whereKey($student->MatEtud)->exists()) {
+                if (! $group->etudiantsActuels()->whereKey($student->id)->exists()) {
                     $validator->errors()->add('etudiant', 'Cet étudiant n’est pas membre actuel de ce groupe.');
                 }
 

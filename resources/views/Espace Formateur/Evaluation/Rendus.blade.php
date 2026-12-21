@@ -69,10 +69,10 @@
                         $student = $submission->etudiant;
                         $evaluation = $submission->evaluation;
                         $correction = $submission->correction;
-                        $studentName = trim(($student?->PrenomEtud ?? '').' '.($student?->NomEtud ?? ''));
+                        $studentName = trim(($student?->prenom ?? '').' '.($student?->nom ?? ''));
                     @endphp
                     <article class="submission_row">
-                        <span class="submission_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student?->PrenomEtud ?? '?', 0, 1).mb_substr($student?->NomEtud ?? '', 0, 1)) }}</span>
+                        <span class="submission_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student?->prenom ?? '?', 0, 1).mb_substr($student?->nom ?? '', 0, 1)) }}</span>
                         <div class="submission_student"><h3>{{ $studentName }}</h3><span>{{ $student?->groupesActuels->pluck('NomGroupe')->join(', ') }}</span></div>
                         <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">{{ ucfirst($evaluation->TypeEval) }}</span><strong>{{ $evaluation->TitreEval }}</strong><span>Rendu le {{ $submission->created_at?->translatedFormat('j M Y') }}</span></div>
                         <span class="submission_status {{ $correction ? 'status-corrected' : 'status-pending' }}">{{ $correction ? 'Corrigé · '.rtrim(rtrim(number_format((float) $correction->Note, 2, '.', ''), '0'), '.') : 'À corriger' }}</span>

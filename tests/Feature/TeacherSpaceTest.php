@@ -111,7 +111,7 @@ class TeacherSpaceTest extends TestCase
         [$teacher, , $group, $module] = $this->createContext();
         $group->update(['SessionInscription' => now()->format('Y-m')]);
         $submission = $this->createSubmission($this->createEvaluation($teacher, $this->createCourse($teacher, $module)), $group);
-        $submission->etudiant->forceFill(['MatEtud' => 987654])->save();
+        $submission->etudiant->forceFill(['id' => 987654])->save();
         $group->etudiants()->attach(987654, ['DateDebut' => now()->toDateString()]);
         $submission->update(['MatEtud' => 987654]);
 
@@ -417,20 +417,20 @@ class TeacherSpaceTest extends TestCase
         ])->assertSessionHasErrors('IdMod');
 
         $this->post(route('Administrateur.creer-etudiant'), [
-            'NomEtud' => 'Sy',
-            'PrenomEtud' => 'Moussa',
-            'EmailEtud' => 'moussa@example.com',
-            'MdpEtud' => 'secret123',
-            'IdForm' => $group->IdForm,
+            'nom' => 'Sy',
+            'prenom' => 'Moussa',
+            'email' => 'moussa@example.com',
+            'password' => 'secret123',
+            'formation_id' => $group->IdForm,
             'SessionMois' => '01',
             'SessionAnnee' => '2026',
         ])->assertRedirect(route('Administrateur.liste-etudiants'));
 
-        $this->assertDatabaseHas('etudiants', ['EmailEtud' => 'moussa@example.com']);
+        $this->assertDatabaseHas('etudiants', ['email' => 'moussa@example.com']);
 
         $this->post(route('Administrateur.creer-etudiant'), [
-            'NomEtud' => 'X', 'PrenomEtud' => 'Y', 'EmailEtud' => 'x@example.com', 'MdpEtud' => 'secret123',
-        ])->assertSessionHasErrors(['IdForm', 'SessionInscription']);
+            'nom' => 'X', 'prenom' => 'Y', 'email' => 'x@example.com', 'password' => 'secret123',
+        ])->assertSessionHasErrors(['formation_id', 'SessionInscription']);
     }
 
     /**
@@ -485,16 +485,16 @@ class TeacherSpaceTest extends TestCase
     private function createSubmission(Evaluation $evaluation, Groupe $group): Rendu
     {
         $student = Etudiant::create([
-            'NomEtud' => 'Dupont',
-            'PrenomEtud' => 'Jean',
-            'EmailEtud' => 'jean.dupont'.Etudiant::count().'@example.com',
-            'MdpEtud' => 'secret123',
+            'nom' => 'Dupont',
+            'prenom' => 'Jean',
+            'email' => 'jean.dupont'.Etudiant::count().'@example.com',
+            'password' => 'secret123',
         ]);
         $student->groupes()->attach($group->IdGroupe, ['DateDebut' => now()->toDateString()]);
 
         return Rendu::create([
             'FichierRendu' => 'rendus/devoir.pdf',
-            'MatEtud' => $student->MatEtud,
+            'MatEtud' => $student->id,
             'CodeEval' => $evaluation->CodeEval,
         ]);
     }

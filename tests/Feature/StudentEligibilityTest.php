@@ -45,13 +45,13 @@ class StudentEligibilityTest extends TestCase
         $this->createClosedGroupFor($passed, '2026-03', 'reussi');
         $target = $this->createGroup('Cible', '2027-01');
 
-        $this->assertNotContains($passed->MatEtud, $this->creationList());
+        $this->assertNotContains($passed->id, $this->creationList());
         $page = $this->get(route('Administrateur.etudiants-du-groupe', $target))->assertOk();
-        $this->assertNotContains($passed->MatEtud, $page->viewData('eligibleStudents')->pluck('MatEtud')->all());
+        $this->assertNotContains($passed->id, $page->viewData('eligibleStudents')->pluck('id')->all());
 
-        $this->post(route('Administrateur.creer-groupe'), $this->creationPayload([$passed->MatEtud], '01', '2027'))
+        $this->post(route('Administrateur.creer-groupe'), $this->creationPayload([$passed->id], '01', '2027'))
             ->assertSessionHasErrors(['Etudiants.0' => $passed->messageDejaReussi()]);
-        $this->post(route('Administrateur.ajouter-etudiants', $target), ['Etudiants' => [$passed->MatEtud]])
+        $this->post(route('Administrateur.ajouter-etudiants', $target), ['Etudiants' => [$passed->id]])
             ->assertSessionHasErrors(['Etudiants.0' => 'Awa Reussi a déjà réussi cette formation.']);
         $this->assertDatabaseCount('groupes', 2);
     }
@@ -62,36 +62,36 @@ class StudentEligibilityTest extends TestCase
         $student = $this->createStudent('AutreFormation');
         $this->createClosedGroupFor($student, '2026-03', 'reussi', $other);
 
-        $this->assertContains($student->MatEtud, $this->creationList());
+        $this->assertContains($student->id, $this->creationList());
     }
 
     public function test_a_student_who_failed_is_offered_but_refused_for_the_same_session_only(): void
     {
         $failed = $this->createStudent('Echoue');
         $failedGroup = $this->createClosedGroupFor($failed, '2027-01', 'echoue');
-        $failedGroup->etudiants()->updateExistingPivot($failed->MatEtud, ['DateFin' => '2027-01-31']);
+        $failedGroup->etudiants()->updateExistingPivot($failed->id, ['DateFin' => '2027-01-31']);
         $sameSession = $this->createGroup('Meme session', '2027-01');
         $otherSession = $this->createGroup('Autre session', '2027-06');
 
-        $this->assertContains($failed->MatEtud, $this->creationList());
-        $this->assertContains($failed->MatEtud, $this->get(route('Administrateur.etudiants-du-groupe', $otherSession))->viewData('eligibleStudents')->pluck('MatEtud')->all());
+        $this->assertContains($failed->id, $this->creationList());
+        $this->assertContains($failed->id, $this->get(route('Administrateur.etudiants-du-groupe', $otherSession))->viewData('eligibleStudents')->pluck('id')->all());
 
         $message = 'Awa Echoue a échoué à la session janvier 2027 de cette formation : il/elle doit rejoindre une autre session.';
-        $this->post(route('Administrateur.creer-groupe'), $this->creationPayload([$failed->MatEtud], '01', '2027'))
+        $this->post(route('Administrateur.creer-groupe'), $this->creationPayload([$failed->id], '01', '2027'))
             ->assertSessionHasErrors(['Etudiants.0' => $message]);
-        $this->post(route('Administrateur.ajouter-etudiants', $sameSession), ['Etudiants' => [$failed->MatEtud]])
+        $this->post(route('Administrateur.ajouter-etudiants', $sameSession), ['Etudiants' => [$failed->id]])
             ->assertSessionHasErrors(['Etudiants.0' => $message]);
 
-        $this->post(route('Administrateur.ajouter-etudiants', $otherSession), ['Etudiants' => [$failed->MatEtud]])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('etudiant_groupe', ['MatEtud' => $failed->MatEtud, 'IdGroupe' => $otherSession->IdGroupe, 'DateFin' => null]);
+        $this->post(route('Administrateur.ajouter-etudiants', $otherSession), ['Etudiants' => [$failed->id]])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('etudiant_groupe', ['MatEtud' => $failed->id, 'IdGroupe' => $otherSession->IdGroupe, 'DateFin' => null]);
     }
 
     public function test_a_failed_student_can_create_a_group_of_another_session(): void
     {
         $failed = $this->createStudent('Echoue');
-        $this->createClosedGroupFor($failed, '2027-01', 'echoue')->etudiants()->updateExistingPivot($failed->MatEtud, ['DateFin' => '2027-01-31']);
+        $this->createClosedGroupFor($failed, '2027-01', 'echoue')->etudiants()->updateExistingPivot($failed->id, ['DateFin' => '2027-01-31']);
 
-        $this->post(route('Administrateur.creer-groupe'), $this->creationPayload([$failed->MatEtud], '06', '2027'))->assertSessionHasNoErrors();
+        $this->post(route('Administrateur.creer-groupe'), $this->creationPayload([$failed->id], '06', '2027'))->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('groupes', ['NomGroupe' => 'PNC', 'SessionInscription' => '2027-06']);
     }
@@ -103,7 +103,7 @@ class StudentEligibilityTest extends TestCase
 
         $students = $this->get(route('Administrateur.formulaire-creation-groupe'))->assertOk()->viewData('etudiants');
 
-        $this->assertSame(['2027-01'], $students->firstWhere('MatEtud', $failed->MatEtud)->SessionsEchouees->all());
+        $this->assertSame(['2027-01'], $students->firstWhere('id', $failed->id)->SessionsEchouees->all());
     }
 
     public function test_a_student_whose_only_group_is_finished_is_offered_again(): void
@@ -111,23 +111,23 @@ class StudentEligibilityTest extends TestCase
         $student = $this->createStudent('Libre');
         $this->createClosedGroupFor($student, '2026-03', null, closed: true);
         $active = $this->createStudent('Occupe');
-        $this->createGroup('Actif', '2026-12')->etudiants()->attach($active->MatEtud, ['DateDebut' => '2026-12-01']);
+        $this->createGroup('Actif', '2026-12')->etudiants()->attach($active->id, ['DateDebut' => '2026-12-01']);
         $target = $this->createGroup('Cible', '2027-06');
 
         $list = $this->creationList();
-        $this->assertContains($student->MatEtud, $list);
-        $this->assertNotContains($active->MatEtud, $list);
-        $this->assertContains($student->MatEtud, $this->get(route('Administrateur.etudiants-du-groupe', $target))->viewData('eligibleStudents')->pluck('MatEtud')->all());
+        $this->assertContains($student->id, $list);
+        $this->assertNotContains($active->id, $list);
+        $this->assertContains($student->id, $this->get(route('Administrateur.etudiants-du-groupe', $target))->viewData('eligibleStudents')->pluck('id')->all());
 
-        $this->post(route('Administrateur.ajouter-etudiants', $target), ['Etudiants' => [$student->MatEtud]])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('etudiant_groupe', ['MatEtud' => $student->MatEtud, 'IdGroupe' => $target->IdGroupe, 'DateFin' => null]);
+        $this->post(route('Administrateur.ajouter-etudiants', $target), ['Etudiants' => [$student->id]])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('etudiant_groupe', ['MatEtud' => $student->id, 'IdGroupe' => $target->IdGroupe, 'DateFin' => null]);
     }
 
     public function test_the_student_list_and_path_show_the_finished_group_and_its_result(): void
     {
         $student = $this->createStudent('Parcours');
         $group = $this->createClosedGroupFor($student, '2026-03', 'reussi', closed: true);
-        $group->etudiants()->updateExistingPivot($student->MatEtud, ['Moyenne' => 12.5]);
+        $group->etudiants()->updateExistingPivot($student->id, ['Moyenne' => 12.5]);
 
         $this->get(route('Administrateur.liste-etudiants'))->assertSee('Groupe PNC (terminé)', false);
         $this->get(route('Administrateur.parcours-etudiant', $student))->assertSee('12,50 / 20')->assertSee('Réussi');
@@ -139,7 +139,7 @@ class StudentEligibilityTest extends TestCase
      */
     private function creationList(): array
     {
-        return $this->get(route('Administrateur.formulaire-creation-groupe'))->assertOk()->viewData('etudiants')->pluck('MatEtud')->all();
+        return $this->get(route('Administrateur.formulaire-creation-groupe'))->assertOk()->viewData('etudiants')->pluck('id')->all();
     }
 
     /**
@@ -168,7 +168,7 @@ class StudentEligibilityTest extends TestCase
     private function createClosedGroupFor(Etudiant $student, string $session, ?string $result, ?Formation $formation = null, bool $closed = false): Groupe
     {
         $group = $this->createGroup('Groupe PNC', $session, $formation);
-        $group->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-01-01', 'Resultat' => $result, 'Moyenne' => $result === null ? null : 10]);
+        $group->etudiants()->attach($student->id, ['DateDebut' => '2026-01-01', 'Resultat' => $result, 'Moyenne' => $result === null ? null : 10]);
 
         if ($result !== null || $closed) {
             $group->professeurs()->attach($this->teacher->MatProf, ['IdMod' => $this->module->IdMod, 'TermineLe' => now()]);
@@ -181,11 +181,11 @@ class StudentEligibilityTest extends TestCase
     private function createStudent(string $name): Etudiant
     {
         return Etudiant::create([
-            'NomEtud' => $name,
-            'PrenomEtud' => 'Awa',
-            'EmailEtud' => strtolower($name).'@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
-            'IdForm' => $this->formation->IdForm,
+            'nom' => $name,
+            'prenom' => 'Awa',
+            'email' => strtolower($name).'@example.test',
+            'password' => 'not-used-in-this-test',
+            'formation_id' => $this->formation->IdForm,
             'SessionInscription' => '2026-06',
         ]);
     }

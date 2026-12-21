@@ -25,10 +25,10 @@ class AdminListSearchTest extends TestCase
         $wanted = $this->createStudent('N’Guessan', 'Éléonore', 'eleonore@example.test');
         $this->createStudents(11);
 
-        $this->assertNotContains($wanted->MatEtud, $this->listed('liste-etudiants', 'etudiants'));
+        $this->assertNotContains($wanted->id, $this->listed('liste-etudiants', 'etudiants'));
 
         foreach (['Éléonore', 'eleonore', 'ELEONORE', "n'guessan", 'eleonore n’guessan', 'eleonore@'] as $term) {
-            $this->assertSame([$wanted->MatEtud], $this->listed('liste-etudiants', 'etudiants', ['q' => $term]), $term);
+            $this->assertSame([$wanted->id], $this->listed('liste-etudiants', 'etudiants', ['q' => $term]), $term);
         }
     }
 
@@ -37,11 +37,11 @@ class AdminListSearchTest extends TestCase
         $group = $this->createGroup('Promo Alpha', 'Billetterie', '2026-12');
         $member = $this->createStudent('Koné', 'Awa', 'awa@example.test', $group->IdForm);
         $former = $this->createStudent('Bamba', 'Ali', 'ali@example.test');
-        $group->etudiants()->attach($member->MatEtud, ['DateDebut' => '2026-12-01']);
-        $group->etudiants()->attach($former->MatEtud, ['DateDebut' => '2026-09-01', 'DateFin' => '2026-10-01']);
+        $group->etudiants()->attach($member->id, ['DateDebut' => '2026-12-01']);
+        $group->etudiants()->attach($former->id, ['DateDebut' => '2026-09-01', 'DateFin' => '2026-10-01']);
 
-        $this->assertSame([$member->MatEtud], $this->listed('liste-etudiants', 'etudiants', ['q' => 'billetterie']));
-        $this->assertSame([$member->MatEtud], $this->listed('liste-etudiants', 'etudiants', ['q' => 'alpha']));
+        $this->assertSame([$member->id], $this->listed('liste-etudiants', 'etudiants', ['q' => 'billetterie']));
+        $this->assertSame([$member->id], $this->listed('liste-etudiants', 'etudiants', ['q' => 'alpha']));
     }
 
     public function test_pagination_links_keep_the_search(): void
@@ -70,7 +70,7 @@ class AdminListSearchTest extends TestCase
         $student = $this->createStudent('Koné', 'Awa', 'awa@example.test');
         $list = route('Administrateur.liste-etudiants', ['q' => 'Kon', 'page' => 2]);
         $formation = Formation::create(['NomForm' => 'PNC']);
-        $payload = ['NomEtud' => 'Koné', 'PrenomEtud' => 'Awa', 'EmailEtud' => 'awa@example.test', 'IdForm' => $formation->IdForm, 'SessionMois' => '12', 'SessionAnnee' => '2026'];
+        $payload = ['nom' => 'Koné', 'prenom' => 'Awa', 'email' => 'awa@example.test', 'formation_id' => $formation->IdForm, 'SessionMois' => '12', 'SessionAnnee' => '2026'];
 
         $this->from($list)->post(route('Administrateur.modifier-etudiant', $student), $payload)->assertRedirect($list);
         $this->from($list)->delete(route('Administrateur.supprimer-etudiant', $student))
@@ -181,7 +181,7 @@ class AdminListSearchTest extends TestCase
         $member = $this->createStudent('Koné', 'Awa', 'awa@example.test', $formation->IdForm);
         foreach ([['Billetterie A', '2027-03'], ['Sans date', null]] as [$name, $session]) {
             Groupe::create(['NomGroupe' => $name, 'IdForm' => $formation->IdForm, 'SessionInscription' => $session])
-                ->etudiants()->attach($member->MatEtud, ['DateDebut' => '2026-12-01']);
+                ->etudiants()->attach($member->id, ['DateDebut' => '2026-12-01']);
         }
         $member->update(['SessionInscription' => '2026-12']);
 
@@ -210,11 +210,11 @@ class AdminListSearchTest extends TestCase
         $march = Groupe::create(['NomGroupe' => 'Alpha', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2027-03']);
         $member = $this->createStudent('Koné', 'Awa', 'awa@example.test', $formation->IdForm);
         $former = $this->createStudent('Bamba', 'Ali', 'ali@example.test', $formation->IdForm);
-        $march->etudiants()->attach($member->MatEtud, ['DateDebut' => '2026-12-01']);
-        $march->etudiants()->attach($former->MatEtud, ['DateDebut' => '2026-09-01', 'DateFin' => '2026-10-01']);
+        $march->etudiants()->attach($member->id, ['DateDebut' => '2026-12-01']);
+        $march->etudiants()->attach($former->id, ['DateDebut' => '2026-09-01', 'DateFin' => '2026-10-01']);
 
         foreach (['mars 2027', 'MARS', '2027-03'] as $term) {
-            $this->assertSame([$member->MatEtud], $this->listed('liste-etudiants', 'etudiants', ['q' => $term]), $term);
+            $this->assertSame([$member->id], $this->listed('liste-etudiants', 'etudiants', ['q' => $term]), $term);
         }
         $this->assertSame([], $this->listed('liste-etudiants', 'etudiants', ['q' => 'avril 2027']));
     }
@@ -229,11 +229,11 @@ class AdminListSearchTest extends TestCase
     private function createStudent(string $lastName, string $firstName, string $email, ?int $formationId = null): Etudiant
     {
         return Etudiant::create([
-            'NomEtud' => $lastName,
-            'PrenomEtud' => $firstName,
-            'EmailEtud' => $email,
-            'MdpEtud' => 'not-used-in-this-test',
-            'IdForm' => $formationId,
+            'nom' => $lastName,
+            'prenom' => $firstName,
+            'email' => $email,
+            'password' => 'not-used-in-this-test',
+            'formation_id' => $formationId,
         ]);
     }
 

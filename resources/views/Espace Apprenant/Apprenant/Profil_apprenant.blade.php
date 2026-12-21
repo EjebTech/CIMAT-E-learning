@@ -34,10 +34,10 @@
 
             <section class="student_profile_card student_profile_identity">
                 <div class="student_profile_avatar" style="display:flex;align-items:center;justify-content:center;background:var(--color-primary);color:#fff;font-size:2rem;font-weight:700;">
-                    {{ mb_strtoupper(mb_substr($etudiant->PrenomEtud, 0, 1).mb_substr($etudiant->NomEtud, 0, 1)) }}
+                    {{ mb_strtoupper(mb_substr($etudiant->prenom, 0, 1).mb_substr($etudiant->nom, 0, 1)) }}
                 </div>
                 <div class="student_profile_identity_text">
-                    <h2>{{ $etudiant->PrenomEtud }} {{ $etudiant->NomEtud }}</h2>
+                    <h2>{{ $etudiant->prenom }} {{ $etudiant->nom }}</h2>
                     <p>Apprenant — {{ $etudiant->groupesActuels->pluck('NomGroupe')->join(', ') ?: 'Aucun groupe' }}</p>
                 </div>
             </section>
@@ -58,20 +58,20 @@
 
                 <div class="student_profile_fields">
                     <div class="student_profile_field">
-                        <label for="NomEtud">Nom</label>
-                        <input id="NomEtud" name="NomEtud" type="text" value="{{ old('NomEtud', $etudiant->NomEtud) }}" required>
+                        <label for="nom">Nom</label>
+                        <input id="nom" name="nom" type="text" value="{{ old('nom', $etudiant->nom) }}" required>
                     </div>
                     <div class="student_profile_field">
-                        <label for="PrenomEtud">Prénom</label>
-                        <input id="PrenomEtud" name="PrenomEtud" type="text" value="{{ old('PrenomEtud', $etudiant->PrenomEtud) }}" required>
+                        <label for="prenom">Prénom</label>
+                        <input id="prenom" name="prenom" type="text" value="{{ old('prenom', $etudiant->prenom) }}" required>
                     </div>
                     <div class="student_profile_field">
-                        <label for="EmailEtud">Adresse e-mail</label>
-                        <input id="EmailEtud" name="EmailEtud" type="email" value="{{ old('EmailEtud', $etudiant->EmailEtud) }}" required>
+                        <label for="email">Adresse e-mail</label>
+                        <input id="email" name="email" type="email" value="{{ old('email', $etudiant->email) }}" required>
                     </div>
                     <div class="student_profile_field">
-                        <label for="TelEtud">Téléphone</label>
-                        <input id="TelEtud" name="TelEtud" type="tel" value="{{ old('TelEtud', $etudiant->TelEtud) }}" placeholder="+225 000000000">
+                        <label for="tel">Téléphone</label>
+                        <input id="tel" name="tel" type="tel" value="{{ old('tel', $etudiant->tel) }}" placeholder="+225 000000000">
                     </div>
                     <div class="student_profile_field">
                         <label for="current_password">Mot de passe actuel</label>
@@ -79,13 +79,13 @@
                         @error('current_password')<small style="color:#b91c1c;">{{ $message }}</small>@enderror
                     </div>
                     <div class="student_profile_field">
-                        <label for="MdpEtud">Nouveau mot de passe</label>
-                        <input id="MdpEtud" name="MdpEtud" type="password" minlength="8" autocomplete="new-password" placeholder="Laisser vide pour ne pas changer">
+                        <label for="password">Nouveau mot de passe</label>
+                        <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Laisser vide pour ne pas changer">
                         <small style="color:#94a3b8;">8 caractères minimum</small>
                     </div>
                     <div class="student_profile_field">
-                        <label for="MdpEtud_confirmation">Confirmer le nouveau mot de passe</label>
-                        <input id="MdpEtud_confirmation" name="MdpEtud_confirmation" type="password" minlength="8" autocomplete="new-password">
+                        <label for="password_confirmation">Confirmer le nouveau mot de passe</label>
+                        <input id="password_confirmation" name="password_confirmation" type="password" minlength="8" autocomplete="new-password">
                     </div>
                 </div>
 

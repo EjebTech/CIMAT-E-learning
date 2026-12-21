@@ -59,7 +59,7 @@ class GroupClosureTest extends TestCase
         $this->group->professeurs()->attach($this->englishTeacher->MatProf, ['IdMod' => $this->english->IdMod]);
         $this->alice = $this->createStudent('Alice');
         $this->bob = $this->createStudent('Bob');
-        $this->group->etudiants()->attach([$this->alice->MatEtud, $this->bob->MatEtud], ['DateDebut' => now()->toDateString()]);
+        $this->group->etudiants()->attach([$this->alice->id, $this->bob->id], ['DateDebut' => now()->toDateString()]);
     }
 
     public function test_the_group_closes_only_when_every_teacher_has_finished(): void
@@ -85,7 +85,7 @@ class GroupClosureTest extends TestCase
         $this->grade($this->alice, $second, 4);
         $this->grade($this->bob, $evaluation, 5);
         $former = $this->createStudent('Ancien');
-        $this->group->etudiants()->attach($former->MatEtud, ['DateDebut' => '2026-01-01', 'DateFin' => '2026-02-01']);
+        $this->group->etudiants()->attach($former->id, ['DateDebut' => '2026-01-01', 'DateFin' => '2026-02-01']);
 
         $this->finish($this->safetyTeacher);
         $this->finish($this->englishTeacher);
@@ -103,14 +103,14 @@ class GroupClosureTest extends TestCase
         $this->grade($this->bob, $first, 19.98);
         $this->grade($this->bob, $second, 0);
         $submitted = $this->createStudent('Charlie');
-        $this->group->etudiants()->attach($submitted->MatEtud, ['DateDebut' => now()->toDateString()]);
-        Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $submitted->MatEtud, 'CodeEval' => $first->CodeEval]);
+        $this->group->etudiants()->attach($submitted->id, ['DateDebut' => now()->toDateString()]);
+        Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $submitted->id, 'CodeEval' => $first->CodeEval]);
 
         $averages = $this->group->moyennesDesMembres();
 
-        $this->assertSame(10.0, $averages[$this->alice->MatEtud]);
-        $this->assertSame(9.99, $averages[$this->bob->MatEtud]);
-        $this->assertSame(0.0, $averages[$submitted->MatEtud]);
+        $this->assertSame(10.0, $averages[$this->alice->id]);
+        $this->assertSame(9.99, $averages[$this->bob->id]);
+        $this->assertSame(0.0, $averages[$submitted->id]);
         $this->assertSame('reussi', Groupe::resultatPour(10.0));
         $this->assertSame('echoue', Groupe::resultatPour(9.99));
         $this->assertNull(Groupe::resultatPour(null));
@@ -129,7 +129,7 @@ class GroupClosureTest extends TestCase
     public function test_finishing_is_refused_while_a_submission_of_the_module_is_uncorrected(): void
     {
         $evaluation = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1');
-        Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $evaluation->CodeEval]);
 
         $this->finish($this->safetyTeacher)->assertSessionHas('error', 'Il reste 1 rendu(s) à corriger avant de terminer.');
         $this->assertSame(0, $this->group->progressionFormateurs()['termines']);
@@ -197,7 +197,7 @@ class GroupClosureTest extends TestCase
     public function test_an_inactive_group_refuses_teacher_writes(): void
     {
         $evaluation = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1');
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $evaluation->CodeEval]);
         $other = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Sans rendu');
         $course = Cours::create(['TitreCours' => 'Cours', 'TypeCours' => 'pdf', 'IdMod' => $this->safety->IdMod, 'MatProf' => $this->safetyTeacher->MatProf]);
         $course->groupes()->attach($this->group->IdGroupe);
@@ -238,7 +238,7 @@ class GroupClosureTest extends TestCase
     public function test_an_inactive_group_refuses_administrator_writes_but_still_lets_students_leave(): void
     {
         $evaluation = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1');
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $evaluation->CodeEval]);
         $this->grade($this->bob, $evaluation, 14);
         $course = Cours::create(['TitreCours' => 'Cours', 'TypeCours' => 'pdf', 'IdMod' => $this->safety->IdMod, 'MatProf' => $this->safetyTeacher->MatProf]);
         $course->groupes()->attach($this->group->IdGroupe);
@@ -253,7 +253,7 @@ class GroupClosureTest extends TestCase
         ])->assertSessionHasErrors(['IdGroupe' => Groupe::MESSAGE_TERMINE]);
         $this->post(route('Administrateur.enregistrer-correction', $rendu), ['Note' => 19])->assertSessionHas('error', Groupe::MESSAGE_TERMINE);
         $this->delete(route('Administrateur.supprimer-cours', $course))->assertSessionHas('error', Groupe::MESSAGE_TERMINE);
-        $this->post(route('Administrateur.ajouter-etudiants', $this->group), ['Etudiants' => [$newcomer->MatEtud]])->assertSessionHas('error', Groupe::MESSAGE_TERMINE);
+        $this->post(route('Administrateur.ajouter-etudiants', $this->group), ['Etudiants' => [$newcomer->id]])->assertSessionHas('error', Groupe::MESSAGE_TERMINE);
         $this->post(route('Administrateur.changer-professeur-module', [$this->group, $this->safety]), ['MatProf' => $replacement->MatProf])->assertSessionHas('error', Groupe::MESSAGE_TERMINE);
         $this->delete(route('Administrateur.retirer-professeur-module', [$this->group, $this->safety]))->assertSessionHas('error', Groupe::MESSAGE_TERMINE);
 
@@ -262,14 +262,14 @@ class GroupClosureTest extends TestCase
         $this->get(route('Administrateur.etudiants-du-groupe', $this->group))->assertOk()->assertSee('Groupe terminé')->assertDontSee('Ajouter au groupe');
 
         $this->delete(route('Administrateur.retirer-etudiant', [$this->group, $this->bob]))->assertSessionHas('success');
-        $this->assertDatabaseHas('etudiant_groupe', ['MatEtud' => $this->bob->MatEtud, 'IdGroupe' => $this->group->IdGroupe, 'Resultat' => 'reussi']);
+        $this->assertDatabaseHas('etudiant_groupe', ['MatEtud' => $this->bob->id, 'IdGroupe' => $this->group->IdGroupe, 'Resultat' => 'reussi']);
     }
 
     public function test_a_student_keeps_the_finished_group_in_read_only_but_loses_its_courses_and_submissions(): void
     {
         $evaluation = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir ouvert', now()->addWeek());
         $submitted = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir rendu', now()->addWeek());
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $submitted->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $submitted->CodeEval]);
         Correction::create(['Note' => 12, 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->safetyTeacher->MatProf]);
         $course = Cours::create(['TitreCours' => 'Cours du groupe', 'TypeCours' => 'pdf', 'IdMod' => $this->safety->IdMod, 'MatProf' => $this->safetyTeacher->MatProf]);
         $course->groupes()->attach($this->group->IdGroupe);
@@ -353,12 +353,12 @@ class GroupClosureTest extends TestCase
         $this->assertSame(1, $page->viewData('summary')['failed']);
         $this->assertSame(50.0, (float) $page->viewData('summary')['rate']);
 
-        $this->assertSame(['Alice'], $this->get($this->teacherUrl($this->safetyTeacher, '/Bilan?statut=reussi'))->viewData('rows')->pluck('student.NomEtud')->all());
-        $this->assertSame(['Bob'], $this->get($this->teacherUrl($this->safetyTeacher, '/Bilan?statut=echoue'))->viewData('rows')->pluck('student.NomEtud')->all());
+        $this->assertSame(['Alice'], $this->get($this->teacherUrl($this->safetyTeacher, '/Bilan?statut=reussi'))->viewData('rows')->pluck('student.nom')->all());
+        $this->assertSame(['Bob'], $this->get($this->teacherUrl($this->safetyTeacher, '/Bilan?statut=echoue'))->viewData('rows')->pluck('student.nom')->all());
 
         // Une note ajoutée ensuite change aussitôt la moyenne du module : le calcul n'est jamais figé.
         $this->grade($this->bob, $second, 20);
-        $this->assertSame(19.99, $this->get($this->teacherUrl($this->safetyTeacher, '/Bilan'))->viewData('rows')->firstWhere('student.NomEtud', 'Bob')['average']);
+        $this->assertSame(19.99, $this->get($this->teacherUrl($this->safetyTeacher, '/Bilan'))->viewData('rows')->firstWhere('student.nom', 'Bob')['average']);
     }
 
     public function test_the_report_says_when_the_module_has_no_evaluation(): void
@@ -385,7 +385,7 @@ class GroupClosureTest extends TestCase
     public function test_a_grade_above_twenty_is_refused(): void
     {
         $evaluation = $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1');
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->id, 'CodeEval' => $evaluation->CodeEval]);
 
         $this->post($this->teacherUrl($this->safetyTeacher, "/Rendus/{$rendu->CodeRendu}/Correction"), ['Note' => 21])
             ->assertSessionHasErrors(['Note' => 'La note ne peut pas dépasser 20.']);
@@ -410,7 +410,7 @@ class GroupClosureTest extends TestCase
 
     private function assertMembership(Etudiant $student, ?string $average, ?string $result): void
     {
-        $pivot = $this->group->etudiants()->whereKey($student->MatEtud)->first()->pivot;
+        $pivot = $this->group->etudiants()->whereKey($student->id)->first()->pivot;
 
         $this->assertSame($average, $pivot->Moyenne === null ? null : number_format((float) $pivot->Moyenne, 2, '.', ''));
         $this->assertSame($result, $pivot->Resultat);
@@ -430,11 +430,11 @@ class GroupClosureTest extends TestCase
     private function createStudent(string $name): Etudiant
     {
         return Etudiant::create([
-            'NomEtud' => $name,
-            'PrenomEtud' => 'Test',
-            'EmailEtud' => strtolower($name).'@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
-            'IdForm' => $this->formation->IdForm,
+            'nom' => $name,
+            'prenom' => 'Test',
+            'email' => strtolower($name).'@example.test',
+            'password' => 'not-used-in-this-test',
+            'formation_id' => $this->formation->IdForm,
             'SessionInscription' => now()->format('Y-m'),
         ]);
     }
@@ -453,7 +453,7 @@ class GroupClosureTest extends TestCase
 
     private function grade(Etudiant $student, Evaluation $evaluation, float $note): void
     {
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $student->id, 'CodeEval' => $evaluation->CodeEval]);
         Correction::create(['Note' => $note, 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $evaluation->MatProf]);
     }
 }

@@ -69,7 +69,7 @@ class StudentController extends Controller
         $filters = $this->evaluationFilters($request);
         $evaluations = $visibleEvaluations()
             ->filtrer($filters['q'], $filters['type'], $filters['matiere'])
-            ->selonStatutApprenant($filters['statut'], $etudiant->MatEtud)
+            ->selonStatutApprenant($filters['statut'], $etudiant->id)
             ->with(['module', 'professeur', 'groupe'])
             ->latest()
             ->paginate(self::EVALUATIONS_PER_PAGE)
@@ -113,7 +113,7 @@ class StudentController extends Controller
         try {
             Rendu::create([
                 'FichierRendu' => $path,
-                'MatEtud' => $etudiant->MatEtud,
+                'MatEtud' => $etudiant->id,
                 'CodeEval' => $evaluation->CodeEval,
             ]);
         } catch (UniqueConstraintViolationException) {
@@ -197,7 +197,7 @@ class StudentController extends Controller
         $corriges = $this->evaluationsOf($etudiant)
             ->whereNotNull('FichierCorrection')
             ->filtrer($filters['q'], $filters['type'], $filters['matiere'])
-            ->selonStatutApprenant($filters['statut'], $etudiant->MatEtud)
+            ->selonStatutApprenant($filters['statut'], $etudiant->id)
             ->with('module')
             ->latest()
             ->paginate(self::EVALUATIONS_PER_PAGE)
@@ -287,13 +287,13 @@ class StudentController extends Controller
     {
         $data = $request->validated();
 
-        if (empty($data['MdpEtud'])) {
-            unset($data['MdpEtud']);
+        if (empty($data['password'])) {
+            unset($data['password']);
         } else {
-            $data['MdpEtud'] = Hash::make($data['MdpEtud']);
+            $data['password'] = Hash::make($data['password']);
         }
 
-        $passwordChanged = isset($data['MdpEtud']);
+        $passwordChanged = isset($data['password']);
         $etudiant->update($data);
 
         if ($passwordChanged) {
@@ -414,7 +414,7 @@ class StudentController extends Controller
      */
     private function submissionsOf(Etudiant $etudiant): Builder
     {
-        return Rendu::query()->where('MatEtud', $etudiant->MatEtud);
+        return Rendu::query()->where('MatEtud', $etudiant->id);
     }
 
     private function belongsToCurrentGroup(Etudiant $etudiant, Rendu $rendu): bool
@@ -431,12 +431,12 @@ class StudentController extends Controller
     {
         $classmateIds = Etudiant::query()
             ->whereHas('groupesActuels', fn (Builder $query) => $query->whereIn('groupes.IdGroupe', $this->currentGroupIds($etudiant)))
-            ->pluck('MatEtud');
+            ->pluck('id');
 
         $notes = $moyennes->notesDesEtudiants($classmateIds, $evaluations->pluck('CodeEval'));
         $clotures = $moyennes->clotures($evaluations);
         $averages = $classmateIds->mapWithKeys(fn (int $id): array => [$id => $moyennes->calculer($evaluations, $notes->get($id, collect()), clotures: $clotures)]);
-        $average = $averages->get($etudiant->MatEtud);
+        $average = $averages->get($etudiant->id);
 
         if ($average === null) {
             return [null, $classmateIds->count()];

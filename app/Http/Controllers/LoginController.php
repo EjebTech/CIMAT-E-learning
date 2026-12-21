@@ -22,7 +22,7 @@ class LoginController extends Controller
     private const GUARDS = [
         'admin' => 'email',
         'prof' => 'EmailProf',
-        'etudiant' => 'EmailEtud',
+        'etudiant' => 'email',
     ];
 
     public function connexion()

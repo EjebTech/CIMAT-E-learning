@@ -53,9 +53,9 @@
                     $isPreviousGroup = ! $student->groupesActuels->contains('IdGroupe', $evaluation->IdGroupe);
                 @endphp
                 <article class="submission_row" data-category="{{ $correction ? 'graded' : 'pending' }}">
-                    <span class="submission_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student->PrenomEtud, 0, 1).mb_substr($student->NomEtud, 0, 1)) }}</span>
+                    <span class="submission_avatar avatar-blue" aria-hidden="true">{{ mb_strtoupper(mb_substr($student->prenom, 0, 1).mb_substr($student->nom, 0, 1)) }}</span>
                     <div class="submission_student">
-                        <h3>{{ $student->PrenomEtud }} {{ $student->NomEtud }}</h3>
+                        <h3>{{ $student->prenom }} {{ $student->nom }}</h3>
                         <span>{{ $evaluation->groupe?->NomGroupe }}{{ $isPreviousGroup ? ' (ancien groupe)' : '' }}</span>
                     </div>
                     <div class="submission_assignment">
@@ -72,7 +72,7 @@
                     @else
                         <span class="submission_status status-pending">À noter</span>
                     @endif
-                    <a class="submission_view_button" href="{{ Storage::disk('public')->url($rendu->FichierRendu) }}" target="_blank" rel="noopener" aria-label="Consulter la copie de {{ $student->PrenomEtud }} {{ $student->NomEtud }}"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
+                    <a class="submission_view_button" href="{{ Storage::disk('public')->url($rendu->FichierRendu) }}" target="_blank" rel="noopener" aria-label="Consulter la copie de {{ $student->prenom }} {{ $student->nom }}"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
                     <details class="grading_disclosure">
                         <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ $correction ? 'Voir la correction' : 'Corriger & commenter' }}</summary>
                         <form class="grading_form" method="POST" action="{{ route('Administrateur.enregistrer-correction', ['rendu' => $rendu->CodeRendu]) }}">

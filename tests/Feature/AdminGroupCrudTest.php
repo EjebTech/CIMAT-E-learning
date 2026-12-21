@@ -44,7 +44,7 @@ class AdminGroupCrudTest extends TestCase
         $serviceTeacher = $this->createTeacher('ali@example.test', $service);
 
         $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
-            'Etudiants' => [$first->MatEtud, $second->MatEtud],
+            'Etudiants' => [$first->id, $second->id],
             'Professeurs' => [$safety->IdMod => $safetyTeacher->MatProf, $service->IdMod => $serviceTeacher->MatProf],
         ]));
 
@@ -56,7 +56,7 @@ class AdminGroupCrudTest extends TestCase
         foreach ([$first, $second] as $student) {
             $this->assertDatabaseHas('etudiant_groupe', [
                 'IdGroupe' => $group->IdGroupe,
-                'MatEtud' => $student->MatEtud,
+                'MatEtud' => $student->id,
                 'DateDebut' => '2026-02-10',
             ]);
         }
@@ -77,11 +77,11 @@ class AdminGroupCrudTest extends TestCase
         [$formation, $safety, $service] = $this->createFormation();
         $student = $this->createStudent('one@example.test', $formation);
         $current = Groupe::create(['NomGroupe' => 'Billetterie – Janvier 2026', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-01']);
-        $current->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-01-05']);
+        $current->etudiants()->attach($student->id, ['DateDebut' => '2026-01-05']);
 
         $page = $this->get(route('Administrateur.formulaire-creation-groupe'));
         $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
-            'Etudiants' => [$student->MatEtud],
+            'Etudiants' => [$student->id],
             'Professeurs' => [
                 $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
                 $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
@@ -101,10 +101,10 @@ class AdminGroupCrudTest extends TestCase
         [$formation, $safety, $service] = $this->createFormation();
         $student = $this->createStudent('one@example.test', $formation);
         $september = Groupe::create(['NomGroupe' => 'PNC – Septembre 2026', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-09']);
-        $september->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-01-05']);
+        $september->etudiants()->attach($student->id, ['DateDebut' => '2026-01-05']);
 
         $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
-            'Etudiants' => [$student->MatEtud],
+            'Etudiants' => [$student->id],
             'Professeurs' => [
                 $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
                 $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
@@ -122,7 +122,7 @@ class AdminGroupCrudTest extends TestCase
         $teacher = $this->createTeacher('awa@example.test', $safety);
 
         $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
-            'Etudiants' => [$student->MatEtud],
+            'Etudiants' => [$student->id],
             'Professeurs' => [$safety->IdMod => $teacher->MatProf, $service->IdMod => ''],
         ]));
 
@@ -137,7 +137,7 @@ class AdminGroupCrudTest extends TestCase
         [$formation, $safety, $service] = $this->createFormation();
 
         $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
-            'Etudiants' => [$this->createStudent('one@example.test', $formation)->MatEtud],
+            'Etudiants' => [$this->createStudent('one@example.test', $formation)->id],
             'Professeurs' => [
                 $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
                 $service->IdMod => $this->createTeacher('ali@example.test', $safety)->MatProf,
@@ -157,7 +157,7 @@ class AdminGroupCrudTest extends TestCase
         $student = $this->createStudent('one@example.test', $formation);
 
         $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
-            'Etudiants' => [$student->MatEtud],
+            'Etudiants' => [$student->id],
             'Professeurs' => [
                 $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
                 $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
@@ -175,7 +175,7 @@ class AdminGroupCrudTest extends TestCase
         $outsider = $this->createStudent('other-formation@example.test', Formation::create(['NomForm' => 'Fret']));
 
         $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
-            'Etudiants' => [$outsider->MatEtud],
+            'Etudiants' => [$outsider->id],
             'Professeurs' => [
                 $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
                 $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
@@ -195,16 +195,16 @@ class AdminGroupCrudTest extends TestCase
         $former = $this->createStudent('former@example.test', $formation);
         $member = $this->createStudent('member@example.test', $formation);
         $group = Groupe::create(['NomGroupe' => 'PNC A', 'IdForm' => $formation->IdForm, 'SessionInscription' => '2026-09']);
-        $group->etudiants()->attach($former->MatEtud, ['DateDebut' => '2026-01-05', 'DateFin' => '2026-02-01']);
-        $group->etudiants()->attach($member->MatEtud, ['DateDebut' => '2026-01-05']);
+        $group->etudiants()->attach($former->id, ['DateDebut' => '2026-01-05', 'DateFin' => '2026-02-01']);
+        $group->etudiants()->attach($member->id, ['DateDebut' => '2026-01-05']);
 
         $students = $this->get(route('Administrateur.formulaire-creation-groupe'))->assertOk()->viewData('etudiants');
 
         $this->assertEqualsCanonicalizing(
-            [$december->MatEtud, $older->MatEtud, $former->MatEtud],
-            $students->pluck('MatEtud')->all()
+            [$december->id, $older->id, $former->id],
+            $students->pluck('id')->all()
         );
-        $this->assertSame('2026-12', $students->firstWhere('MatEtud', $december->MatEtud)->SessionInscription);
+        $this->assertSame('2026-12', $students->firstWhere('id', $december->id)->SessionInscription);
     }
 
     public function test_a_student_keeps_the_registration_date_in_groups_of_later_sessions(): void
@@ -221,7 +221,7 @@ class AdminGroupCrudTest extends TestCase
                 'NomGroupe' => "PNC {$year}",
                 'SessionMois' => $month,
                 'SessionAnnee' => $year,
-                'Etudiants' => [$student->MatEtud],
+                'Etudiants' => [$student->id],
                 'Professeurs' => $teachers,
             ]))->assertSessionHasNoErrors();
         }
@@ -251,7 +251,7 @@ class AdminGroupCrudTest extends TestCase
             $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
         ];
         $create = fn (array $attributes) => $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
-            'Etudiants' => [$student->MatEtud],
+            'Etudiants' => [$student->id],
             'Professeurs' => $teachers,
             ...$attributes,
         ]));
@@ -273,7 +273,7 @@ class AdminGroupCrudTest extends TestCase
         $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
             'SessionFinMois' => '01',
             'SessionFinAnnee' => '2026',
-            'Etudiants' => [$student->MatEtud],
+            'Etudiants' => [$student->id],
             'Professeurs' => [
                 $safety->IdMod => $this->createTeacher('awa@example.test', $safety)->MatProf,
                 $service->IdMod => $this->createTeacher('ali@example.test', $service)->MatProf,
@@ -351,7 +351,7 @@ class AdminGroupCrudTest extends TestCase
         $teacher = $this->createTeacher('awa@example.test', $safety);
 
         $response = $this->post(route('Administrateur.creer-groupe'), $this->payload($formation, [
-            'Etudiants' => [$student->MatEtud],
+            'Etudiants' => [$student->id],
             'Professeurs' => [$safety->IdMod => $teacher->MatProf, $service->IdMod => $teacher->MatProf],
         ]));
 
@@ -474,7 +474,7 @@ class AdminGroupCrudTest extends TestCase
             'IdMod' => $safety->IdMod,
             'MatProf' => $teacher->MatProf,
         ]);
-        $group->etudiants()->attach($student->MatEtud, ['DateDebut' => '2026-01-05']);
+        $group->etudiants()->attach($student->id, ['DateDebut' => '2026-01-05']);
         $group->professeurs()->attach($teacher->MatProf, ['IdMod' => $safety->IdMod]);
         $group->cours()->attach($course->IdCours);
 
@@ -497,11 +497,11 @@ class AdminGroupCrudTest extends TestCase
     private function createStudent(string $email, Formation $formation, string $session = '2026-01'): Etudiant
     {
         return Etudiant::create([
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => $email,
-            'MdpEtud' => 'not-used-in-this-test',
-            'IdForm' => $formation->IdForm,
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => $email,
+            'password' => 'not-used-in-this-test',
+            'formation_id' => $formation->IdForm,
             'SessionInscription' => $session,
         ]);
     }

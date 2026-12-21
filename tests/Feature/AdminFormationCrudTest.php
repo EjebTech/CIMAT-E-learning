@@ -82,11 +82,11 @@ class AdminFormationCrudTest extends TestCase
     {
         $formation = Formation::create(['NomForm' => 'Formation avec étudiant']);
         Etudiant::create([
-            'NomEtud' => 'Koné',
-            'PrenomEtud' => 'Aïcha',
-            'EmailEtud' => 'aicha@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
-            'IdForm' => $formation->IdForm,
+            'nom' => 'Koné',
+            'prenom' => 'Aïcha',
+            'email' => 'aicha@example.test',
+            'password' => 'not-used-in-this-test',
+            'formation_id' => $formation->IdForm,
         ]);
 
         $response = $this->delete(route('Administrateur.supprimer-formation', $formation));

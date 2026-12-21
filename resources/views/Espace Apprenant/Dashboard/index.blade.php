@@ -27,7 +27,7 @@
             <div class="greetings">
                 <div class="greetings_text">
                     <h2>Bienvenue, 👋</h2>
-                    <p>{{ $etudiant->PrenomEtud }} {{ $etudiant->NomEtud }} !</p>
+                    <p>{{ $etudiant->prenom }} {{ $etudiant->nom }} !</p>
                     <span>Restez informé de votre parcours scolaire</span>
                 </div>
                 <div class="greetings_image">

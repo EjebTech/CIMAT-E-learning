@@ -86,15 +86,15 @@
                             <td>
                                 <div class="table_user_cell">
                                     <span class="table_avatar" style="background:#ffedd5;color:#ea580c;">
-                                        {{ mb_strtoupper(mb_substr($etudiant->PrenomEtud, 0, 1) . mb_substr($etudiant->NomEtud, 0, 1)) }}
+                                        {{ mb_strtoupper(mb_substr($etudiant->prenom, 0, 1) . mb_substr($etudiant->nom, 0, 1)) }}
                                     </span>
                                     <div>
-                                        <strong>{{ $etudiant->PrenomEtud }} {{ $etudiant->NomEtud }}</strong>
-                                        <small>{{ $etudiant->EmailEtud }}</small>
+                                        <strong>{{ $etudiant->prenom }} {{ $etudiant->nom }}</strong>
+                                        <small>{{ $etudiant->email }}</small>
                                     </div>
                                 </div>
                             </td>
-                            <td>{{ $etudiant->TelEtud ?? '—' }}</td>
+                            <td>{{ $etudiant->tel ?? '—' }}</td>
                             <td>{{ $etudiant->formation?->NomForm ?? '—' }}@if ($etudiant->groupesActuels->isEmpty() && ! $etudiant->estDansValidite())<div><small class="badge_status badge_warning">Délai d’inscription dépassé</small></div>@endif</td>
                             <td>
                                 @forelse ($etudiant->groupesActuels as $groupe)
@@ -113,12 +113,12 @@
                                         type="button"
                                         class="action_icon_btn btn_edit_student"
                                         data-modal-open="editStudentModal"
-                                        data-id="{{ $etudiant->MatEtud }}"
-                                        data-last-name="{{ $etudiant->NomEtud }}"
-                                        data-first-name="{{ $etudiant->PrenomEtud }}"
-                                        data-email="{{ $etudiant->EmailEtud }}"
-                                        data-phone="{{ $etudiant->TelEtud }}"
-                                        data-formation="{{ $etudiant->IdForm }}"
+                                        data-id="{{ $etudiant->id }}"
+                                        data-last-name="{{ $etudiant->nom }}"
+                                        data-first-name="{{ $etudiant->prenom }}"
+                                        data-email="{{ $etudiant->email }}"
+                                        data-phone="{{ $etudiant->tel }}"
+                                        data-formation="{{ $etudiant->formation_id }}"
                                         data-session-month="{{ $sessionMonth }}"
                                         data-session-year="{{ $sessionYear }}"
                                         title="Modifier">
@@ -171,36 +171,36 @@
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
                             <label for="student_last_name">Nom</label>
-                            <input type="text" id="student_last_name" name="NomEtud"
-                                value="{{ old('NomEtud') }}" required>
-                            @error('NomEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            <input type="text" id="student_last_name" name="nom"
+                                value="{{ old('nom') }}" required>
+                            @error('nom')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="student_first_name">Prénom</label>
-                            <input type="text" id="student_first_name" name="PrenomEtud"
-                                value="{{ old('PrenomEtud') }}" required>
-                            @error('PrenomEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            <input type="text" id="student_first_name" name="prenom"
+                                value="{{ old('prenom') }}" required>
+                            @error('prenom')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="student_email">Adresse e-mail</label>
-                            <input type="email" id="student_email" name="EmailEtud"
-                                value="{{ old('EmailEtud') }}" required>
-                            @error('EmailEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            <input type="email" id="student_email" name="email"
+                                value="{{ old('email') }}" required>
+                            @error('email')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="student_phone">Téléphone (facultatif)</label>
-                            <input type="tel" id="student_phone" name="TelEtud" value="{{ old('TelEtud') }}">
-                            @error('TelEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            <input type="tel" id="student_phone" name="tel" value="{{ old('tel') }}">
+                            @error('tel')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="student_formation">Formation</label>
-                            <select id="student_formation" name="IdForm" required>
+                            <select id="student_formation" name="formation_id" required>
                                 <option value="">-- Choisir une formation --</option>
                                 @foreach ($formations as $formation)
-                                    <option value="{{ $formation->IdForm }}" @selected(old('IdForm') == $formation->IdForm)>{{ $formation->NomForm }}</option>
+                                    <option value="{{ $formation->IdForm }}" @selected(old('formation_id') == $formation->IdForm)>{{ $formation->NomForm }}</option>
                                 @endforeach
                             </select>
-                            @error('IdForm')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            @error('formation_id')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="student_session_month">Mois</label>
@@ -223,9 +223,9 @@
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="student_password">Mot de passe</label>
-                            <input type="password" minlength="8" id="student_password" name="MdpEtud" required autocomplete="new-password">
+                            <input type="password" minlength="8" id="student_password" name="password" required autocomplete="new-password">
                             <small style="color:#94a3b8;">8 caractères minimum</small>
-                            @error('MdpEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            @error('password')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
                 </div>
@@ -257,33 +257,33 @@
                     <div class="admin_form_grid">
                         <div class="admin_form_group">
                             <label for="edit_student_last_name">Nom</label>
-                            <input type="text" id="edit_student_last_name" name="NomEtud" required>
-                            @error('NomEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            <input type="text" id="edit_student_last_name" name="nom" required>
+                            @error('nom')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_student_first_name">Prénom</label>
-                            <input type="text" id="edit_student_first_name" name="PrenomEtud" required>
-                            @error('PrenomEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            <input type="text" id="edit_student_first_name" name="prenom" required>
+                            @error('prenom')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_student_email">Adresse e-mail</label>
-                            <input type="email" id="edit_student_email" name="EmailEtud" required>
-                            @error('EmailEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            <input type="email" id="edit_student_email" name="email" required>
+                            @error('email')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_student_phone">Téléphone (facultatif)</label>
-                            <input type="tel" id="edit_student_phone" name="TelEtud">
-                            @error('TelEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            <input type="tel" id="edit_student_phone" name="tel">
+                            @error('tel')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_student_formation">Formation</label>
-                            <select id="edit_student_formation" name="IdForm" required>
+                            <select id="edit_student_formation" name="formation_id" required>
                                 <option value="">-- Choisir une formation --</option>
                                 @foreach ($formations as $formation)
                                     <option value="{{ $formation->IdForm }}">{{ $formation->NomForm }}</option>
                                 @endforeach
                             </select>
-                            @error('IdForm')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            @error('formation_id')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                         <div class="admin_form_group">
                             <label for="edit_student_session_month">Mois</label>
@@ -306,9 +306,9 @@
                         </div>
                         <div class="admin_form_group col_full">
                             <label for="edit_student_password">Nouveau mot de passe (facultatif)</label>
-                            <input type="password" minlength="8" id="edit_student_password" name="MdpEtud" autocomplete="new-password">
+                            <input type="password" minlength="8" id="edit_student_password" name="password" autocomplete="new-password">
                             <small style="color:#94a3b8;">8 caractères minimum</small>
-                            @error('MdpEtud')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
+                            @error('password')<span style="color:red;font-size:.85rem;">{{ $message }}</span>@enderror
                         </div>
                     </div>
                 </div>
@@ -356,11 +356,11 @@
                 const editStudentForm = document.getElementById('editStudentForm');
                 editStudentForm.action = `/Admin/Update-student/${@json(old('editing_student_id'))}`;
                 editStudentForm.querySelector('#edit_student_id').value = @json(old('editing_student_id'));
-                editStudentForm.querySelector('#edit_student_first_name').value = @json(old('PrenomEtud', ''));
-                editStudentForm.querySelector('#edit_student_last_name').value = @json(old('NomEtud', ''));
-                editStudentForm.querySelector('#edit_student_email').value = @json(old('EmailEtud', ''));
-                editStudentForm.querySelector('#edit_student_phone').value = @json(old('TelEtud', ''));
-                editStudentForm.querySelector('#edit_student_formation').value = @json(old('IdForm', ''));
+                editStudentForm.querySelector('#edit_student_first_name').value = @json(old('prenom', ''));
+                editStudentForm.querySelector('#edit_student_last_name').value = @json(old('nom', ''));
+                editStudentForm.querySelector('#edit_student_email').value = @json(old('email', ''));
+                editStudentForm.querySelector('#edit_student_phone').value = @json(old('tel', ''));
+                editStudentForm.querySelector('#edit_student_formation').value = @json(old('formation_id', ''));
                 editStudentForm.querySelector('#edit_student_session_month').value = @json(old('SessionMois', ''));
                 selectSessionYear(editStudentForm, @json(old('SessionAnnee', '')));
                 document.getElementById('editStudentModal')?.removeAttribute('hidden');

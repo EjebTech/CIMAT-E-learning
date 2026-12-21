@@ -20,20 +20,20 @@ class Etudiant extends Authenticatable
     use Searchable;
     use Trackable;
 
-    protected $primaryKey = 'MatEtud';
+    protected $primaryKey = 'id';
 
     protected $fillable = [
-        'NomEtud',
-        'PrenomEtud',
-        'EmailEtud',
-        'TelEtud',
-        'MdpEtud',
-        'IdForm',
+        'nom',
+        'prenom',
+        'email',
+        'tel',
+        'password',
+        'formation_id',
         'SessionInscription',
     ];
 
     protected $hidden = [
-        'MdpEtud',
+        'password',
         'remember_token',
     ];
 
@@ -45,19 +45,9 @@ class Etudiant extends Authenticatable
         return ['DerniereConnexion' => 'datetime'];
     }
 
-    public function getAuthPassword(): string
-    {
-        return $this->MdpEtud;
-    }
-
-    public function getAuthPasswordName(): string
-    {
-        return 'MdpEtud';
-    }
-
     public function formation(): BelongsTo
     {
-        return $this->belongsTo(Formation::class, 'IdForm', 'IdForm');
+        return $this->belongsTo(Formation::class, 'formation_id', 'IdForm');
     }
 
     public function groupes(): BelongsToMany
@@ -93,14 +83,14 @@ class Etudiant extends Authenticatable
 
     public function messageDejaReussi(): string
     {
-        return "{$this->PrenomEtud} {$this->NomEtud} a déjà réussi cette formation.";
+        return "{$this->prenom} {$this->nom} a déjà réussi cette formation.";
     }
 
     public function messageEchecSession(string $session): string
     {
         $label = mb_strtolower(Carbon::createFromFormat('!Y-m', $session)->locale('fr')->translatedFormat('F Y'));
 
-        return "{$this->PrenomEtud} {$this->NomEtud} a échoué à la session {$label} de cette formation : il/elle doit rejoindre une autre session.";
+        return "{$this->prenom} {$this->nom} a échoué à la session {$label} de cette formation : il/elle doit rejoindre une autre session.";
     }
 
     /**
@@ -112,7 +102,7 @@ class Etudiant extends Authenticatable
     {
         $query->whereDoesntHave('groupes', function (Builder $groups) use ($formationId): void {
             $formationId === null
-                ? $groups->whereColumn('groupes.IdForm', 'etudiants.IdForm')
+                ? $groups->whereColumn('groupes.IdForm', 'etudiants.formation_id')
                 : $groups->where('groupes.IdForm', $formationId);
             $groups->where('etudiant_groupe.Resultat', 'reussi');
         });
@@ -167,7 +157,7 @@ class Etudiant extends Authenticatable
         $since = mb_strtolower($this->session_libelle);
         $until = mb_strtolower(ucfirst($this->dateLimiteValidite()->locale('fr')->translatedFormat('F Y')));
 
-        return "{$this->PrenomEtud} {$this->NomEtud} est inscrit(e) depuis {$since} : son délai d’un an pour intégrer un groupe est dépassé (jusqu’en {$until}).";
+        return "{$this->prenom} {$this->nom} est inscrit(e) depuis {$since} : son délai d’un an pour intégrer un groupe est dépassé (jusqu’en {$until}).";
     }
 
     /**
@@ -185,12 +175,12 @@ class Etudiant extends Authenticatable
 
     public function messageDeConflit(Groupe $groupe): string
     {
-        return "{$this->PrenomEtud} {$this->NomEtud} est déjà dans le groupe « {$groupe->NomGroupe} » sur la même période.";
+        return "{$this->prenom} {$this->nom} est déjà dans le groupe « {$groupe->NomGroupe} » sur la même période.";
     }
 
     public function messageDejaAffecte(Groupe $groupe): string
     {
-        return "{$this->PrenomEtud} {$this->NomEtud} est déjà dans le groupe « {$groupe->NomGroupe} » : utilisez « Déplacer » depuis ce groupe.";
+        return "{$this->prenom} {$this->nom} est déjà dans le groupe « {$groupe->NomGroupe} » : utilisez « Déplacer » depuis ce groupe.";
     }
 
     /**

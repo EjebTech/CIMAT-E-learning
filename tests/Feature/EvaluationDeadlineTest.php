@@ -53,10 +53,10 @@ class EvaluationDeadlineTest extends TestCase
         ]);
         $this->group->professeurs()->attach($this->teacher->MatProf, ['IdMod' => $this->module->IdMod]);
         $this->student = Etudiant::create([
-            'NomEtud' => 'Dupont',
-            'PrenomEtud' => 'Jean',
-            'EmailEtud' => 'jean@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
+            'nom' => 'Dupont',
+            'prenom' => 'Jean',
+            'email' => 'jean@example.test',
+            'password' => 'not-used-in-this-test',
         ]);
         $this->student->groupes()->attach($this->group->IdGroupe, ['DateDebut' => '2026-12-01']);
     }
@@ -174,7 +174,7 @@ class EvaluationDeadlineTest extends TestCase
         $page = $this->get($this->studentUrl('/Homework&Corrections'))->assertOk();
         $this->assertSame(1, substr_count($page->getContent(), 'onclick="openSubmissionForm('));
 
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/ancien.pdf', 'MatEtud' => $this->student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/ancien.pdf', 'MatEtud' => $this->student->id, 'CodeEval' => $evaluation->CodeEval]);
         Storage::disk('public')->put('rendus/ancien.pdf', 'contenu');
 
         // L'étudiant a ouvert la page avant l'échéance : le serveur refuse un envoi fait après.
@@ -201,7 +201,7 @@ class EvaluationDeadlineTest extends TestCase
     public function test_the_teacher_can_still_grade_after_the_deadline(): void
     {
         $evaluation = $this->createEvaluation('2026-12-16 18:00:00');
-        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->student->id, 'CodeEval' => $evaluation->CodeEval]);
 
         $this->post($this->teacherSpace($this->teacher, "/Rendus/{$rendu->CodeRendu}/Correction"), ['Note' => 14])
             ->assertSessionHasNoErrors();
@@ -241,7 +241,7 @@ class EvaluationDeadlineTest extends TestCase
     public function test_student_page_after_the_deadline_with_a_submission(): void
     {
         $evaluation = $this->createEvaluation('2026-12-16 18:00:00');
-        Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
+        Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->student->id, 'CodeEval' => $evaluation->CodeEval]);
 
         $this->get($this->studentUrl('/Homework&Corrections'))
             ->assertOk()

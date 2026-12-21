@@ -18,7 +18,7 @@ class TrackableTest extends TestCase
         $student = $this->createStudent();
         $course = $this->createCourse();
 
-        $this->assertDatabaseHas('etudiants', ['MatEtud' => $student->MatEtud, 'user_id' => 1]);
+        $this->assertDatabaseHas('etudiants', ['id' => $student->id, 'user_id' => 1]);
         $this->assertDatabaseHas('cours', ['IdCours' => $course->IdCours, 'user_id' => 1]);
     }
 
@@ -27,12 +27,12 @@ class TrackableTest extends TestCase
         $student = $this->createStudent();
         $course = $this->createCourse();
 
-        $student->update(['NomEtud' => 'Ndiaye']);
+        $student->update(['nom' => 'Ndiaye']);
         $course->update(['TitreCours' => 'Nouveau titre']);
 
         $this->assertDatabaseHas('etudiants', [
-            'MatEtud' => $student->MatEtud,
-            'NomEtud' => 'Ndiaye',
+            'id' => $student->id,
+            'nom' => 'Ndiaye',
             'user_id' => 1,
         ]);
         $this->assertDatabaseHas('cours', [
@@ -45,10 +45,10 @@ class TrackableTest extends TestCase
     private function createStudent(): Etudiant
     {
         return Etudiant::create([
-            'NomEtud' => 'Diallo',
-            'PrenomEtud' => 'Awa',
-            'EmailEtud' => 'awa@example.test',
-            'MdpEtud' => 'not-used-in-this-test',
+            'nom' => 'Diallo',
+            'prenom' => 'Awa',
+            'email' => 'awa@example.test',
+            'password' => 'not-used-in-this-test',
         ]);
     }
 
