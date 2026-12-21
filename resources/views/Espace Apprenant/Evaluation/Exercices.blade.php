@@ -47,6 +47,7 @@
                     $moduleName = $evaluation->module?->NomMod ?? 'Autre';
                     $isReadOnly = ! $currentGroupIds->contains($evaluation->IdGroupe);
                     $isFinishedGroup = (bool) $evaluation->groupe?->estTermine();
+                    $isModuleClosed = ! $isFinishedGroup && $clotures->has("{$evaluation->IdGroupe}:{$evaluation->IdMod}");
                     $isLate = $evaluation->estEchue() && ! $isFinishedGroup;
                     $isDueSoon = $evaluation->DateEcheance && ! $isLate && now()->diffInHours($evaluation->DateEcheance) < 24;
                 @endphp
@@ -98,18 +99,20 @@
                                 <i class="fa-solid fa-eye"></i> Mon rendu
                             </a>
                         @endif
-                        @if (! $rendu && $isLate)
+                        @if ($isModuleClosed && ! $correction)
+                            <span class="deadline_badge normal"><i class="fa-solid fa-lock"></i> Module clôturé</span>
+                        @elseif (! $rendu && $isLate)
                             <span class="deadline_badge urgent deadline_missed" role="alert"><i class="fa-solid fa-triangle-exclamation"></i> Vous n'avez pas rendu le corrigé à temps.</span>
                         @elseif ($rendu && $isLate && ! $correction)
                             <small class="deadline_over">Délai dépassé</small>
                         @endif
-                        @if (! $correction && ! $isReadOnly && ! $isLate)
+                        @if (! $correction && ! $isReadOnly && ! $isLate && ! $isModuleClosed)
                             <button type="button" class="btn_action btn_video"
                                 onclick="openSubmissionForm(@js($evaluation->TitreEval), @js($rendu ? route('Etudiant.rendus.modifier', $rendu) : route('Etudiant.rendus.creer', $evaluation)), {{ $rendu ? 'true' : 'false' }})">
                                 <i class="fa-solid fa-upload"></i> {{ $rendu ? 'Remplacer' : 'Soumettre' }}
                             </button>
                         @endif
-                        @if ($rendu && ! $correction && ! $isReadOnly && ! $isLate)
+                        @if ($rendu && ! $correction && ! $isReadOnly && ! $isLate && ! $isModuleClosed)
                             <form method="POST" action="{{ route('Etudiant.rendus.supprimer', $rendu) }}" onsubmit="return confirm('Supprimer votre rendu ?');" style="display:inline;">
                                 @csrf
                                 @method('DELETE')

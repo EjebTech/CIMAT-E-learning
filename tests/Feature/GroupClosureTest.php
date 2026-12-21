@@ -14,6 +14,7 @@ use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -124,19 +125,13 @@ class GroupClosureTest extends TestCase
         $this->assertMembership($this->bob, null, null);
     }
 
-    public function test_a_teacher_can_cancel_before_the_closure_but_not_after(): void
+    public function test_finishing_cannot_be_cancelled(): void
     {
-        $this->finish($this->safetyTeacher);
-        $this->cancel($this->safetyTeacher)->assertSessionHas('success');
+        $this->finish($this->safetyTeacher)->assertSessionHas('success');
 
-        $this->assertSame(0, $this->group->progressionFormateurs()['termines']);
-
-        $this->finish($this->safetyTeacher);
-        $this->finish($this->englishTeacher);
-        $this->cancel($this->safetyTeacher)->assertSessionHas('error', Groupe::MESSAGE_TERMINE);
-
-        $this->assertSame(2, $this->group->progressionFormateurs()['termines']);
-        $this->assertTrue($this->group->fresh()->estTermine());
+        $this->assertFalse(Route::has('Professeur.groupes.annuler-fin'));
+        $this->delete($this->teacherUrl($this->safetyTeacher, "/Mes-groupes/{$this->group->IdGroupe}/Terminer"))->assertStatus(405);
+        $this->assertSame(1, $this->group->progressionFormateurs()['termines']);
     }
 
     public function test_finishing_is_refused_while_a_submission_of_the_module_is_uncorrected(): void
@@ -156,26 +151,24 @@ class GroupClosureTest extends TestCase
         $outsider = $this->createTeacher('Marc', 'Yao', $this->safety);
 
         $this->finish($outsider)->assertNotFound();
-        $this->cancel($outsider)->assertNotFound();
     }
 
     public function test_the_closing_button_and_progress_show_on_my_groups_page(): void
     {
         $page = $this->get($this->teacherUrl($this->safetyTeacher, '/Mes-groupes'))->assertOk();
-        $page->assertSee('Terminer le groupe')->assertSee('Terminer le groupe PNC A ?', false);
+        $page->assertSee('Terminer le groupe')->assertSee('Voulez-vous terminer ce groupe ?')->assertSee('Cette action est irréversible.');
 
         $this->finish($this->safetyTeacher);
 
         $this->get($this->teacherUrl($this->safetyTeacher, '/Mes-groupes'))
             ->assertSee('Terminé par vous · en attente des autres formateurs (1/2)')
-            ->assertSee('Annuler ma clôture');
+            ->assertDontSee('Annuler ma clôture');
 
         $this->finish($this->englishTeacher);
 
         $this->get($this->teacherUrl($this->safetyTeacher, '/Mes-groupes'))
             ->assertOk()
-            ->assertSee('class="group_status_badge">Terminé', false)
-            ->assertDontSee('Annuler ma clôture');
+            ->assertSee('class="group_status_badge">Terminé', false);
     }
 
     public function test_removing_the_last_unfinished_teacher_closes_the_group(): void
@@ -244,7 +237,7 @@ class GroupClosureTest extends TestCase
         $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir 1');
         $this->close();
 
-        $page = $this->get($this->teacherUrl($this->safetyTeacher, '/Devoirs-et-evaluations'))->assertOk()->assertSee('Groupe terminé');
+        $page = $this->get($this->teacherUrl($this->safetyTeacher, '/Devoirs-et-evaluations'))->assertOk()->assertSee('Terminé');
 
         $this->assertSame(0, $page->viewData('createGroups')->count());
     }
@@ -385,7 +378,7 @@ class GroupClosureTest extends TestCase
         $this->assertNull($page->viewData('rows')->first()['result']);
     }
 
-    public function test_a_teacher_never_sees_the_report_of_someone_elses_group_and_cancelling_removes_the_group(): void
+    public function test_a_teacher_never_sees_the_report_of_someone_elses_group(): void
     {
         $otherGroup = Groupe::create(['NomGroupe' => 'Autre', 'IdForm' => $this->formation->IdForm, 'SessionInscription' => now()->format('Y-m')]);
         $otherGroup->professeurs()->attach($this->englishTeacher->MatProf, ['IdMod' => $this->english->IdMod, 'TermineLe' => now()]);
@@ -394,9 +387,6 @@ class GroupClosureTest extends TestCase
         $this->get($this->teacherUrl($this->safetyTeacher, "/Bilan?groupe={$otherGroup->IdGroupe}"))->assertNotFound();
         $this->get($this->teacherUrl($this->safetyTeacher, "/Bilan?groupe={$this->group->IdGroupe}"))->assertOk();
 
-        $this->cancel($this->safetyTeacher);
-
-        $this->get($this->teacherUrl($this->safetyTeacher, '/Bilan'))->assertNotFound();
     }
 
     public function test_a_grade_above_twenty_is_refused(): void
@@ -411,11 +401,6 @@ class GroupClosureTest extends TestCase
     private function finish(Professeur $teacher)
     {
         return $this->post($this->teacherUrl($teacher, "/Mes-groupes/{$this->group->IdGroupe}/Terminer"));
-    }
-
-    private function cancel(Professeur $teacher)
-    {
-        return $this->delete($this->teacherUrl($teacher, "/Mes-groupes/{$this->group->IdGroupe}/Terminer"));
     }
 
     private function close(): void

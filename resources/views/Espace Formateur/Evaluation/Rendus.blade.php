@@ -77,8 +77,8 @@
                         <div class="submission_assignment"><span class="evaluation_type" style="margin-bottom: 3px; display:inline-block;">{{ ucfirst($evaluation->TypeEval) }}</span><strong>{{ $evaluation->TitreEval }}</strong><span>Rendu le {{ $submission->created_at?->translatedFormat('j M Y') }}</span></div>
                         <span class="submission_status {{ $correction ? 'status-corrected' : 'status-pending' }}">{{ $correction ? 'Corrigé · '.rtrim(rtrim(number_format((float) $correction->Note, 2, '.', ''), '0'), '.') : 'À corriger' }}</span>
                         <a class="submission_view_button" href="{{ Storage::disk('public')->url($submission->FichierRendu) }}" target="_blank" rel="noopener noreferrer" aria-label="Consulter le rendu"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
-                        @if ($evaluation->groupe?->estTermine())
-                            <span class="submission_status status-pending">Groupe terminé</span>
+                        @if (in_array($evaluation->IdGroupe, $finishedGroupIds, true))
+                            <span class="submission_status status-pending">Terminé</span>
                         @else
                         <details class="grading_disclosure">
                             <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ $correction ? 'Voir la correction' : 'Corriger & commenter' }}</summary>

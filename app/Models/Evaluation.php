@@ -89,6 +89,30 @@ class Evaluation extends Model
         return $this->DateEcheance !== null && $this->DateEcheance->isPast();
     }
 
+    /**
+     * Le module de cette évaluation est clôturé dans son groupe : son formateur a terminé.
+     */
+    public function moduleEstCloture(): bool
+    {
+        return $this->groupe?->moduleCloture($this->IdMod === null ? null : (int) $this->IdMod) ?? false;
+    }
+
+    /**
+     * Raison pour laquelle l'évaluation n'accepte plus aucune modification, de rendu ou de note : groupe terminé ou module clôturé.
+     */
+    public function messageDeBlocage(bool $espaceFormateur = false): ?string
+    {
+        if ($this->groupe?->estTermine()) {
+            return Groupe::MESSAGE_TERMINE;
+        }
+
+        if ($this->moduleEstCloture()) {
+            return $espaceFormateur ? Groupe::MESSAGE_PROFESSEUR_TERMINE : Groupe::MESSAGE_MODULE_CLOTURE;
+        }
+
+        return null;
+    }
+
     public function module(): BelongsTo
     {
         return $this->belongsTo(Module::class, 'IdMod', 'IdMod');

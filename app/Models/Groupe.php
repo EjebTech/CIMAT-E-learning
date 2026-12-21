@@ -36,6 +36,10 @@ class Groupe extends Model
 
     public const MESSAGE_TERMINE = 'Ce groupe est terminé.';
 
+    public const MESSAGE_PROFESSEUR_TERMINE = 'Vous avez terminé ce groupe : cette action n\'est plus possible.';
+
+    public const MESSAGE_MODULE_CLOTURE = 'Ce module est clôturé pour ce groupe.';
+
     protected function casts(): array
     {
         return ['TermineLe' => 'datetime'];
@@ -81,6 +85,30 @@ class Groupe extends Model
     public function estTermine(): bool
     {
         return $this->TermineLe !== null;
+    }
+
+    /**
+     * Ce formateur a cliqué sur « Terminer » pour ce groupe (le groupe peut encore être actif).
+     */
+    public function professeurATermine(int $matProf): bool
+    {
+        return DB::table('groupe_professeur')
+            ->where('IdGroupe', $this->IdGroupe)
+            ->where('MatProf', $matProf)
+            ->whereNotNull('TermineLe')
+            ->exists();
+    }
+
+    /**
+     * Le module est clôturé dans ce groupe dès que son formateur a terminé, sans attendre les autres.
+     */
+    public function moduleCloture(?int $idMod): bool
+    {
+        return $idMod !== null && DB::table('groupe_professeur')
+            ->where('IdGroupe', $this->IdGroupe)
+            ->where('IdMod', $idMod)
+            ->whereNotNull('TermineLe')
+            ->exists();
     }
 
     /**

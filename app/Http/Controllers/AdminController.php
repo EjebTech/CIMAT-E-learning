@@ -130,8 +130,8 @@ class AdminController extends Controller
 
     public function destroyEvaluation(Evaluation $exercise): RedirectResponse
     {
-        if ($exercise->groupe?->estTermine()) {
-            return $this->toList('Administrateur.liste-evaluations')->with('error', Groupe::MESSAGE_TERMINE);
+        if ($message = $exercise->messageDeBlocage()) {
+            return $this->toList('Administrateur.liste-evaluations')->with('error', $message);
         }
 
         if (Rendu::query()->where('CodeEval', $exercise->CodeEval)->exists()) {
@@ -168,8 +168,8 @@ class AdminController extends Controller
 
     public function storeCorrection(FormCorrectionRequest $request, Rendu $rendu): RedirectResponse
     {
-        if ($rendu->evaluation->groupe?->estTermine()) {
-            return to_route('Administrateur.liste-corrections')->with('error', Groupe::MESSAGE_TERMINE);
+        if ($message = $rendu->evaluation->messageDeBlocage()) {
+            return to_route('Administrateur.liste-corrections')->with('error', $message);
         }
 
         try {
@@ -244,7 +244,7 @@ class AdminController extends Controller
     public function updateCourse(FormCoursRequest $request, Cours $course): RedirectResponse
     {
         if ($course->estLieAUnGroupeTermine(tousLesGroupes: true)) {
-            return $this->toList('Administrateur.cours')->with('error', Groupe::MESSAGE_TERMINE);
+            return $this->toList('Administrateur.cours')->with('error', $course->messageDeBlocage());
         }
 
         $data = $request->donneesDuCours();
@@ -276,7 +276,7 @@ class AdminController extends Controller
     public function destroyCourse(Cours $course): RedirectResponse
     {
         if ($course->estLieAUnGroupeTermine()) {
-            return $this->toList('Administrateur.cours')->with('error', Groupe::MESSAGE_TERMINE);
+            return $this->toList('Administrateur.cours')->with('error', $course->messageDeBlocage());
         }
 
         if ($course->FichierCours && Storage::disk('public')->exists($course->FichierCours)) {
@@ -1027,18 +1027,31 @@ class AdminController extends Controller
     public function index(Request $request): View
     {
         $search = $this->searchTerm($request);
+        $formations = Formation::query()->orderBy('NomForm')->get();
+        $formationQuery = $request->query('formation');
+        $formationFilter = is_string($formationQuery) && ctype_digit($formationQuery) && $formations->contains('IdForm', (int) $formationQuery) ? (int) $formationQuery : null;
+        $sessionQuery = $request->query('session');
+        $sessionFilter = is_string($sessionQuery) && preg_match('/^(\d{4}-(0[1-9]|1[0-2])|sans-groupe)$/', $sessionQuery) === 1 ? $sessionQuery : null;
+        $sessions = Groupe::query()->whereHas('etudiantsActuels')->distinct()->orderByDesc('SessionInscription')->pluck('SessionInscription')
+            ->filter()
+            ->mapWithKeys(fn (string $session): array => [$session => Carbon::createFromFormat('!Y-m', $session)->locale('fr')->translatedFormat('F Y')]);
         $etudiants = Etudiant::query()->with(['formation', 'groupesActuels'])
+            ->when($formationFilter !== null, fn (Builder $query) => $query->where('etudiants.IdForm', $formationFilter))
+            ->when($sessionFilter === 'sans-groupe', fn (Builder $query) => $query->whereDoesntHave('groupesActuels'))
+            ->when($sessionFilter !== null && $sessionFilter !== 'sans-groupe', fn (Builder $query) => $query->whereHas(
+                'groupesActuels',
+                fn (Builder $groups) => $groups->where('groupes.SessionInscription', $sessionFilter)
+            ))
             ->recherche($search, ['NomEtud', 'PrenomEtud', 'EmailEtud'], ['formation' => ['NomForm'], 'groupesActuels' => ['NomGroupe']], fn (Builder $query, string $word) => $query->orWhereHas(
                 'groupesActuels',
                 fn (Builder $groups) => $groups->whereIn('groupes.SessionInscription', Groupe::sessionsCorrespondant($word))
             ))
             ->orderByDesc('MatEtud')->paginate(10)->withQueryString();
         $total_etudiants = Etudiant::count();
-        $formations = Formation::query()->orderBy('NomForm')->get();
 
         return view(
             'Espace Administrateur.Utilisateurs.Participant.liste_participant',
-            compact('etudiants', 'total_etudiants', 'formations', 'search')
+            compact('etudiants', 'total_etudiants', 'formations', 'search', 'sessions', 'formationFilter', 'sessionFilter')
         );
     }
 

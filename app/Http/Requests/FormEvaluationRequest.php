@@ -76,8 +76,8 @@ class FormEvaluationRequest extends FormRequest
             function (Validator $validator): void {
                 $evaluation = $this->route('evaluation') ?? $this->route('exercise');
 
-                if ($evaluation instanceof Evaluation && $evaluation->groupe?->estTermine()) {
-                    $validator->errors()->add('IdGroupe', Groupe::MESSAGE_TERMINE);
+                if ($evaluation instanceof Evaluation && $message = $evaluation->messageDeBlocage($this->route('professeur') instanceof Professeur)) {
+                    $validator->errors()->add('IdGroupe', $message);
                 }
 
                 if (! $evaluation instanceof Evaluation || ! $evaluation->rendus()->exists()) {
@@ -178,13 +178,17 @@ class FormEvaluationRequest extends FormRequest
     }
 
     /**
-     * Aucune évaluation ne peut être créée ni déplacée dans un groupe terminé.
+     * Aucune évaluation ne peut être créée ni déplacée dans un groupe terminé ni dans un module clôturé.
      */
     private function activeGroupRule(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
-            if (Groupe::query()->whereKey($value)->whereNotNull('TermineLe')->exists()) {
+            $group = Groupe::query()->find($value);
+
+            if ($group?->estTermine()) {
                 $fail(Groupe::MESSAGE_TERMINE);
+            } elseif ($group?->moduleCloture($this->filled('IdMod') ? $this->integer('IdMod') : null)) {
+                $fail($this->route('professeur') instanceof Professeur ? Groupe::MESSAGE_PROFESSEUR_TERMINE : Groupe::MESSAGE_MODULE_CLOTURE);
             }
         };
     }

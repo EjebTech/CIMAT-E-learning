@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\DB;
 
 class Cours extends Model
 {
@@ -43,7 +44,29 @@ class Cours extends Model
     }
 
     /**
-     * Le cours est envoyé à un groupe terminé ; avec $tousLesGroupes, seulement quand tous ses groupes le sont.
+     * Un groupe est figé pour ce cours quand il est terminé ou quand le formateur du cours l'a terminé.
+     */
+    private function groupeFige(Groupe $group): bool
+    {
+        return $group->estTermine() || $group->professeurATermine((int) $this->MatProf);
+    }
+
+    /**
+     * Message à afficher quand le cours est figé : groupe terminé, sinon clôture du formateur.
+     */
+    public function messageDeBlocage(bool $espaceFormateur = false): string
+    {
+        $groups = $this->relationLoaded('groupes') ? $this->groupes : $this->groupes()->get();
+
+        if ($groups->contains(fn (Groupe $group): bool => $group->estTermine())) {
+            return Groupe::MESSAGE_TERMINE;
+        }
+
+        return $espaceFormateur ? Groupe::MESSAGE_PROFESSEUR_TERMINE : Groupe::MESSAGE_MODULE_CLOTURE;
+    }
+
+    /**
+     * Le cours est envoyé à un groupe figé (terminé, ou terminé par son formateur) ; avec $tousLesGroupes, seulement quand tous ses groupes le sont.
      */
     public function estLieAUnGroupeTermine(bool $tousLesGroupes = false): bool
     {
@@ -54,8 +77,8 @@ class Cours extends Model
         }
 
         return $tousLesGroupes
-            ? $groups->every(fn (Groupe $group): bool => $group->estTermine())
-            : $groups->contains(fn (Groupe $group): bool => $group->estTermine());
+            ? $groups->every(fn (Groupe $group): bool => $this->groupeFige($group))
+            : $groups->contains(fn (Groupe $group): bool => $this->groupeFige($group));
     }
 
     /**
@@ -68,9 +91,10 @@ class Cours extends Model
     {
         if (! $this->wasChanged('MatProf')) {
             $managedGroupIds = Professeur::find($this->MatProf)?->groupesDeSonModule()->modelKeys() ?? [];
-            // Les groupes terminés gardent le cours : on ne peut plus le leur retirer.
+            $closedGroupIds = DB::table('groupe_professeur')->where('MatProf', $this->MatProf)->whereNotNull('TermineLe')->pluck('IdGroupe')->all();
+            // Les groupes terminés, ou terminés par le formateur du cours, gardent le cours : on ne peut plus le leur retirer.
             $unmanagedGroupIds = $this->groupes()
-                ->where(fn ($query) => $query->whereNotIn('groupes.IdGroupe', $managedGroupIds)->orWhereNotNull('groupes.TermineLe'))
+                ->where(fn ($query) => $query->whereNotIn('groupes.IdGroupe', $managedGroupIds)->orWhereNotNull('groupes.TermineLe')->orWhereIn('groupes.IdGroupe', $closedGroupIds))
                 ->pluck('groupes.IdGroupe')
                 ->all();
 

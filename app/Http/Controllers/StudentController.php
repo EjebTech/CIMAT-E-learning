@@ -31,7 +31,10 @@ class StudentController extends Controller
         $submissions = $this->submissionsOf($etudiant)->with(['evaluation', 'correction'])->get();
         $submittedIds = $submissions->pluck('CodeEval');
 
-        $pendingEvaluations = $evaluations->reject(fn (Evaluation $evaluation) => $submittedIds->contains($evaluation->CodeEval) || $evaluation->groupe?->estTermine());
+        $clotures = $moyennes->clotures($evaluations);
+        $pendingEvaluations = $evaluations->reject(fn (Evaluation $evaluation) => $submittedIds->contains($evaluation->CodeEval)
+            || $evaluation->groupe?->estTermine()
+            || $clotures->has("{$evaluation->IdGroupe}:{$evaluation->IdMod}"));
         $courses = $this->coursesOf($etudiant)->with(['module', 'professeur'])->latest()->get();
 
         return view('Espace Apprenant.Dashboard.index', [
@@ -85,6 +88,7 @@ class StudentController extends Controller
             'submissions' => $submissions,
             'modules' => $modules,
             'currentGroupIds' => $this->activeGroupIds($etudiant),
+            'clotures' => app(MoyenneEtudiant::class)->clotures($evaluations->getCollection()),
         ]);
     }
 
@@ -92,8 +96,8 @@ class StudentController extends Controller
     {
         abort_unless($this->evaluationsOf($etudiant)->whereKey($evaluation->getKey())->exists(), 404);
 
-        if ($evaluation->groupe?->estTermine()) {
-            return $this->refuseFinishedGroup($etudiant);
+        if ($message = $evaluation->messageDeBlocage()) {
+            return $this->refuseFinishedGroup($etudiant, $message);
         }
 
         if ($evaluation->estEchue()) {
@@ -127,8 +131,8 @@ class StudentController extends Controller
     {
         abort_unless($this->submissionsOf($etudiant)->whereKey($rendu->getKey())->exists(), 404);
 
-        if ($rendu->evaluation->groupe?->estTermine()) {
-            return $this->refuseFinishedGroup($etudiant);
+        if ($message = $rendu->evaluation->messageDeBlocage()) {
+            return $this->refuseFinishedGroup($etudiant, $message);
         }
 
         if (! $this->belongsToCurrentGroup($etudiant, $rendu)) {
@@ -159,8 +163,8 @@ class StudentController extends Controller
     {
         abort_unless($this->submissionsOf($etudiant)->whereKey($rendu->getKey())->exists(), 404);
 
-        if ($rendu->evaluation->groupe?->estTermine()) {
-            return $this->refuseFinishedGroup($etudiant);
+        if ($message = $rendu->evaluation->messageDeBlocage()) {
+            return $this->refuseFinishedGroup($etudiant, $message);
         }
 
         if (! $this->belongsToCurrentGroup($etudiant, $rendu)) {
@@ -235,11 +239,12 @@ class StudentController extends Controller
         ]);
 
         $notes = $moyennes->notesDe($etudiant, $currentEvaluations);
+        $clotures = $moyennes->clotures($currentEvaluations);
         $best = $corrected->sortByDesc(fn (Rendu $rendu) => (float) $rendu->correction->Note)->first();
 
         $averageByModule = $currentEvaluations
             ->groupBy(fn (Evaluation $evaluation) => $evaluation->module?->NomMod ?? 'Autre')
-            ->map(fn (Collection|\Illuminate\Support\Collection $evaluations) => $moyennes->calculer($evaluations, $notes))
+            ->map(fn (Collection|\Illuminate\Support\Collection $evaluations) => $moyennes->calculer($evaluations, $notes, clotures: $clotures))
             ->filter(fn (?float $moduleAverage) => $moduleAverage !== null)
             ->sortDesc();
 
@@ -299,9 +304,9 @@ class StudentController extends Controller
             ->with('error', 'Le délai de rendu est dépassé pour cette évaluation.');
     }
 
-    private function refuseFinishedGroup(Etudiant $etudiant): RedirectResponse
+    private function refuseFinishedGroup(Etudiant $etudiant, string $message): RedirectResponse
     {
-        return to_route('Etudiant.evaluations-et-corrections', $etudiant)->with('error', Groupe::MESSAGE_TERMINE);
+        return to_route('Etudiant.evaluations-et-corrections', $etudiant)->with('error', $message);
     }
 
     private function refuseSecondSubmission(Etudiant $etudiant): RedirectResponse
@@ -423,7 +428,8 @@ class StudentController extends Controller
             ->pluck('MatEtud');
 
         $notes = $moyennes->notesDesEtudiants($classmateIds, $evaluations->pluck('CodeEval'));
-        $averages = $classmateIds->mapWithKeys(fn (int $id): array => [$id => $moyennes->calculer($evaluations, $notes->get($id, collect()))]);
+        $clotures = $moyennes->clotures($evaluations);
+        $averages = $classmateIds->mapWithKeys(fn (int $id): array => [$id => $moyennes->calculer($evaluations, $notes->get($id, collect()), clotures: $clotures)]);
         $average = $averages->get($etudiant->MatEtud);
 
         if ($average === null) {

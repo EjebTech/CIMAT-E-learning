@@ -112,13 +112,17 @@ class FormCoursRequest extends FormRequest
     }
 
     /**
-     * Aucun cours ne peut être envoyé à un groupe terminé.
+     * Aucun cours ne peut être envoyé à un groupe terminé ni à un groupe que son formateur a terminé.
      */
     private function activeGroupRule(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
-            if (Groupe::query()->whereKey($value)->whereNotNull('TermineLe')->exists()) {
+            $group = Groupe::query()->find($value);
+
+            if ($group?->estTermine()) {
                 $fail(Groupe::MESSAGE_TERMINE);
+            } elseif ($group?->professeurATermine($this->integer('MatProf'))) {
+                $fail($this->route('professeur') instanceof Professeur ? Groupe::MESSAGE_PROFESSEUR_TERMINE : Groupe::MESSAGE_MODULE_CLOTURE);
             }
         };
     }

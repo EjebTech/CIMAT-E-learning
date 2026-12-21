@@ -91,8 +91,8 @@
                             @if ($evaluation->FichierEval)
                                 <a href="{{ Storage::disk('public')->url($evaluation->FichierEval) }}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><span>Document</span></a>
                             @endif
-                            @if ($evaluation->groupe?->estTermine())
-                                <span class="submission_status status-pending">Groupe terminé</span>
+                            @if (in_array($evaluation->IdGroupe, $finishedGroupIds, true))
+                                <span class="submission_status status-pending">Terminé</span>
                             @elseif ($evaluation->MatProf === $professeur->MatProf)
                                 <button type="button" class="btn_edit_evaluation" data-modal-open="editEvaluationModal"
                                     data-id="{{ $evaluation->CodeEval }}"

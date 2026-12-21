@@ -35,7 +35,30 @@
     </section>
 
     <div class="admin_filter_bar">
-        @include('Espace Administrateur.partials.list-search', ['route' => 'Administrateur.liste-etudiants', 'placeholder' => 'Rechercher par nom ou e-mail...'])
+        <form method="GET" action="{{ route('Administrateur.liste-etudiants') }}" role="search" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="admin_filter_search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" name="q" value="{{ $search }}" placeholder="Rechercher par nom ou e-mail..." aria-label="Rechercher par nom ou e-mail...">
+            </div>
+            <select name="formation" aria-label="Formation">
+                <option value="">Toutes les formations</option>
+                @foreach ($formations as $formation)
+                    <option value="{{ $formation->IdForm }}" @selected($formationFilter === $formation->IdForm)>{{ $formation->NomForm }}</option>
+                @endforeach
+            </select>
+            <select name="session" aria-label="Session">
+                <option value="">Toutes les sessions</option>
+                <option value="sans-groupe" @selected($sessionFilter === 'sans-groupe')>Sans groupe</option>
+                @foreach ($sessions as $value => $label)
+                    <option value="{{ $value }}" @selected($sessionFilter === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="btn_admin_secondary">Rechercher</button>
+            @if ($search !== '' || $formationFilter !== null || $sessionFilter !== null)
+                <a href="{{ route('Administrateur.liste-etudiants') }}">Réinitialiser</a>
+                <span>{{ $etudiants->total() }} résultat(s)</span>
+            @endif
+        </form>
     </div>
 
     <div class="admin_card">

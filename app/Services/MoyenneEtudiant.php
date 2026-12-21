@@ -7,12 +7,13 @@ use App\Models\Evaluation;
 use App\Models\Groupe;
 use App\Models\Rendu;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Seule règle de moyenne de la plateforme : un travail non envoyé compte 0.
  *
  * Une évaluation est comptée si l'étudiant y a une note, si son échéance est dépassée
- * ou si son groupe est terminé. Une évaluation comptée sans note vaut 0 ; les autres
+ * si son groupe est terminé ou si son module est clôturé dans ce groupe. Une évaluation comptée sans note vaut 0 ; les autres
  * ne comptent pas encore. Sans aucune évaluation comptée, la moyenne est nulle.
  */
 class MoyenneEtudiant
@@ -20,17 +21,42 @@ class MoyenneEtudiant
     /**
      * @param  Collection<int, Evaluation>  $evaluations  avec leur groupe chargé
      * @param  Collection<int, mixed>  $notes  note de l'étudiant par code d'évaluation
+     * @param  Collection<string, bool>|null  $clotures  résultat de clotures(), à fournir quand on boucle sur plusieurs étudiants
      */
-    public function calculer(Collection $evaluations, Collection $notes, bool $toutCompte = false): ?float
+    public function calculer(Collection $evaluations, Collection $notes, bool $toutCompte = false, ?Collection $clotures = null): ?float
     {
+        $clotures ??= $this->clotures($evaluations);
+
         $values = $evaluations
             ->filter(fn (Evaluation $evaluation): bool => $toutCompte
                 || $notes->has($evaluation->CodeEval)
                 || $evaluation->estEchue()
-                || $evaluation->groupe?->estTermine())
+                || $evaluation->groupe?->estTermine()
+                || $clotures->has("{$evaluation->IdGroupe}:{$evaluation->IdMod}"))
             ->map(fn (Evaluation $evaluation): float => (float) ($notes->get($evaluation->CodeEval) ?? 0));
 
         return $values->isEmpty() ? null : round($values->sum() / $values->count(), 2);
+    }
+
+    /**
+     * Modules clôturés (le formateur a terminé) dans les groupes de ces évaluations, en une requête : « groupe:module » => true.
+     *
+     * @param  Collection<int, Evaluation>  $evaluations
+     * @return Collection<string, bool>
+     */
+    public function clotures(Collection $evaluations): Collection
+    {
+        $groupIds = $evaluations->pluck('IdGroupe')->filter()->unique()->values();
+
+        if ($groupIds->isEmpty()) {
+            return collect();
+        }
+
+        return DB::table('groupe_professeur')
+            ->whereIn('IdGroupe', $groupIds)
+            ->whereNotNull('TermineLe')
+            ->get(['IdGroupe', 'IdMod'])
+            ->mapWithKeys(fn (object $row): array => ["{$row->IdGroupe}:{$row->IdMod}" => true]);
     }
 
     /**
@@ -89,8 +115,9 @@ class MoyenneEtudiant
     public function parModule(Etudiant $student, Collection $evaluations): Collection
     {
         $notes = $this->notesDe($student, $evaluations);
+        $clotures = $this->clotures($evaluations);
 
-        return $evaluations->groupBy('IdMod')->map(fn (Collection $moduleEvaluations): ?float => $this->calculer($moduleEvaluations, $notes));
+        return $evaluations->groupBy('IdMod')->map(fn (Collection $moduleEvaluations): ?float => $this->calculer($moduleEvaluations, $notes, clotures: $clotures));
     }
 
     /**
@@ -105,8 +132,9 @@ class MoyenneEtudiant
         $evaluations = Evaluation::query()->whereIn('IdGroupe', $groups->keys())->get()
             ->each(fn (Evaluation $evaluation) => $evaluation->setRelation('groupe', $groups->get($evaluation->IdGroupe)));
         $notes = $this->notesDe($student, $evaluations);
+        $clotures = $this->clotures($evaluations);
 
-        return $groups->map(fn (Groupe $group): ?float => $this->calculer($evaluations->where('IdGroupe', $group->IdGroupe), $notes));
+        return $groups->map(fn (Groupe $group): ?float => $this->calculer($evaluations->where('IdGroupe', $group->IdGroupe), $notes, clotures: $clotures));
     }
 
     public function dansGroupe(Etudiant $student, Groupe $group): ?float
@@ -128,9 +156,10 @@ class MoyenneEtudiant
             ->get()
             ->each(fn (Evaluation $evaluation) => $evaluation->setRelation('groupe', $group));
         $notes = $this->notesDesEtudiants($memberIds, $evaluations->pluck('CodeEval'));
+        $clotures = $this->clotures($evaluations);
 
         return $memberIds->mapWithKeys(fn (int $id): array => [
-            $id => $this->calculer($evaluations, $notes->get($id, collect()), $toutCompte),
+            $id => $this->calculer($evaluations, $notes->get($id, collect()), $toutCompte, $clotures),
         ]);
     }
 }
