@@ -171,10 +171,10 @@
 
                     <a class="admin_profile_pill" href="{{ route('Administrateur.liste-administrateurs') }}" title="Gérer le profil admin">
                         @php($connectedAdmin = auth('admin')->user())
-                        <span class="admin_profile_avatar">{{ $connectedAdmin ? mb_strtoupper(mb_substr($connectedAdmin->PrenomAdmin, 0, 1).mb_substr($connectedAdmin->NomAdmin, 0, 1)) : '' }}</span>
-                        <div class="admin_profile_meta">
-                            <strong>{{ $connectedAdmin?->PrenomAdmin }} {{ $connectedAdmin?->NomAdmin }}</strong>
-                            <small>{{ $connectedAdmin?->RoleAdmin === 'super_admin' ? 'Super Administrateur' : 'Administrateur' }}</small>
+                        <span class="admin_profile_avatar">{{ $connectedAdmin?->initiales() }}</span>
+                        <div class="admin_profile_meta" title="{{ $connectedAdmin?->nomAffiche() }}">
+                            <strong>{{ $connectedAdmin?->nomAffiche() }}</strong>
+                            <small>{{ $connectedAdmin?->EmailAdmin }}</small>
                         </div>
                     </a>
                 </div>

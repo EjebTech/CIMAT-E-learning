@@ -513,6 +513,15 @@ button, input, select, textarea {
     display: flex;
     flex-direction: column;
     line-height: 1.2;
+    min-width: 0;
+    max-width: 220px;
+}
+
+.admin_profile_meta strong,
+.admin_profile_meta small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .admin_profile_meta strong {

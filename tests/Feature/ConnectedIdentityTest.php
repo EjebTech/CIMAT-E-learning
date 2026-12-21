@@ -10,6 +10,7 @@ use App\Models\Groupe;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
@@ -83,9 +84,62 @@ class ConnectedIdentityTest extends TestCase
 
         $this->get(route('Administrateur.tableau-de-bord'))
             ->assertOk()
-            ->assertSeeInOrder(['admin_profile_avatar', 'FK', 'Fatou Konan', 'Super Administrateur'])
-            ->assertDontSee('Super Admin<', false)
+            ->assertSeeInOrder(['admin_profile_avatar', 'FK', 'Fatou Konan (Super Admin)'])
             ->assertDontSee('Direction CIMAT');
+    }
+
+    public function test_the_admin_header_shows_name_and_role_for_each_role(): void
+    {
+        $super = Administrateur::create(['NomAdmin' => 'Koné', 'PrenomAdmin' => 'Awa', 'EmailAdmin' => 'awa@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'super_admin']);
+        $simple = Administrateur::create(['NomAdmin' => 'Yao', 'PrenomAdmin' => 'Marc', 'EmailAdmin' => 'marc@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'admin']);
+
+        $this->actingAsAdmin($super);
+        $this->get(route('Administrateur.tableau-de-bord'))->assertOk()
+            ->assertSee('Awa Koné (Super Admin)')
+            ->assertSeeInOrder(['admin_profile_avatar', 'AK'])
+            ->assertSee('awa@example.test');
+
+        $this->actingAsAdmin($simple);
+        $this->get(route('Administrateur.tableau-de-bord'))->assertOk()
+            ->assertSee('Marc Yao (Admin)')
+            ->assertSeeInOrder(['admin_profile_avatar', 'MY'])
+            ->assertDontSee('Marc Yao (Super Admin)');
+        $this->assertSame('Admin', $simple->libelleRole());
+        $this->assertSame('Marc Yao (Admin)', $simple->nomAffiche());
+        $this->assertSame('MY', $simple->initiales());
+    }
+
+    public function test_the_header_follows_changes_to_the_name_and_role(): void
+    {
+        $other = Administrateur::create(['NomAdmin' => 'Autre', 'PrenomAdmin' => 'Super', 'EmailAdmin' => 'autre@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'super_admin']);
+        $admin = Administrateur::create(['NomAdmin' => 'Yao', 'PrenomAdmin' => 'Marc', 'EmailAdmin' => 'marc@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'admin']);
+        $this->actingAsAdmin($other);
+
+        $this->put(route('Administrateur.modifier-administrateur', $admin), ['NomAdmin' => 'Traoré', 'PrenomAdmin' => 'Ibrahim', 'EmailAdmin' => 'marc@example.test', 'RoleAdmin' => 'super_admin'])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAsAdmin($admin->fresh());
+        $this->get(route('Administrateur.tableau-de-bord'))->assertOk()
+            ->assertSee('Ibrahim Traoré (Super Admin)')
+            ->assertSeeInOrder(['admin_profile_avatar', 'IT'])
+            ->assertDontSee('Marc Yao');
+    }
+
+    public function test_the_header_truncates_long_names_with_an_ellipsis_in_the_stylesheet(): void
+    {
+        $admin = Administrateur::create(['NomAdmin' => str_repeat('Nom', 20), 'PrenomAdmin' => 'Awa', 'EmailAdmin' => 'awa@example.test', 'MdpAdmin' => self::PASSWORD, 'RoleAdmin' => 'admin']);
+        $this->actingAsAdmin($admin);
+
+        $this->get(route('Administrateur.tableau-de-bord'))->assertOk()->assertSee($admin->nomAffiche().'"', false);
+        $this->assertStringContainsString('text-overflow: ellipsis', file_get_contents(public_path('Elements/style_admin.css')));
+    }
+
+    public function test_no_view_contains_the_hardcoded_direction_label(): void
+    {
+        $matches = collect(File::allFiles(resource_path('views')))
+            ->filter(fn ($file) => str_contains(file_get_contents($file->getPathname()), 'Direction CIMAT'));
+
+        $this->assertCount(0, $matches);
     }
 
     public function test_the_teacher_header_shows_the_connected_teacher(): void
