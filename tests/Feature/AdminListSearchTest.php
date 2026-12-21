@@ -12,12 +12,12 @@ use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class AdminListSearchTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     public function test_a_student_on_the_second_page_is_found_by_the_search(): void

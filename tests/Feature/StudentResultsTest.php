@@ -11,12 +11,12 @@ use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class StudentResultsTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Etudiant $student;
@@ -144,14 +144,14 @@ class StudentResultsTest extends TestCase
         $this->createGradedSubmission($this->first, 'Devoir un', 10);
         $this->createGradedSubmission($this->second, 'Devoir deux', 16);
 
-        $this->get("/Student/{$this->student->MatEtud}")->assertOk()
+        $this->get($this->studentSpace($this->student))->assertOk()
             ->assertSeeInOrder(['Moyenne actuelle', '16,00', 'Groupe B'])
             ->assertDontSee('Moyenne Générale');
 
         $this->second->etudiants()->updateExistingPivot($this->student->MatEtud, ['Moyenne' => 5.86, 'Resultat' => 'echoue']);
         $this->second->update(['TermineLe' => now()]);
 
-        $this->get("/Student/{$this->student->MatEtud}")->assertOk()
+        $this->get($this->studentSpace($this->student))->assertOk()
             ->assertSeeInOrder(['Résultat du groupe Groupe B', '5,86 / 20', 'Échoué']);
     }
 
@@ -177,7 +177,7 @@ class StudentResultsTest extends TestCase
 
     private function results(): TestResponse
     {
-        return $this->get("/Student/{$this->student->MatEtud}/Results");
+        return $this->get($this->studentSpace($this->student, '/Results'));
     }
 
     private function createGradedSubmission(Groupe $group, string $title, int $grade): void

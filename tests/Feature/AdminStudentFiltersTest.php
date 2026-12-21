@@ -6,12 +6,12 @@ use App\Models\Etudiant;
 use App\Models\Formation;
 use App\Models\Groupe;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class AdminStudentFiltersTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Formation $pnc;

@@ -11,12 +11,12 @@ use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class AdminEvaluationCrudTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     public function test_admin_can_list_evaluations(): void

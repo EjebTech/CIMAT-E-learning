@@ -15,12 +15,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class DataConsistencyTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Formation $formation;
@@ -115,7 +115,7 @@ class DataConsistencyTest extends TestCase
         $payload = ['TitreEval' => 'Modifié', 'TypeEval' => 'devoir', 'IdMod' => $this->module->IdMod, 'MatProf' => $this->teacher->MatProf];
         $routes = [
             route('Administrateur.modifier-evaluation', $evaluation),
-            "/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations/{$evaluation->CodeEval}",
+            $this->teacherSpace($this->teacher, "/Devoirs-et-evaluations/{$evaluation->CodeEval}"),
         ];
 
         foreach ($routes as $route) {
@@ -148,7 +148,7 @@ class DataConsistencyTest extends TestCase
         $evaluation = $this->createEvaluation();
         Rendu::creating(fn (Rendu $rendu) => DB::table('rendus')->insert($rendu->only(['FichierRendu', 'MatEtud', 'CodeEval'])));
 
-        $this->post("/Student/{$this->student->MatEtud}/Homework/{$evaluation->CodeEval}/Submission", [
+        $this->post($this->studentSpace($this->student, "/Homework/{$evaluation->CodeEval}/Submission"), [
             'FichierRendu' => UploadedFile::fake()->create('travail.pdf', 10, 'application/pdf'),
         ])->assertSessionHas('error', 'Vous avez déjà rendu ce travail. Modifiez ou supprimez votre rendu existant.');
         $this->assertSame([], Storage::disk('public')->allFiles('rendus'));
@@ -158,7 +158,7 @@ class DataConsistencyTest extends TestCase
         $submission = Rendu::firstOrFail();
         Correction::creating(fn (Correction $correction) => DB::table('corrections')->insert($correction->only(['CodeRendu', 'Note'])));
 
-        $this->post("/Teacher/{$this->teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction", ['Note' => 12])
+        $this->post($this->teacherSpace($this->teacher, "/Rendus/{$submission->CodeRendu}/Correction"), ['Note' => 12])
             ->assertSessionHas('error');
         $this->post(route('Administrateur.enregistrer-correction', $submission), ['Note' => 12])
             ->assertSessionHas('error');
@@ -182,7 +182,8 @@ class DataConsistencyTest extends TestCase
                 ->groupes()->attach($group->IdGroupe);
         }
 
-        $this->get(route('Professeur.tableau-de-bord', $this->teacher))
+        $this->actingAsTeacher($this->teacher);
+        $this->get(route('Professeur.tableau-de-bord'))
             ->assertViewHas('effectif', 1)
             ->assertViewHas('totalCourses', 1);
     }

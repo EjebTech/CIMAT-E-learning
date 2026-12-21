@@ -123,7 +123,7 @@ class StudentController extends Controller
             return $this->refuseSecondSubmission($etudiant);
         }
 
-        return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+        return to_route('Etudiant.evaluations-et-corrections')
             ->with('success', "Votre travail « {$evaluation->TitreEval} » a été envoyé.");
     }
 
@@ -136,7 +136,7 @@ class StudentController extends Controller
         }
 
         if (! $this->belongsToCurrentGroup($etudiant, $rendu)) {
-            return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+            return to_route('Etudiant.evaluations-et-corrections')
                 ->with('error', 'Ce travail appartient à un ancien groupe : il ne peut plus être modifié.');
         }
 
@@ -145,7 +145,7 @@ class StudentController extends Controller
         }
 
         if ($rendu->correction()->exists()) {
-            return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+            return to_route('Etudiant.evaluations-et-corrections')
                 ->with('error', 'Ce travail est déjà corrigé : il ne peut plus être modifié.');
         }
 
@@ -156,7 +156,7 @@ class StudentController extends Controller
             Storage::disk('public')->delete($previousFile);
         }
 
-        return to_route('Etudiant.evaluations-et-corrections', $etudiant)->with('success', 'Votre rendu a été remplacé.');
+        return to_route('Etudiant.evaluations-et-corrections')->with('success', 'Votre rendu a été remplacé.');
     }
 
     public function destroySubmission(Etudiant $etudiant, Rendu $rendu): RedirectResponse
@@ -168,7 +168,7 @@ class StudentController extends Controller
         }
 
         if (! $this->belongsToCurrentGroup($etudiant, $rendu)) {
-            return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+            return to_route('Etudiant.evaluations-et-corrections')
                 ->with('error', 'Ce travail appartient à un ancien groupe : il ne peut plus être supprimé.');
         }
 
@@ -177,7 +177,7 @@ class StudentController extends Controller
         }
 
         if ($rendu->correction()->exists()) {
-            return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+            return to_route('Etudiant.evaluations-et-corrections')
                 ->with('error', 'Ce travail est déjà corrigé : il ne peut plus être supprimé.');
         }
 
@@ -187,7 +187,7 @@ class StudentController extends Controller
 
         $rendu->delete();
 
-        return to_route('Etudiant.evaluations-et-corrections', $etudiant)->with('success', 'Votre rendu a été supprimé.');
+        return to_route('Etudiant.evaluations-et-corrections')->with('success', 'Votre rendu a été supprimé.');
     }
 
     // Corrigés publiés
@@ -295,23 +295,23 @@ class StudentController extends Controller
 
         $etudiant->update($data);
 
-        return to_route('Etudiant.profil', $etudiant)->with('success', 'Votre profil a été mis à jour.');
+        return to_route('Etudiant.profil')->with('success', 'Votre profil a été mis à jour.');
     }
 
     private function refuseLateSubmission(Etudiant $etudiant): RedirectResponse
     {
-        return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+        return to_route('Etudiant.evaluations-et-corrections')
             ->with('error', 'Le délai de rendu est dépassé pour cette évaluation.');
     }
 
     private function refuseFinishedGroup(Etudiant $etudiant, string $message): RedirectResponse
     {
-        return to_route('Etudiant.evaluations-et-corrections', $etudiant)->with('error', $message);
+        return to_route('Etudiant.evaluations-et-corrections')->with('error', $message);
     }
 
     private function refuseSecondSubmission(Etudiant $etudiant): RedirectResponse
     {
-        return to_route('Etudiant.evaluations-et-corrections', $etudiant)
+        return to_route('Etudiant.evaluations-et-corrections')
             ->with('error', 'Vous avez déjà rendu ce travail. Modifiez ou supprimez votre rendu existant.');
     }
 

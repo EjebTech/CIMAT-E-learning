@@ -10,12 +10,12 @@ use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class PasswordMinimumLengthTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private const SEVEN = 'abcdefg';
@@ -86,7 +86,7 @@ class PasswordMinimumLengthTest extends TestCase
     public function test_profile_update_refuses_seven_characters_accepts_eight_and_keeps_an_empty_password(string $role): void
     {
         [$account, $field, $data] = $this->createAccount($role);
-        $url = $role === 'teacher' ? "/Teacher/{$account->MatProf}/Profil" : "/Student/{$account->MatEtud}/Profile";
+        $url = $role === 'teacher' ? $this->teacherSpace($account, '/Profil') : $this->studentSpace($account, '/Profile');
 
         $this->assertPasswordUpdateRules('put', $url, $account, $field, $data);
     }

@@ -288,7 +288,7 @@
             document.querySelectorAll('.btn_edit_evaluation').forEach(button => {
                 button.addEventListener('click', () => {
                     const form = document.getElementById('editEvaluationForm');
-                    form.action = `{{ url('Teacher/'.$professeur->MatProf.'/Devoirs-et-evaluations') }}/${button.dataset.id}`;
+                    form.action = `{{ url('Teacher/Devoirs-et-evaluations') }}/${button.dataset.id}`;
                     form.querySelector('#edit_evaluation_type').value = button.dataset.type ?? '';
                     form.querySelector('#edit_evaluation_title').value = button.dataset.title ?? '';
                     form.querySelector('#edit_evaluation_instructions').value = button.dataset.instructions ?? '';

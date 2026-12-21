@@ -12,12 +12,12 @@ use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class TeacherPaginationTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Professeur $teacher;
@@ -128,7 +128,7 @@ class TeacherPaginationTest extends TestCase
     public function test_teacher_menu_separates_evaluations_from_submitted_work(): void
     {
         $this->get($this->url('/Devoirs-et-evaluations'))
-            ->assertSee('href="'.route('Professeur.rendus', $this->teacher).'"', false)
+            ->assertSee('href="'.route('Professeur.rendus').'"', false)
             ->assertSee('Travaux rendus');
     }
 
@@ -180,6 +180,6 @@ class TeacherPaginationTest extends TestCase
 
     private function url(string $path): string
     {
-        return "/Teacher/{$this->teacher->MatProf}{$path}";
+        return $this->teacherSpace($this->teacher, "{$path}");
     }
 }

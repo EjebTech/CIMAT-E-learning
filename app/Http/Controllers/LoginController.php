@@ -82,12 +82,10 @@ class LoginController extends Controller
 
     private function redirectionVersEspace(string $guard): RedirectResponse
     {
-        $user = Auth::guard($guard)->user();
-
         return match ($guard) {
             'admin' => to_route('Administrateur.tableau-de-bord'),
-            'prof' => to_route('Professeur.tableau-de-bord', $user),
-            default => to_route('Etudiant.tableau-de-bord', $user),
+            'prof' => to_route('Professeur.tableau-de-bord'),
+            default => to_route('Etudiant.tableau-de-bord'),
         };
     }
 }

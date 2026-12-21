@@ -9,12 +9,12 @@ use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class TeacherGroupChoicesTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Module $module;
@@ -44,10 +44,12 @@ class TeacherGroupChoicesTest extends TestCase
 
     public function test_creation_forms_only_offer_current_groups(): void
     {
+        $this->actingAsTeacher($this->teacher);
+
         foreach (['cours-et-ressources', 'evaluations'] as $page) {
             $this->assertSame(
                 [$this->current->IdGroupe],
-                $this->get(route("Professeur.{$page}", $this->teacher))->viewData('createGroups')->modelKeys()
+                $this->get(route("Professeur.{$page}"))->viewData('createGroups')->modelKeys()
             );
         }
     }
@@ -56,12 +58,12 @@ class TeacherGroupChoicesTest extends TestCase
     {
         $message = 'Ce groupe n’est pas un groupe de la session en cours.';
 
-        $this->post("/Teacher/{$this->teacher->MatProf}/Cours-et-ressources", [
+        $this->post($this->teacherSpace($this->teacher, '/Cours-et-ressources'), [
             'TitreCours' => 'Cours',
             'TypeCours' => 'video',
             'Groupes' => [$this->former->IdGroupe],
         ])->assertSessionHasErrors(['Groupes.0' => $message]);
-        $this->post("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations", [
+        $this->post($this->teacherSpace($this->teacher, '/Devoirs-et-evaluations'), [
             'TitreEval' => 'Devoir',
             'TypeEval' => 'devoir',
             'IdMod' => $this->module->IdMod,
@@ -84,13 +86,15 @@ class TeacherGroupChoicesTest extends TestCase
             'IdGroupe' => $this->former->IdGroupe,
         ]);
 
+        $this->actingAsTeacher($this->teacher);
+
         foreach (['cours-et-ressources', 'evaluations'] as $page) {
-            $this->get(route("Professeur.{$page}", [$this->teacher, 'groupe' => $this->former->IdGroupe]))
+            $this->get(route("Professeur.{$page}", ['groupe' => $this->former->IdGroupe]))
                 ->assertSee('Promo Mars · Mars 2026')
                 ->assertSee('Promo Décembre · Décembre 2026');
         }
 
-        $filtered = $this->get(route('Professeur.cours-et-ressources', [$this->teacher, 'groupe' => $this->former->IdGroupe]));
+        $filtered = $this->get(route('Professeur.cours-et-ressources', ['groupe' => $this->former->IdGroupe]));
         $this->assertSame([$course->IdCours], $filtered->viewData('courses')->modelKeys());
     }
 
@@ -98,11 +102,12 @@ class TeacherGroupChoicesTest extends TestCase
     {
         $course = $this->createCourse('Ancien cours', $this->former);
 
-        $page = $this->get(route('Professeur.cours-et-ressources', $this->teacher));
+        $this->actingAsTeacher($this->teacher);
+        $page = $this->get(route('Professeur.cours-et-ressources'));
         $page->assertSee('data-groups="'.$this->former->IdGroupe.'"', false);
         $this->assertContains($this->former->IdGroupe, $page->viewData('editGroups')->modelKeys());
 
-        $this->put("/Teacher/{$this->teacher->MatProf}/Cours-et-ressources/{$course->IdCours}", [
+        $this->put($this->teacherSpace($this->teacher, "/Cours-et-ressources/{$course->IdCours}"), [
             'TitreCours' => 'Cours mis à jour',
             'TypeCours' => 'video',
             'Groupes' => [$this->former->IdGroupe, $this->current->IdGroupe],

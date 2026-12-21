@@ -15,12 +15,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class EvaluationDeadlineTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private const NOW = '2026-12-17 10:00:00';
@@ -146,7 +146,7 @@ class EvaluationDeadlineTest extends TestCase
             ->assertSee('data-deadline="2026-12-16T18:30"', false);
         $this->assertSame(2, substr_count($admin->getContent(), 'name="DateEcheance"'));
 
-        $teacher = $this->get("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations")->assertOk();
+        $teacher = $this->get($this->teacherSpace($this->teacher, '/Devoirs-et-evaluations'))->assertOk();
         $teacher->assertSee('Échéance : 16/12/2026 à 18:30', false)
             ->assertSee('Échue')
             ->assertSee('data-deadline="2026-12-16T18:30"', false);
@@ -203,7 +203,7 @@ class EvaluationDeadlineTest extends TestCase
         $evaluation = $this->createEvaluation('2026-12-16 18:00:00');
         $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->student->MatEtud, 'CodeEval' => $evaluation->CodeEval]);
 
-        $this->post("/Teacher/{$this->teacher->MatProf}/Rendus/{$rendu->CodeRendu}/Correction", ['Note' => 14])
+        $this->post($this->teacherSpace($this->teacher, "/Rendus/{$rendu->CodeRendu}/Correction"), ['Note' => 14])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(1, Correction::count());
@@ -293,7 +293,7 @@ class EvaluationDeadlineTest extends TestCase
         ];
 
         return [
-            $space === 'admin' ? route('Administrateur.creer-evaluation') : "/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations",
+            $space === 'admin' ? route('Administrateur.creer-evaluation') : $this->teacherSpace($this->teacher, '/Devoirs-et-evaluations'),
             $data,
         ];
     }
@@ -313,14 +313,14 @@ class EvaluationDeadlineTest extends TestCase
         return [
             $space === 'admin'
                 ? route('Administrateur.modifier-evaluation', $evaluation)
-                : "/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations/{$evaluation->CodeEval}",
+                : $this->teacherSpace($this->teacher, "/Devoirs-et-evaluations/{$evaluation->CodeEval}"),
             $data,
         ];
     }
 
     private function studentUrl(string $path): string
     {
-        return "/Student/{$this->student->MatEtud}{$path}";
+        return $this->studentSpace($this->student, "{$path}");
     }
 
     private function submissionUrl(Evaluation $evaluation): string

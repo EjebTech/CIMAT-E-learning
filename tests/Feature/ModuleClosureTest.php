@@ -13,12 +13,12 @@ use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class ModuleClosureTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Module $safety;
@@ -78,7 +78,7 @@ class ModuleClosureTest extends TestCase
         Correction::create(['Note' => 10, 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->safetyTeacher->MatProf]);
         $this->finish($this->safetyTeacher)->assertSessionHas('success');
 
-        $space = fn (Professeur $teacher, string $path) => "/Teacher/{$teacher->MatProf}{$path}";
+        $space = fn (Professeur $teacher, string $path) => $this->teacherSpace($teacher, "{$path}");
         $payload = ['TitreEval' => 'Nouveau', 'TypeEval' => 'devoir', 'IdMod' => $this->safety->IdMod, 'IdGroupe' => $this->group->IdGroupe, 'DateEcheance' => now()->addDay()->format('Y-m-d\TH:i')];
 
         $this->post($space($this->safetyTeacher, '/Devoirs-et-evaluations'), $payload)->assertSessionHasErrors(['IdGroupe' => Groupe::MESSAGE_PROFESSEUR_TERMINE]);
@@ -103,9 +103,9 @@ class ModuleClosureTest extends TestCase
     {
         $this->finish($this->safetyTeacher);
 
-        $evaluations = $this->get("/Teacher/{$this->safetyTeacher->MatProf}/Devoirs-et-evaluations")->assertOk();
-        $courses = $this->get("/Teacher/{$this->safetyTeacher->MatProf}/Cours-et-ressources")->assertOk();
-        $other = $this->get("/Teacher/{$this->englishTeacher->MatProf}/Devoirs-et-evaluations")->assertOk();
+        $evaluations = $this->get($this->teacherSpace($this->safetyTeacher, '/Devoirs-et-evaluations'))->assertOk();
+        $courses = $this->get($this->teacherSpace($this->safetyTeacher, '/Cours-et-ressources'))->assertOk();
+        $other = $this->get($this->teacherSpace($this->englishTeacher, '/Devoirs-et-evaluations'))->assertOk();
 
         $this->assertSame(0, $evaluations->viewData('createGroups')->count());
         $this->assertSame(0, $courses->viewData('createGroups')->count());
@@ -117,7 +117,7 @@ class ModuleClosureTest extends TestCase
         $this->createEvaluation($this->safetyTeacher, $this->safety, 'Devoir sécurité');
         $this->finish($this->safetyTeacher);
 
-        $this->get("/Teacher/{$this->safetyTeacher->MatProf}/Devoirs-et-evaluations")
+        $this->get($this->teacherSpace($this->safetyTeacher, '/Devoirs-et-evaluations'))
             ->assertOk()
             ->assertSee('Terminé')
             ->assertDontSee('data-modal-open="editEvaluationModal"', false);
@@ -155,7 +155,7 @@ class ModuleClosureTest extends TestCase
         $englishEvaluation = $this->createEvaluation($this->englishTeacher, $this->english, 'Devoir anglais');
         $this->finish($this->safetyTeacher);
         $rendu = Rendu::create(['FichierRendu' => 'rendus/a.pdf', 'MatEtud' => $this->alice->MatEtud, 'CodeEval' => $safetyEvaluation->CodeEval]);
-        $student = fn (string $path) => "/Student/{$this->alice->MatEtud}{$path}";
+        $student = fn (string $path) => $this->studentSpace($this->alice, "{$path}");
         $file = fn () => ['FichierRendu' => UploadedFile::fake()->create('r.pdf', 10, 'application/pdf')];
 
         $this->post($student("/Homework/{$safetyEvaluation->CodeEval}/Submission"), $file())->assertSessionHas('error', Groupe::MESSAGE_MODULE_CLOTURE);
@@ -193,7 +193,7 @@ class ModuleClosureTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertFalse($this->group->moduleCloture($this->safety->IdMod));
-        $this->post("/Teacher/{$replacement->MatProf}/Devoirs-et-evaluations", [
+        $this->post($this->teacherSpace($replacement, '/Devoirs-et-evaluations'), [
             'TitreEval' => 'Reprise', 'TypeEval' => 'devoir', 'IdMod' => $this->safety->IdMod,
             'IdGroupe' => $this->group->IdGroupe, 'DateEcheance' => now()->addDay()->format('Y-m-d\TH:i'),
         ])->assertSessionHasNoErrors();
@@ -202,7 +202,7 @@ class ModuleClosureTest extends TestCase
 
     private function finish(Professeur $teacher)
     {
-        return $this->post("/Teacher/{$teacher->MatProf}/Mes-groupes/{$this->group->IdGroupe}/Terminer");
+        return $this->post($this->teacherSpace($teacher, "/Mes-groupes/{$this->group->IdGroupe}/Terminer"));
     }
 
     private function createTeacher(string $firstName, Module $module): Professeur

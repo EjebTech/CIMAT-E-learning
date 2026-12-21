@@ -12,12 +12,12 @@ use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class StudentEvaluationFiltersTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Etudiant $student;
@@ -165,7 +165,7 @@ class StudentEvaluationFiltersTest extends TestCase
     public function test_the_student_menu_has_published_solutions_but_no_corrections_entry(): void
     {
         $this->get($this->url('/Homework&Corrections'))
-            ->assertSee('href="'.route('Etudiant.corriges', $this->student).'"', false)
+            ->assertSee('href="'.route('Etudiant.corriges').'"', false)
             ->assertDontSee('<h3>Corrections</h3>', false);
     }
 
@@ -207,6 +207,6 @@ class StudentEvaluationFiltersTest extends TestCase
 
     private function url(string $path): string
     {
-        return "/Student/{$this->student->MatEtud}{$path}";
+        return $this->studentSpace($this->student, "{$path}");
     }
 }

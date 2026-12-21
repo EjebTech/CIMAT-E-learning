@@ -4,7 +4,6 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
-use App\Http\Middleware\EnsureOwnSpace;
 use App\Http\Middleware\SetStudentContext;
 use App\Http\Middleware\SetTeacherContext;
 use Illuminate\Support\Facades\Route;
@@ -137,10 +136,9 @@ Route::prefix('Admin')->middleware('auth:admin')->name('Administrateur.')->group
 
 //      **************Apprenant***********************//
 
-// Le matricule reste dans l'URL (ex. /Student/1) : EnsureOwnSpace réserve l'espace à son titulaire.
-Route::prefix('Student/{etudiant}')
-    ->whereNumber('etudiant')
-    ->middleware(['auth:etudiant', EnsureOwnSpace::class.':etudiant,etudiant', SetStudentContext::class])
+// L'étudiant est celui qui est connecté : aucun matricule dans l'URL.
+Route::prefix('Student')
+    ->middleware(['auth:etudiant', SetStudentContext::class])
     ->name('Etudiant.')
     ->group(function () {
         Route::get('/', [StudentController::class, 'Dashboard'])->name('tableau-de-bord');
@@ -175,10 +173,9 @@ Route::prefix('Student/{etudiant}')
 
 //                                             **************Formateur***********************//
 
-// Le matricule reste dans l'URL (ex. /Teacher/1) : EnsureOwnSpace réserve l'espace à son titulaire.
-Route::prefix('Teacher/{professeur}')
-    ->whereNumber('professeur')
-    ->middleware(['auth:prof', EnsureOwnSpace::class.':professeur,prof', SetTeacherContext::class])
+// Le formateur est celui qui est connecté : aucun matricule dans l'URL.
+Route::prefix('Teacher')
+    ->middleware(['auth:prof', SetTeacherContext::class])
     ->name('Professeur.')
     ->group(function () {
         Route::get('/', [TeacherController::class, 'DashboardTeacher'])->name('tableau-de-bord');

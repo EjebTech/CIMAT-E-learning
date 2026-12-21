@@ -29,13 +29,13 @@ class AuthenticationTest extends TestCase
         $this->post(route('Deconnexion'));
 
         $this->post(route('connexion.envoyer'), ['email' => 'prof@example.test', 'password' => self::PASSWORD])
-            ->assertRedirect(route('Professeur.tableau-de-bord', $teacher));
+            ->assertRedirect(route('Professeur.tableau-de-bord'));
         $this->assertAuthenticatedAs($teacher, 'prof');
 
         $this->post(route('Deconnexion'));
 
         $this->post(route('connexion.envoyer'), ['email' => 'etudiant@example.test', 'password' => self::PASSWORD])
-            ->assertRedirect(route('Etudiant.tableau-de-bord', $student));
+            ->assertRedirect(route('Etudiant.tableau-de-bord'));
         $this->assertAuthenticatedAs($student, 'etudiant');
     }
 
@@ -60,7 +60,7 @@ class AuthenticationTest extends TestCase
         $teacher = $this->createTeacher('commun@example.test');
 
         $this->post(route('connexion.envoyer'), ['email' => 'commun@example.test', 'password' => self::PASSWORD])
-            ->assertRedirect(route('Professeur.tableau-de-bord', $teacher));
+            ->assertRedirect(route('Professeur.tableau-de-bord'));
 
         $this->post(route('Deconnexion'));
         $this->createAdmin('commun@example.test');
@@ -142,12 +142,12 @@ class AuthenticationTest extends TestCase
     {
         $student = $this->createStudent('etudiant@example.test');
         $this->post(route('connexion.envoyer'), ['email' => 'etudiant@example.test', 'password' => self::PASSWORD]);
-        $this->get(route('Etudiant.tableau-de-bord', $student))->assertOk();
+        $this->get(route('Etudiant.tableau-de-bord'))->assertOk();
 
         $this->post(route('Deconnexion'))->assertRedirect(route('Connexion'))->assertSessionHas('success', 'Vous êtes déconnecté.');
 
         $this->assertGuest('etudiant');
-        $this->get(route('Etudiant.tableau-de-bord', $student))->assertRedirect(route('Connexion'));
+        $this->get(route('Etudiant.tableau-de-bord'))->assertRedirect(route('Connexion'));
     }
 
     public function test_the_sidebars_log_out_through_a_post_form(): void
@@ -158,7 +158,7 @@ class AuthenticationTest extends TestCase
         $this->actingAsTeacher($teacher);
         $this->actingAsStudent($student);
 
-        foreach ([route('Administrateur.tableau-de-bord'), route('Professeur.tableau-de-bord', $teacher), route('Etudiant.tableau-de-bord', $student)] as $url) {
+        foreach ([route('Administrateur.tableau-de-bord'), route('Professeur.tableau-de-bord'), route('Etudiant.tableau-de-bord')] as $url) {
             $this->get($url)->assertOk()->assertSee('action="'.route('Deconnexion').'"', false);
         }
     }
@@ -168,7 +168,7 @@ class AuthenticationTest extends TestCase
         $student = $this->createStudent('etudiant@example.test');
         $teacher = $this->createTeacher('prof@example.test');
 
-        foreach ([route('Administrateur.tableau-de-bord'), route('Etudiant.resultats', $student), route('Professeur.groupes', $teacher)] as $url) {
+        foreach ([route('Administrateur.tableau-de-bord'), route('Etudiant.resultats'), route('Professeur.groupes')] as $url) {
             $this->get($url)->assertRedirect(route('Connexion'));
         }
     }
@@ -178,7 +178,7 @@ class AuthenticationTest extends TestCase
         $student = $this->createStudent('etudiant@example.test');
         $this->actingAsStudent($student);
 
-        $this->get(route('Connexion'))->assertRedirect(route('Etudiant.tableau-de-bord', $student));
+        $this->get(route('Connexion'))->assertRedirect(route('Etudiant.tableau-de-bord'));
     }
 
     public function test_a_student_cannot_open_the_admin_or_teacher_spaces(): void
@@ -188,9 +188,9 @@ class AuthenticationTest extends TestCase
         $this->actingAsStudent($student);
 
         $this->get(route('Administrateur.tableau-de-bord'))
-            ->assertRedirect(route('Etudiant.tableau-de-bord', $student))
+            ->assertRedirect(route('Etudiant.tableau-de-bord'))
             ->assertSessionHas('error');
-        $this->get(route('Professeur.groupes', $teacher))->assertRedirect(route('Etudiant.tableau-de-bord', $student));
+        $this->get(route('Professeur.groupes'))->assertRedirect(route('Etudiant.tableau-de-bord'));
     }
 
     public function test_a_teacher_cannot_open_the_admin_or_student_spaces(): void
@@ -199,23 +199,75 @@ class AuthenticationTest extends TestCase
         $teacher = $this->createTeacher('prof@example.test');
         $this->actingAsTeacher($teacher);
 
-        $this->get(route('Administrateur.tableau-de-bord'))->assertRedirect(route('Professeur.tableau-de-bord', $teacher));
-        $this->get(route('Etudiant.resultats', $student))->assertRedirect(route('Professeur.tableau-de-bord', $teacher));
+        $this->get(route('Administrateur.tableau-de-bord'))->assertRedirect(route('Professeur.tableau-de-bord'));
+        $this->get(route('Etudiant.resultats'))->assertRedirect(route('Professeur.tableau-de-bord'));
     }
 
-    public function test_an_account_cannot_open_the_space_of_another_account_of_the_same_role(): void
+    public function test_each_account_only_gets_its_own_data_at_the_same_address(): void
     {
         $first = $this->createStudent('premier@example.test');
         $second = $this->createStudent('second@example.test');
-        $firstTeacher = $this->createTeacher('prof1@example.test');
-        $secondTeacher = $this->createTeacher('prof2@example.test');
-        $this->actingAsStudent($first);
-        $this->actingAsTeacher($firstTeacher);
+        $first->update(['PrenomEtud' => 'Premiere']);
+        $second->update(['PrenomEtud' => 'Seconde']);
 
-        $this->get(route('Etudiant.resultats', $second))->assertForbidden();
-        $this->get(route('Etudiant.resultats', $first))->assertOk();
-        $this->get(route('Professeur.groupes', $secondTeacher))->assertForbidden();
-        $this->get(route('Professeur.groupes', $firstTeacher))->assertOk();
+        $this->actingAsStudent($first);
+        $this->get('/Student/Profile')->assertOk()->assertSee('premier@example.test')->assertDontSee('second@example.test');
+
+        $this->actingAsStudent($second);
+        $this->get('/Student/Profile')->assertOk()->assertSee('second@example.test')->assertDontSee('premier@example.test');
+        $this->assertSame($second->MatEtud, $this->get('/Student/Results')->viewData('etudiant')->MatEtud);
+    }
+
+    public function test_each_teacher_only_gets_their_own_data_at_the_same_address(): void
+    {
+        $first = $this->createTeacher('prof1@example.test');
+        $second = $this->createTeacher('prof2@example.test');
+
+        $this->actingAsTeacher($first);
+        $this->get('/Teacher/Profil')->assertOk()->assertSee('prof1@example.test')->assertDontSee('prof2@example.test');
+
+        $this->actingAsTeacher($second);
+        $this->get('/Teacher/Profil')->assertOk()->assertSee('prof2@example.test')->assertDontSee('prof1@example.test');
+        $this->get('/Teacher/Mes-groupes')->assertOk();
+        $this->get('/Teacher/Groupes')->assertNotFound();
+    }
+
+    public function test_the_former_address_with_a_matricule_no_longer_exists(): void
+    {
+        $student = $this->createStudent('etudiant@example.test');
+        $teacher = $this->createTeacher('prof@example.test');
+        $this->actingAsStudent($student);
+        $this->actingAsTeacher($teacher);
+
+        $this->get("/Student/{$student->MatEtud}/Results")->assertNotFound();
+        $this->get("/Teacher/{$teacher->MatProf}/Bilan")->assertNotFound();
+    }
+
+    public function test_a_guest_or_another_role_cannot_open_the_student_results(): void
+    {
+        $teacher = $this->createTeacher('prof@example.test');
+
+        $this->get('/Student/Results')->assertRedirect(route('Connexion'));
+
+        $this->actingAsTeacher($teacher);
+        $this->get('/Student/Results')->assertRedirect(route('Professeur.tableau-de-bord'));
+    }
+
+    public function test_no_link_of_the_student_or_teacher_space_contains_a_matricule(): void
+    {
+        $student = $this->createStudent('etudiant@example.test');
+        $teacher = $this->createTeacher('prof@example.test');
+        $this->actingAsStudent($student);
+        $this->actingAsTeacher($teacher);
+
+        foreach (['/Student', '/Student/Results', '/Student/Homework&Corrections', '/Teacher', '/Teacher/Mes-groupes', '/Teacher/Devoirs-et-evaluations'] as $url) {
+            $links = $this->get($url)->assertOk()->getContent();
+            preg_match_all('/(?:href|action)="([^"]*)"/', $links, $matches);
+
+            foreach ($matches[1] as $link) {
+                $this->assertDoesNotMatchRegularExpression('#/(Student|Teacher)/\d+#', $link, "{$url} contient le lien {$link}");
+            }
+        }
     }
 
     private function createAdmin(string $email): Administrateur

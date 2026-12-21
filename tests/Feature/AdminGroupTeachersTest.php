@@ -14,12 +14,12 @@ use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class AdminGroupTeachersTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Groupe $group;
@@ -83,18 +83,18 @@ class AdminGroupTeachersTest extends TestCase
         $this->travel(1)->days();
         $this->createCourse('Cours publié après le départ', $this->teacher);
         $this->createCourse('Cours du remplaçant', $replacement);
-        $this->get("/Student/{$student->MatEtud}/Programs&Courses")
+        $this->get($this->studentSpace($student, '/Programs&Courses'))
             ->assertOk()
             ->assertSee('Cours de l’ancien')
             ->assertSee('Cours du remplaçant')
             ->assertDontSee('Cours publié après le départ');
-        $this->get("/Student/{$student->MatEtud}/Homework&Corrections")->assertOk()->assertSee('Devoir de l’ancien');
+        $this->get($this->studentSpace($student, '/Homework&Corrections'))->assertOk()->assertSee('Devoir de l’ancien');
 
-        $this->assertCount(0, $this->get("/Teacher/{$this->teacher->MatProf}/Mes-groupes")->viewData('groupes'));
-        $evaluationsPage = $this->get("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations");
+        $this->assertCount(0, $this->get($this->teacherSpace($this->teacher, '/Mes-groupes'))->viewData('groupes'));
+        $evaluationsPage = $this->get($this->teacherSpace($this->teacher, '/Devoirs-et-evaluations'));
         $this->assertCount(0, $evaluationsPage->viewData('groupes'));
         $evaluationsPage->assertDontSee('Devoir de l’ancien');
-        $this->get("/Teacher/{$this->teacher->MatProf}/Cours-et-ressources")->assertSee('Cours de l’ancien');
+        $this->get($this->teacherSpace($this->teacher, '/Cours-et-ressources'))->assertSee('Cours de l’ancien');
     }
 
     public function test_a_module_without_a_teacher_can_be_assigned_one(): void
@@ -166,8 +166,8 @@ class AdminGroupTeachersTest extends TestCase
         $this->assertDatabaseHas('cours_groupe', ['IdCours' => $course->IdCours, 'IdGroupe' => $this->group->IdGroupe]);
         $this->get(route('Administrateur.professeurs-du-groupe', $this->group))->assertSeeInOrder(['Sécurité', 'Non affecté']);
         $this->get(route('Administrateur.groupes'))->assertSee('Sécurité : Non affecté');
-        $this->get("/Student/{$student->MatEtud}/Programs&Courses")->assertSee('Cours conservé');
-        $this->get("/Student/{$student->MatEtud}/Homework&Corrections")->assertSee('Devoir conservé');
+        $this->get($this->studentSpace($student, '/Programs&Courses'))->assertSee('Cours conservé');
+        $this->get($this->studentSpace($student, '/Homework&Corrections'))->assertSee('Devoir conservé');
     }
 
     public function test_removal_is_refused_when_the_module_has_no_teacher(): void
@@ -184,7 +184,7 @@ class AdminGroupTeachersTest extends TestCase
         $course = $this->createCourse('Cours conservé', $this->teacher);
         $evaluation = $this->createEvaluation('Devoir conservé');
         $this->removeTeacher($this->safety);
-        $space = "/Teacher/{$this->teacher->MatProf}";
+        $space = $this->teacherSpace($this->teacher);
 
         $this->assertCount(0, $this->get("{$space}/Mes-groupes")->viewData('groupes'));
         $evaluationsPage = $this->get("{$space}/Devoirs-et-evaluations");
@@ -234,8 +234,10 @@ class AdminGroupTeachersTest extends TestCase
         ]);
         $this->removeTeacher($this->safety);
 
+        $this->actingAsTeacher($this->teacher);
+
         $response = $this->post(
-            route('Professeur.corrections.enregistrer', [$this->teacher, $submission->CodeRendu]),
+            route('Professeur.corrections.enregistrer', [$submission->CodeRendu]),
             ['Note' => 15]
         );
 
@@ -249,7 +251,7 @@ class AdminGroupTeachersTest extends TestCase
         $current->professeurs()->attach($this->teacher->MatProf, ['IdMod' => $this->safety->IdMod]);
         $course = $this->createCourse('Cours partagé', $this->teacher);
         $this->removeTeacher($this->safety);
-        $url = "/Teacher/{$this->teacher->MatProf}/Cours-et-ressources/{$course->IdCours}";
+        $url = $this->teacherSpace($this->teacher, "/Cours-et-ressources/{$course->IdCours}");
 
         $this->delete($url)->assertForbidden();
         $this->put($url, ['TitreCours' => 'Cours mis à jour', 'TypeCours' => 'pdf', 'Groupes' => [$current->IdGroupe]])
@@ -265,7 +267,7 @@ class AdminGroupTeachersTest extends TestCase
     public function test_new_teacher_sees_and_grades_the_work_of_their_predecessor(): void
     {
         [$evaluation, $pending, $graded, $newcomer] = $this->replaceTeacherWithSubmissions();
-        $space = "/Teacher/{$newcomer->MatProf}";
+        $space = $this->teacherSpace($newcomer);
 
         $this->get("{$space}/Devoirs-et-evaluations")
             ->assertSee('Devoir hérité')
@@ -286,7 +288,7 @@ class AdminGroupTeachersTest extends TestCase
     {
         Storage::fake('public');
         [$evaluation, , , $newcomer] = $this->replaceTeacherWithSubmissions();
-        $url = "/Teacher/{$newcomer->MatProf}/Devoirs-et-evaluations/{$evaluation->CodeEval}";
+        $url = $this->teacherSpace($newcomer, "/Devoirs-et-evaluations/{$evaluation->CodeEval}");
 
         $this->put($url, [
             'TitreEval' => 'Détourné',
@@ -310,7 +312,7 @@ class AdminGroupTeachersTest extends TestCase
         $this->group->professeurs()->attach($colleague->MatProf, ['IdMod' => $this->service->IdMod]);
 
         foreach ([$this->teacher, $colleague] as $outsider) {
-            $space = "/Teacher/{$outsider->MatProf}";
+            $space = $this->teacherSpace($outsider);
 
             $this->get("{$space}/Devoirs-et-evaluations")->assertDontSee('Devoir hérité')->assertDontSee('Aïcha Koné');
             $this->post("{$space}/Rendus/{$pending->CodeRendu}/Correction", ['Note' => 2])->assertNotFound();

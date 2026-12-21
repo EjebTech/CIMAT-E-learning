@@ -3,15 +3,12 @@
 namespace Tests\Concerns;
 
 use App\Models\Administrateur;
-use App\Models\Etudiant;
-use App\Models\Professeur;
 
 /**
- * Avant chaque requête, connecte le compte du bon rôle pour l'espace visé par l'URL :
- * l'administrateur pour /Admin, l'étudiant ou le professeur dont le matricule figure dans l'URL.
- * Les middlewares de protection restent actifs ; seul l'utilisateur de test est posé.
+ * Avant chaque requête vers /Admin, connecte un administrateur de test.
+ * La protection reste active ; les espaces étudiant et formateur se connectent avec actingAsStudent / actingAsTeacher.
  */
-trait ConnecteSelonEspace
+trait ConnecteAdministrateur
 {
     /**
      * @param  string  $method
@@ -28,10 +25,6 @@ trait ConnecteSelonEspace
 
         if ($path === 'Admin' || str_starts_with($path, 'Admin/')) {
             $this->actingAsAdmin(new Administrateur(['MatAdmin' => 1, 'NomAdmin' => 'Admin', 'PrenomAdmin' => 'Test', 'EmailAdmin' => 'admin@example.test']));
-        } elseif (preg_match('#^Student/(\d+)(/|$)#', $path, $matches) === 1) {
-            $this->actingAsStudent(Etudiant::find((int) $matches[1]) ?? new Etudiant);
-        } elseif (preg_match('#^Teacher/(\d+)(/|$)#', $path, $matches) === 1) {
-            $this->actingAsTeacher(Professeur::find((int) $matches[1]) ?? new Professeur);
         }
 
         return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);

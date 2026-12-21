@@ -2,27 +2,33 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Professeur;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Identifie le professeur à partir du matricule présent dans l'URL
- * et le rend disponible aux vues et à la génération des routes nommées.
+ * Le professeur connecté remplace le paramètre d'URL : les contrôleurs reçoivent toujours un Professeur,
+ * et les vues le partagent.
  */
 class SetTeacherContext
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $professeur = $request->route('professeur');
+        $professeur = $request->user('prof');
 
-        if ($professeur instanceof Professeur) {
-            URL::defaults(['professeur' => $professeur->getKey()]);
-            View::share('professeur', $professeur);
+        $route = $request->route();
+        $others = $route->parameters();
+
+        // Le compte connecté passe en premier : les contrôleurs reçoivent leurs paramètres dans cet ordre.
+        foreach (array_keys($others) as $key) {
+            $route->forgetParameter($key);
         }
+
+        foreach (['professeur' => $professeur, ...$others] as $key => $value) {
+            $route->setParameter($key, $value);
+        }
+        View::share('professeur', $professeur);
 
         return $next($request);
     }

@@ -161,7 +161,7 @@ class TeacherController extends Controller
 
         $evaluation = Evaluation::create($data);
 
-        return to_route('Professeur.evaluations', $professeur)
+        return to_route('Professeur.evaluations')
             ->with('success', "« {$evaluation->TitreEval} » a été créé.");
     }
 
@@ -187,7 +187,7 @@ class TeacherController extends Controller
             Storage::disk('public')->delete($previousFile);
         }
 
-        return to_route('Professeur.evaluations', $professeur)
+        return to_route('Professeur.evaluations')
             ->with('success', "« {$evaluation->TitreEval} » a été modifié.");
     }
 
@@ -196,11 +196,11 @@ class TeacherController extends Controller
         abort_unless($professeur->evaluationsAccessibles()->whereKey($evaluation->CodeEval)->exists(), 404);
         abort_unless($evaluation->MatProf === $professeur->MatProf, 403);
         if ($message = $evaluation->messageDeBlocage(espaceFormateur: true)) {
-            return to_route('Professeur.evaluations', $professeur)->with('error', $message);
+            return to_route('Professeur.evaluations')->with('error', $message);
         }
 
         if ($evaluation->rendus()->exists()) {
-            return to_route('Professeur.evaluations', $professeur)
+            return to_route('Professeur.evaluations')
                 ->with('error', 'Impossible de supprimer ce devoir : des rendus y sont associés.');
         }
 
@@ -213,7 +213,7 @@ class TeacherController extends Controller
         $title = $evaluation->TitreEval;
         $evaluation->delete();
 
-        return to_route('Professeur.evaluations', $professeur)->with('success', "« {$title} » a été supprimé.");
+        return to_route('Professeur.evaluations')->with('success', "« {$title} » a été supprimé.");
     }
 
     /**
@@ -224,21 +224,21 @@ class TeacherController extends Controller
         abort_unless($professeur->evaluationsAccessibles()->whereKey($evaluation->CodeEval)->exists(), 404);
 
         if ($message = $evaluation->messageDeBlocage(espaceFormateur: true)) {
-            return to_route('Professeur.evaluations', $professeur)->with('error', $message);
+            return to_route('Professeur.evaluations')->with('error', $message);
         }
 
         $previousCorrection = $evaluation->FichierCorrection;
         $evaluation->update($this->withCorrectionFile($request, $request->validated()));
         $this->deletePublicFile($previousCorrection);
 
-        return to_route('Professeur.evaluations', $professeur)
+        return to_route('Professeur.evaluations')
             ->with('success', "Le corrigé de « {$evaluation->TitreEval} » a été publié.");
     }
 
     public function storeCorrection(FormCorrectionRequest $request, Professeur $professeur, Rendu $rendu): RedirectResponse
     {
         if ($message = $rendu->evaluation->messageDeBlocage(espaceFormateur: true)) {
-            return to_route('Professeur.rendus', $professeur)->with('error', $message);
+            return to_route('Professeur.rendus')->with('error', $message);
         }
 
         try {
@@ -247,10 +247,10 @@ class TeacherController extends Controller
                 [...$request->validated(), 'MatProf' => $professeur->MatProf, 'MatAdmin' => null]
             );
         } catch (UniqueConstraintViolationException) {
-            return to_route('Professeur.rendus', $professeur)->with('error', 'Ce rendu vient d’être corrigé. Rechargez la page avant de modifier la correction.');
+            return to_route('Professeur.rendus')->with('error', 'Ce rendu vient d’être corrigé. Rechargez la page avant de modifier la correction.');
         }
 
-        return to_route('Professeur.rendus', $professeur)->with('success', 'La correction a été enregistrée.');
+        return to_route('Professeur.rendus')->with('success', 'La correction a été enregistrée.');
     }
 
     // Cours et formations
@@ -301,7 +301,7 @@ class TeacherController extends Controller
         $course = Cours::create($data);
         $course->envoyerAuxGroupes($groupIds);
 
-        return to_route('Professeur.cours-et-ressources', $professeur)
+        return to_route('Professeur.cours-et-ressources')
             ->with('success', "Le cours « {$course->TitreCours} » a été ajouté.");
     }
 
@@ -311,7 +311,7 @@ class TeacherController extends Controller
         abort_unless($professeur->peutModifierCours($course), 403);
 
         if ($course->estLieAUnGroupeTermine(tousLesGroupes: true)) {
-            return to_route('Professeur.cours-et-ressources', $professeur)->with('error', $course->messageDeBlocage(espaceFormateur: true));
+            return to_route('Professeur.cours-et-ressources')->with('error', $course->messageDeBlocage(espaceFormateur: true));
         }
 
         $data = $request->donneesDuCours();
@@ -333,7 +333,7 @@ class TeacherController extends Controller
             Storage::disk('public')->delete($previousFile);
         }
 
-        return to_route('Professeur.cours-et-ressources', $professeur)
+        return to_route('Professeur.cours-et-ressources')
             ->with('success', "Le cours « {$course->TitreCours} » a été modifié.");
     }
 
@@ -343,7 +343,7 @@ class TeacherController extends Controller
         abort_unless($professeur->peutSupprimerCours($course), 403);
 
         if ($course->estLieAUnGroupeTermine()) {
-            return to_route('Professeur.cours-et-ressources', $professeur)->with('error', $course->messageDeBlocage(espaceFormateur: true));
+            return to_route('Professeur.cours-et-ressources')->with('error', $course->messageDeBlocage(espaceFormateur: true));
         }
 
         if ($course->FichierCours && Storage::disk('public')->exists($course->FichierCours)) {
@@ -354,7 +354,7 @@ class TeacherController extends Controller
         $course->groupes()->detach();
         $course->delete();
 
-        return to_route('Professeur.cours-et-ressources', $professeur)->with('success', "Le cours « {$title} » a été supprimé.");
+        return to_route('Professeur.cours-et-ressources')->with('success', "Le cours « {$title} » a été supprimé.");
     }
 
     /**
@@ -549,7 +549,7 @@ class TeacherController extends Controller
 
         $professeur->update($data);
 
-        return to_route('Professeur.profil', $professeur)->with('success', 'Votre profil a été mis à jour.');
+        return to_route('Professeur.profil')->with('success', 'Votre profil a été mis à jour.');
     }
 
     /**

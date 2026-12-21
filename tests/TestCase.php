@@ -51,4 +51,24 @@ abstract class TestCase extends BaseTestCase
 
         return $student;
     }
+
+    /**
+     * Connecte l'étudiant puis renvoie l'adresse de son espace (le matricule n'est plus dans l'URL).
+     */
+    protected function studentSpace(Etudiant $student, string $path = ''): string
+    {
+        $this->actingAsStudent($student);
+
+        return '/Student'.$path;
+    }
+
+    /**
+     * Connecte le professeur puis renvoie l'adresse de son espace (le matricule n'est plus dans l'URL).
+     */
+    protected function teacherSpace(Professeur $teacher, string $path = ''): string
+    {
+        $this->actingAsTeacher($teacher);
+
+        return '/Teacher'.$path;
+    }
 }

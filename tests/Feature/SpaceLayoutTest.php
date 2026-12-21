@@ -6,12 +6,12 @@ use App\Models\Etudiant;
 use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class SpaceLayoutTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     public function test_the_admin_space_shows_its_title_and_no_global_search(): void
@@ -33,7 +33,7 @@ class SpaceLayoutTest extends TestCase
         ]);
 
         foreach (['', '/Mes-groupes', '/Cours-et-ressources', '/Devoirs-et-evaluations', '/Visioconferences', '/Profil'] as $page) {
-            $this->get("/Teacher/{$teacher->MatProf}{$page}")
+            $this->get($this->teacherSpace($teacher, "{$page}"))
                 ->assertOk()
                 ->assertSee('<p class="space_title">Espace formateur</p>', false)
                 ->assertDontSee('un élève, un cours, un devoir');
@@ -49,7 +49,7 @@ class SpaceLayoutTest extends TestCase
             'MdpEtud' => 'not-used-in-this-test',
         ]);
 
-        $this->get("/Student/{$student->MatEtud}")
+        $this->get($this->studentSpace($student))
             ->assertOk()
             ->assertSee('<p class="space_title">Espace apprenant</p>', false)
             ->assertDontSee('Recherche rapide');

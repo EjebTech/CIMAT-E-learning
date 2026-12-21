@@ -16,12 +16,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class GroupClosureTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Formation $formation;
@@ -282,7 +282,7 @@ class GroupClosureTest extends TestCase
         Correction::create(['Note' => 12, 'CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->safetyTeacher->MatProf]);
         $course = Cours::create(['TitreCours' => 'Cours du groupe', 'TypeCours' => 'pdf', 'IdMod' => $this->safety->IdMod, 'MatProf' => $this->safetyTeacher->MatProf]);
         $course->groupes()->attach($this->group->IdGroupe);
-        $student = fn (string $path) => "/Student/{$this->alice->MatEtud}{$path}";
+        $student = fn (string $path) => $this->studentSpace($this->alice, "{$path}");
 
         $this->get($student('/Programs&Courses'))->assertSee('Cours du groupe');
         $this->get($student('/Homework&Corrections'))->assertSee('onclick="openSubmissionForm(', false);
@@ -414,7 +414,7 @@ class GroupClosureTest extends TestCase
 
     private function teacherUrl(Professeur $teacher, string $path): string
     {
-        return "/Teacher/{$teacher->MatProf}{$path}";
+        return $this->teacherSpace($teacher, "{$path}");
     }
 
     private function assertMembership(Etudiant $student, ?string $average, ?string $result): void

@@ -16,8 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(function (Request $request): string {
             $ownSpace = [
                 'admin' => fn (): string => route('Administrateur.tableau-de-bord'),
-                'prof' => fn (): string => route('Professeur.tableau-de-bord', Auth::guard('prof')->user()),
-                'etudiant' => fn (): string => route('Etudiant.tableau-de-bord', Auth::guard('etudiant')->user()),
+                'prof' => fn (): string => route('Professeur.tableau-de-bord'),
+                'etudiant' => fn (): string => route('Etudiant.tableau-de-bord'),
             ];
 
             foreach ($ownSpace as $guard => $url) {
@@ -33,8 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(function (Request $request): string {
             return match (true) {
                 Auth::guard('admin')->check() => route('Administrateur.tableau-de-bord'),
-                Auth::guard('prof')->check() => route('Professeur.tableau-de-bord', Auth::guard('prof')->user()),
-                Auth::guard('etudiant')->check() => route('Etudiant.tableau-de-bord', Auth::guard('etudiant')->user()),
+                Auth::guard('prof')->check() => route('Professeur.tableau-de-bord'),
+                Auth::guard('etudiant')->check() => route('Etudiant.tableau-de-bord'),
                 default => route('Connexion'),
             };
         });

@@ -10,12 +10,12 @@ use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class AdminGroupCrudTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     public function test_admin_can_display_the_group_creation_page(): void
@@ -446,7 +446,7 @@ class AdminGroupCrudTest extends TestCase
 
         $this->delete(route('Administrateur.supprimer-groupe', $group));
 
-        $space = "/Teacher/{$teacher->MatProf}/Cours-et-ressources";
+        $space = $this->teacherSpace($teacher, '/Cours-et-ressources');
         $this->get($space)->assertSee('Cours conservé')->assertSee('Aucun groupe')->assertSee('Modifier Cours conservé');
         $this->get(route('Administrateur.cours'))->assertSee('Cours conservé')->assertSee('Aucun groupe');
 

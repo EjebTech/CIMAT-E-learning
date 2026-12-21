@@ -14,12 +14,12 @@ use App\Services\MoyenneEtudiant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class StudentAverageTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Formation $formation;
@@ -110,7 +110,7 @@ class StudentAverageTest extends TestCase
         $this->finishWithTeachers();
 
         $this->assertEquals(5.86, $this->group->etudiants()->whereKey($this->alice->MatEtud)->first()->pivot->Moyenne);
-        $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()->assertSee('5,86');
+        $this->get($this->studentSpace($this->alice, '/Results'))->assertOk()->assertSee('5,86');
         $this->get(route('Administrateur.parcours-etudiant', $this->alice))->assertOk()->assertSee('5,86');
         $this->assertSame(5.86, $this->group->etudiants()->whereKey($this->alice->MatEtud)->first()->pivot->Moyenne + 0.0);
     }
@@ -120,10 +120,10 @@ class StudentAverageTest extends TestCase
         $this->createEvaluation('Futur', $this->english, now()->addWeek());
 
         $this->assertNull(app(MoyenneEtudiant::class)->desMembres($this->group)->get($this->alice->MatEtud));
-        $results = $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk();
+        $results = $this->get($this->studentSpace($this->alice, '/Results'))->assertOk();
         $this->assertNull($results->viewData('groupCards')->first()['average']);
         $this->get(route('Administrateur.parcours-etudiant', $this->alice))->assertOk();
-        $this->get("/Student/{$this->alice->MatEtud}")->assertOk();
+        $this->get($this->studentSpace($this->alice))->assertOk();
     }
 
     public function test_the_module_average_uses_the_same_rule_on_the_student_page_and_in_the_teacher_report(): void
@@ -136,12 +136,12 @@ class StudentAverageTest extends TestCase
         $this->grade($this->alice, $second, 18);
         DB::table('groupe_professeur')->where('IdGroupe', $this->group->IdGroupe)->where('MatProf', $this->englishTeacher->MatProf)->update(['TermineLe' => now()]);
 
-        $student = $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk();
+        $student = $this->get($this->studentSpace($this->alice, '/Results'))->assertOk();
         $this->assertSame(9.0, $student->viewData('averageByModule')->get('Anglais'));
         $this->assertSame(0.0, $student->viewData('averageByModule')->get('Sécurité'));
         $student->assertSee('9,00');
 
-        $report = $this->get("/Teacher/{$this->englishTeacher->MatProf}/Bilan")->assertOk();
+        $report = $this->get($this->teacherSpace($this->englishTeacher, '/Bilan'))->assertOk();
         $this->assertSame(9.0, $report->viewData('rows')->firstWhere('student.NomEtud', 'Alice')['average']);
         $report->assertSee('9,00');
     }
@@ -154,8 +154,8 @@ class StudentAverageTest extends TestCase
         $this->grade($this->alice, $second, 12);
         $this->grade($this->bob, $first, 10);
 
-        $alice = $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk();
-        $bob = $this->get("/Student/{$this->bob->MatEtud}/Results")->assertOk();
+        $alice = $this->get($this->studentSpace($this->alice, '/Results'))->assertOk();
+        $bob = $this->get($this->studentSpace($this->bob, '/Results'))->assertOk();
 
         $this->assertSame(15.0, $alice->viewData('groupCards')->first()['average']);
         $this->assertSame(5.0, $bob->viewData('groupCards')->first()['average']);
@@ -169,13 +169,13 @@ class StudentAverageTest extends TestCase
         $evaluation = $this->createEvaluation('Devoir', $this->english, now()->subDay());
         $this->grade($this->alice, $evaluation, 12);
 
-        $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()->assertDontSee('Résultat du groupe');
+        $this->get($this->studentSpace($this->alice, '/Results'))->assertOk()->assertDontSee('Résultat du groupe');
 
         $this->finishWithTeachers();
 
-        $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()
+        $this->get($this->studentSpace($this->alice, '/Results'))->assertOk()
             ->assertSeeInOrder(['Résultat du groupe PNC A', '12,00 / 20', 'Réussi']);
-        $this->get("/Student/{$this->bob->MatEtud}/Results")->assertOk()
+        $this->get($this->studentSpace($this->bob, '/Results'))->assertOk()
             ->assertSeeInOrder(['Résultat du groupe PNC A', '0,00 / 20', 'Échoué']);
     }
 
@@ -183,7 +183,7 @@ class StudentAverageTest extends TestCase
     {
         DB::table('groupe_professeur')->where('IdGroupe', $this->group->IdGroupe)->where('MatProf', $this->englishTeacher->MatProf)->update(['TermineLe' => now()]);
 
-        $this->get("/Teacher/{$this->englishTeacher->MatProf}/Bilan")
+        $this->get($this->teacherSpace($this->englishTeacher, '/Bilan'))
             ->assertOk()
             ->assertSee('Résultat final de l\'étudiant (tous modules)', false)
             ->assertSee('En attente de la clôture du groupe par tous les formateurs')
@@ -202,7 +202,7 @@ class StudentAverageTest extends TestCase
         $evaluation = $this->createEvaluation('Devoir', $this->english, now()->subDay());
         $this->grade($this->alice, $evaluation, 9);
 
-        $this->get(route('Professeur.groupes', ['professeur' => $this->englishTeacher->MatProf]))
+        $this->get($this->teacherSpace($this->englishTeacher, '/Mes-groupes'))
             ->assertOk()
             ->assertSee('Moyenne en Anglais')
             ->assertSee('Moyenne de la classe en Anglais')
@@ -215,7 +215,7 @@ class StudentAverageTest extends TestCase
         $evaluation = $this->createEvaluation('Devoir', $this->english, now()->subDay());
         $this->grade($this->alice, $evaluation, 9);
 
-        $this->get(route('Professeur.tableau-de-bord', ['professeur' => $this->englishTeacher->MatProf]))
+        $this->get($this->teacherSpace($this->englishTeacher))
             ->assertOk()
             ->assertSee('Moyenne Anglais')
             ->assertSee('moyenne de vos étudiants dans votre matière')
@@ -241,7 +241,7 @@ class StudentAverageTest extends TestCase
             $this->grade($this->alice, $evaluation, 10);
         }
 
-        $this->assertSame(2, $this->get("/Student/{$this->alice->MatEtud}")->assertOk()->viewData('totalSubmitted'));
+        $this->assertSame(2, $this->get($this->studentSpace($this->alice))->assertOk()->viewData('totalSubmitted'));
     }
 
     public function test_the_evaluations_card_counts_corrected_work_over_all_current_evaluations(): void
@@ -253,7 +253,7 @@ class StudentAverageTest extends TestCase
             $this->grade($this->alice, $evaluations[$index], 10);
         }
 
-        $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()
+        $this->get($this->studentSpace($this->alice, '/Results'))->assertOk()
             ->assertSee('Évaluations corrigées')
             ->assertSee('3 sur 7')
             ->assertSee('4 sans note');
@@ -261,7 +261,7 @@ class StudentAverageTest extends TestCase
 
     public function test_the_evaluations_card_shows_zero_on_zero_without_evaluations(): void
     {
-        $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()
+        $this->get($this->studentSpace($this->alice, '/Results'))->assertOk()
             ->assertSee('0 sur 0')
             ->assertDontSee('sans note');
     }
@@ -272,7 +272,7 @@ class StudentAverageTest extends TestCase
         $this->travel(1)->minutes();
         $this->grade($this->alice, $this->createEvaluation('Second', $this->english, now()->subDay()), 18);
 
-        $page = $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()
+        $page = $this->get($this->studentSpace($this->alice, '/Results'))->assertOk()
             ->assertSee('Sur vos travaux corrigés')
             ->assertSee('Moyenne des travaux corrigés')
             ->assertSee('13,50')
@@ -281,7 +281,7 @@ class StudentAverageTest extends TestCase
 
         $this->createEvaluation('Non rendu', $this->english, now()->subDay());
 
-        $after = $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk();
+        $after = $this->get($this->studentSpace($this->alice, '/Results'))->assertOk();
         $this->assertSame($page->viewData('correctedAverage'), $after->viewData('correctedAverage'));
         $this->assertSame(9.0, $after->viewData('groupCards')->first()['average']);
         $after->assertSee('13,50')->assertSee('+4,50');
@@ -291,7 +291,7 @@ class StudentAverageTest extends TestCase
     {
         $this->grade($this->alice, $this->createEvaluation('Unique', $this->english, now()->subDay()), 9);
 
-        $this->get("/Student/{$this->alice->MatEtud}/Results")->assertOk()
+        $this->get($this->studentSpace($this->alice, '/Results'))->assertOk()
             ->assertSee('Moyenne des travaux corrigés')
             ->assertDontSee('par rapport à votre première note');
     }

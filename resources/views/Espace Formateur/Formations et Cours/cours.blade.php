@@ -243,7 +243,7 @@
             function fillEditForm(data) {
                 const form = document.getElementById('editCourseForm');
                 const isPdf = data.type === 'pdf';
-                form.action = `{{ url('Teacher/'.$professeur->MatProf.'/Cours-et-ressources') }}/${data.id}`;
+                form.action = `{{ url('Teacher/Cours-et-ressources') }}/${data.id}`;
                 form.querySelector('#edit_course_id').value = data.id;
                 form.querySelector('#edit_course_type').value = data.type;
                 form.querySelector('#edit_course_title').value = data.title ?? '';

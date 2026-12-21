@@ -14,12 +14,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class TeacherSpaceTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     public function test_every_teacher_page_can_be_opened(): void
@@ -28,8 +28,10 @@ class TeacherSpaceTest extends TestCase
 
         $pages = ['tableau-de-bord', 'evaluations', 'cours-et-ressources', 'groupes', 'visioconference', 'profil'];
 
+        $this->actingAsTeacher($teacher);
+
         foreach ($pages as $page) {
-            $this->get(route("Professeur.{$page}", $teacher))->assertOk();
+            $this->get(route("Professeur.{$page}"))->assertOk();
         }
     }
 
@@ -45,11 +47,11 @@ class TeacherSpaceTest extends TestCase
             'MatProf' => $teacher->MatProf,
         ])->assertRedirect(route('Administrateur.cours'));
 
-        $this->get("/Teacher/{$teacher->MatProf}/Cours-et-ressources")
+        $this->get($this->teacherSpace($teacher, '/Cours-et-ressources'))
             ->assertOk()
             ->assertSee('Sécurité cabine');
 
-        $this->get("/Teacher/{$otherTeacher->MatProf}/Cours-et-ressources")
+        $this->get($this->teacherSpace($otherTeacher, '/Cours-et-ressources'))
             ->assertOk()
             ->assertDontSee('Sécurité cabine');
     }
@@ -68,7 +70,7 @@ class TeacherSpaceTest extends TestCase
             'IdGroupe' => $group->IdGroupe,
         ])->assertRedirect(route('Administrateur.liste-evaluations'));
 
-        $this->get("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations")
+        $this->get($this->teacherSpace($teacher, '/Devoirs-et-evaluations'))
             ->assertOk()
             ->assertSee('Devoir sur les issues de secours');
     }
@@ -97,11 +99,11 @@ class TeacherSpaceTest extends TestCase
         $teacher->groupes()->first()->update(['SessionInscription' => now()->format('Y-m')]);
 
         foreach (['', '/Devoirs-et-evaluations', '/Travaux-rendus', '/Cours-et-ressources', '/Mes-groupes', '/Profil'] as $path) {
-            $this->get("/Teacher/{$teacher->MatProf}{$path}")->assertOk();
+            $this->get($this->teacherSpace($teacher, "{$path}"))->assertOk();
         }
 
-        $this->get("/Teacher/{$teacher->MatProf}/Mes-groupes")->assertSee('Jean Dupont');
-        $this->get("/Teacher/{$teacher->MatProf}/Travaux-rendus")->assertSee('Jean Dupont');
+        $this->get($this->teacherSpace($teacher, '/Mes-groupes'))->assertSee('Jean Dupont');
+        $this->get($this->teacherSpace($teacher, '/Travaux-rendus'))->assertSee('Jean Dupont');
     }
 
     public function test_teacher_lists_do_not_show_student_matricules(): void
@@ -114,7 +116,7 @@ class TeacherSpaceTest extends TestCase
         $submission->update(['MatEtud' => 987654]);
 
         foreach (['Mes-groupes', 'Travaux-rendus'] as $page) {
-            $this->get("/Teacher/{$teacher->MatProf}/{$page}")
+            $this->get($this->teacherSpace($teacher, "/{$page}"))
                 ->assertOk()
                 ->assertSeeText('Jean Dupont')
                 ->assertDontSeeText('987654')
@@ -133,7 +135,9 @@ class TeacherSpaceTest extends TestCase
                 ->professeurs()->attach($teacher->MatProf, ['IdMod' => $module->IdMod]);
         }
 
-        foreach ([route('Professeur.tableau-de-bord', $teacher), route('Professeur.groupes', $teacher)] as $url) {
+        $this->actingAsTeacher($teacher);
+
+        foreach ([route('Professeur.tableau-de-bord'), route('Professeur.groupes')] as $url) {
             $response = $this->get($url)->assertOk();
             $this->assertSame([$group->IdGroupe], $response->viewData('groupes')->modelKeys());
         }
@@ -143,7 +147,8 @@ class TeacherSpaceTest extends TestCase
     {
         [$teacher] = $this->createContext();
 
-        $response = $this->get(route('Professeur.tableau-de-bord', $teacher));
+        $this->actingAsTeacher($teacher);
+        $response = $this->get(route('Professeur.tableau-de-bord'));
 
         $response->assertOk()
             ->assertSeeInOrder(['Planning de la journée', 'Statistiques', 'Groupes sous responsabilité'])
@@ -160,8 +165,8 @@ class TeacherSpaceTest extends TestCase
         $group->etudiants()->updateExistingPivot($rendu->MatEtud, ['DateFin' => now()->toDateString()]);
         $group->update(['SessionInscription' => now()->format('Y-m')]);
 
-        $dashboard = $this->get("/Teacher/{$teacher->MatProf}");
-        $groupsPage = $this->get("/Teacher/{$teacher->MatProf}/Mes-groupes");
+        $dashboard = $this->get($this->teacherSpace($teacher));
+        $groupsPage = $this->get($this->teacherSpace($teacher, '/Mes-groupes'));
 
         $dashboard->assertOk()->assertViewHas('effectif', 0);
         $this->assertSame(0, $dashboard->viewData('groupes')->first()->etudiants_count);
@@ -174,20 +179,20 @@ class TeacherSpaceTest extends TestCase
         Storage::fake('public');
         [$teacher, , , $module] = $this->createContext();
 
-        $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
+        $this->post($this->teacherSpace($teacher, '/Cours-et-ressources'), [
             'TitreCours' => 'Premiers secours',
             'Groupes' => $teacher->groupes()->pluck('groupes.IdGroupe')->all(),
             'TypeCours' => 'pdf',
             'IdMod' => $module->IdMod,
             'MatProf' => 9999,
             'FichierCours' => UploadedFile::fake()->create('secours.pdf', 100, 'application/pdf'),
-        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Cours-et-ressources");
+        ])->assertRedirect($this->teacherSpace($teacher, '/Cours-et-ressources'));
 
         $course = Cours::where('TitreCours', 'Premiers secours')->firstOrFail();
         $this->assertSame($teacher->MatProf, $course->MatProf);
         Storage::disk('public')->assertExists($course->FichierCours);
 
-        $this->delete("/Teacher/{$teacher->MatProf}/Cours-et-ressources/{$course->IdCours}")->assertRedirect();
+        $this->delete($this->teacherSpace($teacher, "/Cours-et-ressources/{$course->IdCours}"))->assertRedirect();
         $this->assertModelMissing($course);
     }
 
@@ -195,12 +200,12 @@ class TeacherSpaceTest extends TestCase
     {
         [$teacher, , , $module] = $this->createContext();
 
-        $page = $this->get("/Teacher/{$teacher->MatProf}/Cours-et-ressources")->getContent();
+        $page = $this->get($this->teacherSpace($teacher, '/Cours-et-ressources'))->getContent();
         $pdfModal = substr($page, strpos($page, 'id="pdfCourseModal"'), strpos($page, 'id="videoCourseModal"') - strpos($page, 'id="pdfCourseModal"'));
         $this->assertStringNotContainsString('name="UrlCours"', $pdfModal);
         $this->assertStringContainsString('name="UrlCours"', substr($page, strpos($page, 'id="videoCourseModal"')));
 
-        $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
+        $this->post($this->teacherSpace($teacher, '/Cours-et-ressources'), [
             'TitreCours' => 'Sans fichier',
             'TypeCours' => 'pdf',
             'IdMod' => $module->IdMod,
@@ -214,24 +219,24 @@ class TeacherSpaceTest extends TestCase
         $evaluation = $this->createEvaluation($teacher, $course);
         $foreignCourse = $this->createCourse($otherTeacher, $module);
 
-        $this->put("/Teacher/{$teacher->MatProf}/Cours-et-ressources/{$course->IdCours}", [
+        $this->put($this->teacherSpace($teacher, "/Cours-et-ressources/{$course->IdCours}"), [
             'TitreCours' => 'Titre modifié',
             'Groupes' => $teacher->groupes()->pluck('groupes.IdGroupe')->all(),
             'TypeCours' => 'pdf',
             'IdMod' => $module->IdMod,
-        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Cours-et-ressources");
+        ])->assertRedirect($this->teacherSpace($teacher, '/Cours-et-ressources'));
         $this->assertDatabaseHas('cours', ['IdMod' => $course->IdMod, 'TitreCours' => 'Titre modifié']);
 
-        $this->put("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations/{$evaluation->CodeEval}", [
+        $this->put($this->teacherSpace($teacher, "/Devoirs-et-evaluations/{$evaluation->CodeEval}"), [
             'TitreEval' => 'Devoir modifié',
             'TypeEval' => 'devoir',
             'Instructions' => 'Nouvelles consignes',
             'IdMod' => $course->IdMod,
             'IdGroupe' => $teacher->groupes()->first()->IdGroupe,
-        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
+        ])->assertRedirect($this->teacherSpace($teacher, '/Devoirs-et-evaluations'));
         $this->assertDatabaseHas('evaluations', ['CodeEval' => $evaluation->CodeEval, 'TitreEval' => 'Devoir modifié']);
 
-        $this->put("/Teacher/{$teacher->MatProf}/Cours-et-ressources/{$foreignCourse->IdCours}", [
+        $this->put($this->teacherSpace($teacher, "/Cours-et-ressources/{$foreignCourse->IdCours}"), [
             'TitreCours' => 'Piraté',
             'Groupes' => $teacher->groupes()->pluck('groupes.IdGroupe')->all(),
             'TypeCours' => 'pdf',
@@ -244,11 +249,11 @@ class TeacherSpaceTest extends TestCase
         Storage::fake('public');
         [$teacher, , , $module] = $this->createContext();
 
-        $this->get("/Teacher/{$teacher->MatProf}/Cours-et-ressources")
+        $this->get($this->teacherSpace($teacher, '/Cours-et-ressources'))
             ->assertSee('Module : '.$module->NomMod)
             ->assertDontSee('name="IdMod"', false);
 
-        $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
+        $this->post($this->teacherSpace($teacher, '/Cours-et-ressources'), [
             'TitreCours' => 'Sans module',
             'TypeCours' => 'pdf',
             'Groupes' => $teacher->groupes()->pluck('groupes.IdGroupe')->all(),
@@ -263,7 +268,7 @@ class TeacherSpaceTest extends TestCase
         [$teacher] = $this->createContext();
         $teacher->update(['IdMod' => null]);
 
-        $this->post("/Teacher/{$teacher->MatProf}/Cours-et-ressources", [
+        $this->post($this->teacherSpace($teacher, '/Cours-et-ressources'), [
             'TitreCours' => 'Sans module',
             'TypeCours' => 'video',
         ])->assertSessionHasErrors([
@@ -277,10 +282,10 @@ class TeacherSpaceTest extends TestCase
         [$teacher, $otherTeacher, , $module] = $this->createContext();
         $foreignCourse = $this->createCourse($otherTeacher, $module);
 
-        $this->delete("/Teacher/{$teacher->MatProf}/Cours-et-ressources/{$foreignCourse->IdCours}")->assertNotFound();
+        $this->delete($this->teacherSpace($teacher, "/Cours-et-ressources/{$foreignCourse->IdCours}"))->assertNotFound();
         $this->assertModelExists($foreignCourse);
 
-        $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", [
+        $this->post($this->teacherSpace($teacher, '/Devoirs-et-evaluations'), [
             'TitreEval' => 'Intrus',
             'TypeEval' => 'devoir',
             'IdMod' => Module::create(['NomMod' => 'Anglais'])->IdMod,
@@ -294,18 +299,18 @@ class TeacherSpaceTest extends TestCase
         [$teacher, , , $module] = $this->createContext();
         $course = $this->createCourse($teacher, $module);
 
-        $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", [
+        $this->post($this->teacherSpace($teacher, '/Devoirs-et-evaluations'), [
             'TitreEval' => 'Quiz secours',
             'TypeEval' => 'exercice',
             'DateEcheance' => now()->addWeek()->format('Y-m-d\TH:i'),
             'Instructions' => 'Répondez.',
             'IdMod' => $course->IdMod,
             'IdGroupe' => $teacher->groupes()->first()->IdGroupe,
-        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations");
+        ])->assertRedirect($this->teacherSpace($teacher, '/Devoirs-et-evaluations'));
 
         $this->assertDatabaseHas('evaluations', ['TitreEval' => 'Quiz secours', 'MatProf' => $teacher->MatProf, 'IdMod' => $module->IdMod]);
 
-        $this->put("/Teacher/{$teacher->MatProf}/Profil", [
+        $this->put($this->teacherSpace($teacher, '/Profil'), [
             'PrenomProf' => 'Awa',
             'NomProf' => 'Traoré',
             'EmailProf' => 'awa@example.com',
@@ -320,10 +325,10 @@ class TeacherSpaceTest extends TestCase
         $evaluation = $this->createEvaluation($teacher, $this->createCourse($teacher, $module));
         $submission = $this->createSubmission($evaluation, $teacher->groupes()->first());
 
-        $this->post("/Teacher/{$teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction", [
+        $this->post($this->teacherSpace($teacher, "/Rendus/{$submission->CodeRendu}/Correction"), [
             'Note' => 15.5,
             'Commentaire' => 'Bon travail',
-        ])->assertRedirect("/Teacher/{$teacher->MatProf}/Travaux-rendus");
+        ])->assertRedirect($this->teacherSpace($teacher, '/Travaux-rendus'));
 
         $this->assertDatabaseHas('corrections', ['CodeRendu' => $submission->CodeRendu, 'Note' => 15.5, 'MatProf' => $teacher->MatProf]);
     }
@@ -333,7 +338,7 @@ class TeacherSpaceTest extends TestCase
         [$teacher, , , $module] = $this->createContext();
         $evaluation = $this->createEvaluation($teacher, $this->createCourse($teacher, $module));
         $submission = $this->createSubmission($evaluation, $teacher->groupes()->first());
-        $url = "/Teacher/{$teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction";
+        $url = $this->teacherSpace($teacher, "/Rendus/{$submission->CodeRendu}/Correction");
 
         $this->post($url, ['Note' => 20])->assertSessionHasNoErrors();
         $this->post($url, ['Note' => -1])->assertSessionHasErrors(['Note' => 'La note ne peut pas être négative.']);
@@ -348,7 +353,7 @@ class TeacherSpaceTest extends TestCase
         $evaluation = $this->createEvaluation($otherTeacher, $this->createCourse($otherTeacher, $module));
         $submission = $this->createSubmission($evaluation, $otherTeacher->groupes()->first());
 
-        $this->post("/Teacher/{$teacher->MatProf}/Rendus/{$submission->CodeRendu}/Correction", ['Note' => 10])
+        $this->post($this->teacherSpace($teacher, "/Rendus/{$submission->CodeRendu}/Correction"), ['Note' => 10])
             ->assertNotFound();
     }
 
@@ -359,10 +364,10 @@ class TeacherSpaceTest extends TestCase
         $foreignGroup = $otherTeacher->groupes()->first();
         $payload = ['TitreEval' => 'Test', 'TypeEval' => 'devoir', 'Instructions' => 'x', 'IdMod' => $course->IdMod];
 
-        $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", $payload)
+        $this->post($this->teacherSpace($teacher, '/Devoirs-et-evaluations'), $payload)
             ->assertSessionHasErrors('IdGroupe');
 
-        $this->post("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations", $payload + ['IdGroupe' => $foreignGroup->IdGroupe])
+        $this->post($this->teacherSpace($teacher, '/Devoirs-et-evaluations'), $payload + ['IdGroupe' => $foreignGroup->IdGroupe])
             ->assertSessionHasErrors('IdGroupe');
 
         $this->post(route('Administrateur.creer-evaluation'), $payload + ['MatProf' => $teacher->MatProf])
@@ -386,7 +391,7 @@ class TeacherSpaceTest extends TestCase
 
         $this->get(route('Administrateur.liste-evaluations'))->assertSee('Promo B');
 
-        $this->get("/Teacher/{$teacher->MatProf}/Devoirs-et-evaluations?groupe={$secondGroup->IdGroupe}")
+        $this->get($this->teacherSpace($teacher, "/Devoirs-et-evaluations?groupe={$secondGroup->IdGroupe}"))
             ->assertSee('Devoir promo B')
             ->assertDontSee('Devoir test');
     }

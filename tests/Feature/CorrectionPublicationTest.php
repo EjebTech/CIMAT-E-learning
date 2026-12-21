@@ -14,12 +14,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class CorrectionPublicationTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     private Module $module;
@@ -56,7 +56,7 @@ class CorrectionPublicationTest extends TestCase
 
         $evaluation = $this->createEvaluation();
 
-        $this->put("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations/{$evaluation->CodeEval}", $this->payload([
+        $this->put($this->teacherSpace($this->teacher, "/Devoirs-et-evaluations/{$evaluation->CodeEval}"), $this->payload([
             'FichierCorrection' => UploadedFile::fake()->create('corrige.pdf', 100, 'application/pdf'),
         ]))->assertSessionHasNoErrors();
 
@@ -64,8 +64,8 @@ class CorrectionPublicationTest extends TestCase
         $this->assertStringStartsWith('corrections/', $path);
         Storage::disk('public')->assertExists($path);
         foreach (['Published-Solutions', 'Homework&Corrections'] as $page) {
-            $this->get("/Student/{$student->MatEtud}/{$page}")->assertOk()->assertSee(Storage::disk('public')->url($path));
-            $this->get("/Student/{$outsider->MatEtud}/{$page}")->assertOk()->assertDontSee(Storage::disk('public')->url($path));
+            $this->get($this->studentSpace($student, "/{$page}"))->assertOk()->assertSee(Storage::disk('public')->url($path));
+            $this->get($this->studentSpace($outsider, "/{$page}"))->assertOk()->assertDontSee(Storage::disk('public')->url($path));
         }
     }
 
@@ -97,7 +97,7 @@ class CorrectionPublicationTest extends TestCase
     {
         $evaluation = $this->createEvaluation('corrections/ancien.pdf');
 
-        $this->delete("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations/{$evaluation->CodeEval}")
+        $this->delete($this->teacherSpace($this->teacher, "/Devoirs-et-evaluations/{$evaluation->CodeEval}"))
             ->assertSessionHas('success');
 
         $this->assertModelMissing($evaluation);
@@ -122,7 +122,7 @@ class CorrectionPublicationTest extends TestCase
     {
         $url = $space === 'admin'
             ? route('Administrateur.creer-evaluation')
-            : "/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations";
+            : $this->teacherSpace($this->teacher, '/Devoirs-et-evaluations');
 
         $this->post($url, $this->payload([
             'MatProf' => $this->teacher->MatProf,
@@ -164,7 +164,7 @@ class CorrectionPublicationTest extends TestCase
             'IdMod' => $this->module->IdMod,
         ]);
         Evaluation::create($this->payload(['MatProf' => $colleague->MatProf]));
-        $teacher = $this->get("/Teacher/{$this->teacher->MatProf}/Devoirs-et-evaluations")->assertOk()->getContent();
+        $teacher = $this->get($this->teacherSpace($this->teacher, '/Devoirs-et-evaluations'))->assertOk()->getContent();
         $this->assertSame(2, substr_count($teacher, 'name="FichierCorrection"'));
         foreach (['exerciseModal', 'homeworkModal'] as $modal) {
             $start = strpos($teacher, 'id="'.$modal.'"');
@@ -190,7 +190,7 @@ class CorrectionPublicationTest extends TestCase
         $this->assertDatabaseCount('corrections', 1);
         $this->assertDatabaseHas('corrections', ['CodeRendu' => $rendu->CodeRendu, 'Note' => 14.5, 'MatProf' => null, 'MatAdmin' => 1]);
         $this->get(route('Administrateur.liste-corrections'))->assertSee('Corrigé par l’administration');
-        $this->get("/Student/{$student->MatEtud}/Homework&Corrections")->assertSee('Après relecture')->assertSee('Corrigé par l’administration');
+        $this->get($this->studentSpace($student, '/Homework&Corrections'))->assertSee('Après relecture')->assertSee('Corrigé par l’administration');
     }
 
     public function test_teacher_grade_replaces_the_administration_as_corrector(): void
@@ -203,11 +203,11 @@ class CorrectionPublicationTest extends TestCase
         ]);
         Correction::create(['Note' => 10, 'CodeRendu' => $rendu->CodeRendu, 'MatAdmin' => 1]);
 
-        $this->post("/Teacher/{$this->teacher->MatProf}/Rendus/{$rendu->CodeRendu}/Correction", ['Note' => 11])
+        $this->post($this->teacherSpace($this->teacher, "/Rendus/{$rendu->CodeRendu}/Correction"), ['Note' => 11])
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('corrections', ['CodeRendu' => $rendu->CodeRendu, 'MatProf' => $this->teacher->MatProf, 'MatAdmin' => null]);
-        $this->get("/Student/{$student->MatEtud}/Homework&Corrections")->assertSee('Corrigé par Awa Diallo');
+        $this->get($this->studentSpace($student, '/Homework&Corrections'))->assertSee('Corrigé par Awa Diallo');
     }
 
     /**

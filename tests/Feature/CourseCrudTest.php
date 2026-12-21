@@ -11,12 +11,12 @@ use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\ConnecteSelonEspace;
+use Tests\Concerns\ConnecteAdministrateur;
 use Tests\TestCase;
 
 class CourseCrudTest extends TestCase
 {
-    use ConnecteSelonEspace;
+    use ConnecteAdministrateur;
     use RefreshDatabase;
 
     public function test_administrator_can_list_courses_and_related_entity_options(): void
@@ -260,7 +260,8 @@ class CourseCrudTest extends TestCase
         $other = $this->createGroupWithoutProfessor('PNC B');
         $other->professeurs()->attach($professeur->MatProf, ['IdMod' => Module::create(['NomMod' => 'Service'])->IdMod]);
 
-        $teacherPage = $this->get(route('Professeur.cours-et-ressources', $professeur));
+        $this->actingAsTeacher($professeur);
+        $teacherPage = $this->get(route('Professeur.cours-et-ressources'));
         $adminPage = $this->get(route('Administrateur.cours'));
         $response = $this->post(route('Administrateur.creer-cours'), $this->coursePayload($professeur, [$other->IdGroupe]));
 
