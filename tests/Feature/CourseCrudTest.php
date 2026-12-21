@@ -11,10 +11,12 @@ use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class CourseCrudTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     public function test_administrator_can_list_courses_and_related_entity_options(): void

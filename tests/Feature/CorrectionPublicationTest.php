@@ -14,10 +14,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class CorrectionPublicationTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     private Module $module;

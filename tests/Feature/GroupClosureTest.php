@@ -16,10 +16,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class GroupClosureTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     private Formation $formation;

@@ -1774,3 +1774,15 @@ a.page-item:hover {
     transform: none;
     box-shadow: none;
 }
+
+.logout_form {
+    margin: 0;
+}
+.logout_form button.link {
+    width: 100%;
+    background: none;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}

@@ -11,10 +11,12 @@ use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class StudentResultsTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     private Etudiant $student;

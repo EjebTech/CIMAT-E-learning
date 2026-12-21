@@ -9,10 +9,12 @@ use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class TeacherGroupChoicesTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     private Module $module;

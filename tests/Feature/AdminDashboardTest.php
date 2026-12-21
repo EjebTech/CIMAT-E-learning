@@ -9,10 +9,12 @@ use App\Models\Formation;
 use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class AdminDashboardTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     public function test_dashboard_counts_and_recent_students_come_from_the_database(): void

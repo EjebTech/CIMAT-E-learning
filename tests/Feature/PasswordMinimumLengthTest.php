@@ -10,10 +10,12 @@ use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class PasswordMinimumLengthTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     private const SEVEN = 'abcdefg';

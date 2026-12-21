@@ -19,22 +19,41 @@
                     </div>
                     <span>Authentifiez-vous pour accéder à votre espace.</span>
                 </div>
-                <form action="{{ route('Administrateur.tableau-de-bord') }}">
+                @if (session('success'))
+                    <p class="login_message login_success" role="status">{{ session('success') }}</p>
+                @endif
+                <form method="POST" action="{{ route('connexion.envoyer') }}">
+                    @csrf
                     <div class="input-box">
                         <span><i class="fa-regular fa-user"></i></span>
-                        <input type="text" placeholder="Nom d'utilisateur...">
+                        <input type="email" name="email" value="{{ old('email') }}" placeholder="Adresse e-mail..." required autofocus autocomplete="username">
                     </div>
+                    @error('email')
+                        <p class="login_message login_error" role="alert">{{ $message }}</p>
+                    @enderror
                     <div class="input-box">
                         <span><i class="fa-solid fa-lock"></i></span>
-                        <input type="password" placeholder="Mot de passe...">
-                        <span><i class="fa-regular fa-circle-question"></i></span>
+                        <input type="password" name="password" id="password" placeholder="Mot de passe..." required autocomplete="current-password">
+                        <button type="button" class="toggle_password" id="togglePassword" aria-label="Afficher ou masquer le mot de passe"><i class="fa-regular fa-eye"></i></button>
                     </div>
+                    @error('password')
+                        <p class="login_message login_error" role="alert">{{ $message }}</p>
+                    @enderror
+                    <label class="remember_me">
+                        <input type="checkbox" name="remember" value="1" @checked(old('remember'))> Se souvenir de moi
+                    </label>
                     <div class="forgot_password">
                         <p>Vous avez oublié votre mot de passe ?</p>
-                        <a href="">Mot de passe oublié</a>
+                        <span class="disabled_link" aria-disabled="true" title="Bientôt disponible">Mot de passe oublié · Bientôt disponible</span>
                     </div>
                     <button type="submit" class="submit">CONNECTEZ-VOUS</button>
                 </form>
+                <script>
+                    document.getElementById('togglePassword').addEventListener('click', () => {
+                        const field = document.getElementById('password');
+                        field.type = field.type === 'password' ? 'text' : 'password';
+                    });
+                </script>
             </div>
             <div class="presentation">
                 <div class="logo_presentation">

@@ -3123,3 +3123,15 @@ a.course_filter { display: inline-block; text-decoration: none; }
     font-weight: normal;
     color: var(--color-text-muted);
 }
+
+.logout_form {
+    margin: 0;
+}
+.logout_form button.link {
+    width: 100%;
+    background: none;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}

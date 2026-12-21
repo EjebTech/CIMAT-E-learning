@@ -12,10 +12,12 @@ use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class StudentEvaluationFiltersTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     private Etudiant $student;

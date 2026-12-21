@@ -6,10 +6,12 @@ use App\Models\Etudiant;
 use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class SpaceLayoutTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     public function test_the_admin_space_shows_its_title_and_no_global_search(): void

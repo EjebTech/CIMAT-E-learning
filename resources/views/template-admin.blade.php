@@ -135,12 +135,15 @@
                             <h3>Paramètres</h3>
                         </span>
                     </a>
-                    <a href="#" class="link admin_nav_item logout">
-                        <span class="admin_nav_icon"><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
-                        <span class="admin_nav_text">
-                            <h3>Déconnexion</h3>
-                        </span>
-                    </a>
+                    <form method="POST" action="{{ route('Deconnexion') }}" class="logout_form">
+                        @csrf
+                        <button type="submit" class="link admin_nav_item logout">
+                            <span class="admin_nav_icon"><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
+                            <span class="admin_nav_text">
+                                <h3>Déconnexion</h3>
+                            </span>
+                        </button>
+                    </form>
                 </div>
             </div>
         </nav>

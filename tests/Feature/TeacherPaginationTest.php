@@ -12,10 +12,12 @@ use App\Models\Module;
 use App\Models\Professeur;
 use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class TeacherPaginationTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     private Professeur $teacher;

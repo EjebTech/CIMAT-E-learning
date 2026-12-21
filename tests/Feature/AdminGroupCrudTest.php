@@ -10,10 +10,12 @@ use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Professeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class AdminGroupCrudTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     public function test_admin_can_display_the_group_creation_page(): void

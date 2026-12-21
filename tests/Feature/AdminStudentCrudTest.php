@@ -13,10 +13,12 @@ use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class AdminStudentCrudTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     public function test_admin_can_create_a_student_with_a_hashed_password(): void

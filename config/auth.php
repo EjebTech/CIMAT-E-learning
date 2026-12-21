@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Administrateur;
+use App\Models\Etudiant;
+use App\Models\Professeur;
 use App\Models\User;
 
 return [
@@ -42,6 +45,21 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'administrateurs',
+        ],
+
+        'prof' => [
+            'driver' => 'session',
+            'provider' => 'professeurs',
+        ],
+
+        'etudiant' => [
+            'driver' => 'session',
+            'provider' => 'etudiants',
+        ],
     ],
 
     /*
@@ -65,6 +83,21 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'administrateurs' => [
+            'driver' => 'eloquent',
+            'model' => Administrateur::class,
+        ],
+
+        'professeurs' => [
+            'driver' => 'eloquent',
+            'model' => Professeur::class,
+        ],
+
+        'etudiants' => [
+            'driver' => 'eloquent',
+            'model' => Etudiant::class,
         ],
 
         // 'users' => [

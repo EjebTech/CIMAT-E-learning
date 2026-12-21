@@ -56,3 +56,13 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Démarrage en local
+
+Après `composer install`, `php artisan migrate` et la configuration du fichier `.env`, aucun compte n'existe : il n'y a pas d'inscription publique. Créez le premier administrateur (rôle le plus élevé) avec la commande suivante, qui demande le mot de passe en saisie masquée (8 caractères minimum) :
+
+```bash
+php artisan cimat:creer-admin admin@exemple.com --nom=Dupont --prenom=Marie
+```
+
+Connectez-vous ensuite sur `/` avec cette adresse e-mail : l'administrateur crée les comptes des professeurs et des étudiants depuis son espace.

@@ -15,10 +15,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class EvaluationDeadlineTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     private const NOW = '2026-12-17 10:00:00';

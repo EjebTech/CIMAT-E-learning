@@ -9,10 +9,12 @@ use App\Models\Formation;
 use App\Models\Groupe;
 use App\Models\Rendu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class AdminStudentPathTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     public function test_path_shows_each_group_with_its_status_and_average(): void

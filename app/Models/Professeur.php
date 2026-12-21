@@ -7,13 +7,13 @@ use App\Models\Concerns\Trackable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 
-class Professeur extends Model
+class Professeur extends Authenticatable
 {
     use HasFactory;
     use Searchable;
@@ -32,7 +32,18 @@ class Professeur extends Model
 
     protected $hidden = [
         'MdpProf',
+        'remember_token',
     ];
+
+    public function getAuthPassword(): string
+    {
+        return $this->MdpProf;
+    }
+
+    public function getAuthPasswordName(): string
+    {
+        return 'MdpProf';
+    }
 
     public function specialite(): BelongsTo
     {

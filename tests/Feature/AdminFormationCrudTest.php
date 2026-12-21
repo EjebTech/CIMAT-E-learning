@@ -7,10 +7,12 @@ use App\Models\Formation;
 use App\Models\Groupe;
 use App\Models\Module;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class AdminFormationCrudTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     public function test_admin_can_create_update_and_delete_a_formation(): void

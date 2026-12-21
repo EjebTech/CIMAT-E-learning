@@ -3508,3 +3508,39 @@ textarea {
 }
 .group_final_result .badge_success { background: #dcfce7; color: #15803d; }
 .group_final_result .badge_danger { background: #fee2e2; color: #b91c1c; }
+
+.logout_form {
+    margin: 0;
+}
+.logout_form button.link {
+    width: 100%;
+    background: none;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.login_message {
+    margin: 4px 0 8px;
+    font-size: 0.85rem;
+}
+.login_error { color: #b91c1c; }
+.login_success { color: #15803d; }
+.remember_me {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    margin: 8px 0;
+}
+.toggle_password {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: inherit;
+}
+.disabled_link {
+    color: #94a3b8;
+    cursor: not-allowed;
+}

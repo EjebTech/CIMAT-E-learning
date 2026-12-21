@@ -63,10 +63,13 @@
                 </a>
                 <div class="footer_sidebar">
 
-                    <a href="" class="link logout">
-                        <span><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
-                        <h3>Déconnexion</h3>
-                    </a>
+                    <form method="POST" action="{{ route('Deconnexion') }}" class="logout_form">
+                        @csrf
+                        <button type="submit" class="link logout">
+                            <span><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
+                            <h3>Déconnexion</h3>
+                        </button>
+                    </form>
                 </div>
             </div>
         </nav>

@@ -14,10 +14,12 @@ use App\Services\MoyenneEtudiant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ConnecteSelonEspace;
 use Tests\TestCase;
 
 class StudentAverageTest extends TestCase
 {
+    use ConnecteSelonEspace;
     use RefreshDatabase;
 
     private Formation $formation;
