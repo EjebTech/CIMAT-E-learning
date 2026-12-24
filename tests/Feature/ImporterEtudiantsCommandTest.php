@@ -41,8 +41,19 @@ class ImporterEtudiantsCommandTest extends TestCase
             $table->timestamps();
         });
 
-        foreach (['Personnel Naviguant Commercial', 'BILLETTERIE', 'Tarification'] as $nom) {
-            Formation::create(['NomForm' => $nom]);
+        Schema::connection('komptech_source')->create('formations', function (Blueprint $table): void {
+            $table->id();
+            $table->string('libelle');
+        });
+
+        $libelles = [2 => 'IATA/FUAAV Billetterie', 3 => 'IATA/FUAAV Billetterie (Niveau II)', 4 => 'IATA/FIATA Fret Aérien', 6 => 'Personnel Navigant commercial', 8 => 'Tarification Et Billetterie'];
+
+        foreach ($libelles as $id => $libelle) {
+            DB::connection('komptech_source')->table('formations')->insert(['id' => $id, 'libelle' => $libelle]);
+
+            if ($id !== 4) {
+                Formation::forceCreate(['IdForm' => $id, 'NomForm' => $libelle]);
+            }
         }
 
         $source = DB::connection('komptech_source');
@@ -86,14 +97,14 @@ class ImporterEtudiantsCommandTest extends TestCase
         $this->assertSame(3, Etudiant::count());
 
         $alpha = Etudiant::where('email', 'alpha@example.test')->sole();
-        $this->assertSame(Formation::where('NomForm', 'BILLETTERIE')->value('IdForm'), $alpha->formation_id);
+        $this->assertSame(3, $alpha->formation_id);
         $this->assertSame('2026-08', $alpha->SessionInscription);
         $this->assertNull($alpha->tel);
         $this->assertSame('2025-03-01 10:00:00', $alpha->created_at->format('Y-m-d H:i:s'));
         $this->assertSame('administrateur', $alpha->user_type);
 
         $beta = Etudiant::where('email', 'beta@example.test')->sole();
-        $this->assertSame(Formation::where('NomForm', 'Tarification')->value('IdForm'), $beta->formation_id);
+        $this->assertSame(8, $beta->formation_id);
         $this->assertSame('2025-02', $beta->SessionInscription);
         $this->assertSame('0100000000', $beta->tel);
 
@@ -101,6 +112,15 @@ class ImporterEtudiantsCommandTest extends TestCase
         $this->assertTrue(Hash::isHashed($alpha->password));
         $this->assertSame('conserve', Etudiant::where('email', 'gamma@example.test')->value('password'));
         $this->assertDatabaseMissing('etudiants', ['email' => 'delta@example.test']);
+    }
+
+    public function test_it_stops_when_a_cimat_formation_is_not_aligned_with_the_source(): void
+    {
+        Formation::where('IdForm', 3)->update(['NomForm' => 'Ancien nom']);
+
+        $this->artisan('cimat:importer-etudiants')->expectsOutputToContain('cimat:aligner-formations')->assertFailed();
+
+        $this->assertSame(1, Etudiant::count());
     }
 
     public function test_running_it_again_creates_no_duplicate(): void

@@ -18,18 +18,6 @@ class ImporterEtudiants extends Command
     private const CONNEXION_SOURCE = 'komptech_source';
 
     /**
-     * Formation de la source => nom de la formation CIMAT.
-     *
-     * @var array<int, string>
-     */
-    private const FORMATIONS = [
-        6 => 'Personnel Naviguant Commercial',
-        2 => 'BILLETTERIE',
-        3 => 'BILLETTERIE',
-        8 => 'Tarification',
-    ];
-
-    /**
      * @var array<string, string>
      */
     private const MOIS = [
@@ -75,7 +63,7 @@ class ImporterEtudiants extends Command
             $formationId = $formationsCimat[(int) $inscription->formation_id] ?? null;
 
             if ($formationId === null) {
-                $anomalies[] = [$etudiant->id, 'Formation source non reprise : '.($inscription->formation_id ?? 'aucune')];
+                $anomalies[] = [$etudiant->id, 'Formation source absente de CIMAT : '.($inscription->formation_id ?? 'aucune')];
 
                 continue;
             }
@@ -106,27 +94,29 @@ class ImporterEtudiants extends Command
     }
 
     /**
-     * Identifiant CIMAT de chaque formation de la source reprise, retrouvé par son nom ; null si un nom est introuvable.
+     * Formations CIMAT disponibles, par identifiant : les identifiants sont ceux de la source (voir cimat:aligner-formations).
+     * Retourne null si une formation CIMAT porte l'identifiant d'une formation source sous un autre nom.
      *
      * @return array<int, int>|null
      */
     private function formationsCimat(): ?array
     {
-        $correspondance = [];
+        $libellesSource = DB::connection(self::CONNEXION_SOURCE)->table('formations')->pluck('libelle', 'id');
+        $disponibles = [];
 
-        foreach (self::FORMATIONS as $idSource => $nom) {
-            $formation = Formation::query()->whereRaw('LOWER(NomForm) = ?', [mb_strtolower($nom)])->first();
+        foreach (Formation::query()->get(['IdForm', 'NomForm']) as $formation) {
+            $libelle = $libellesSource->get($formation->IdForm);
 
-            if ($formation === null) {
-                $this->components->error("La formation « {$nom} » est introuvable dans CIMAT : rien n'a été importé.");
+            if ($libelle === null || mb_strtolower(trim($libelle)) !== mb_strtolower(trim($formation->NomForm))) {
+                $this->components->error("La formation CIMAT {$formation->IdForm} « {$formation->NomForm} » ne correspond pas à la source : lancez d'abord cimat:aligner-formations. Rien n'a été importé.");
 
                 return null;
             }
 
-            $correspondance[$idSource] = $formation->IdForm;
+            $disponibles[$formation->IdForm] = $formation->IdForm;
         }
 
-        return $correspondance;
+        return $disponibles;
     }
 
     /**
