@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\DB;
  * Une évaluation est comptée si l'étudiant y a une note, si son échéance est dépassée
  * si son groupe est terminé ou si son module est clôturé dans ce groupe. Une évaluation comptée sans note vaut 0 ; les autres
  * ne comptent pas encore. Sans aucune évaluation comptée, la moyenne est nulle.
+ *
+ * La moyenne d'un module est la moyenne de ses évaluations comptées, arrondie à 2 décimales. La moyenne générale est la moyenne
+ * des moyennes de modules (arrondies), arrondie à 2 décimales ; un module sans évaluation comptée est ignoré.
  */
 class MoyenneEtudiant
 {
@@ -27,15 +30,16 @@ class MoyenneEtudiant
     {
         $clotures ??= $this->clotures($evaluations);
 
-        $values = $evaluations
+        $moyennesDesModules = $evaluations
             ->filter(fn (Evaluation $evaluation): bool => $toutCompte
                 || $notes->has($evaluation->CodeEval)
                 || $evaluation->estEchue()
                 || $evaluation->groupe?->estTermine()
                 || $clotures->has("{$evaluation->IdGroupe}:{$evaluation->IdMod}"))
-            ->map(fn (Evaluation $evaluation): float => (float) ($notes->get($evaluation->CodeEval) ?? 0));
+            ->groupBy('IdMod')
+            ->map(fn (Collection $comptees): float => round($comptees->sum(fn (Evaluation $evaluation): float => (float) ($notes->get($evaluation->CodeEval) ?? 0)) / $comptees->count(), 2));
 
-        return $values->isEmpty() ? null : round($values->sum() / $values->count(), 2);
+        return $moyennesDesModules->isEmpty() ? null : round($moyennesDesModules->sum() / $moyennesDesModules->count(), 2);
     }
 
     /**
@@ -150,7 +154,17 @@ class MoyenneEtudiant
      */
     public function desMembres(Groupe $group, ?int $moduleId = null, bool $toutCompte = false): Collection
     {
-        $memberIds = $group->etudiantsActuels()->pluck('etudiants.id');
+        return $this->desEtudiants($group, $group->etudiantsActuels()->pluck('etudiants.id'), $moduleId, $toutCompte);
+    }
+
+    /**
+     * Moyenne des étudiants donnés dans un groupe, éventuellement limitée à un module.
+     *
+     * @param  Collection<int, int>  $memberIds
+     * @return Collection<int, float|null> moyenne par identifiant d'étudiant
+     */
+    public function desEtudiants(Groupe $group, Collection $memberIds, ?int $moduleId = null, bool $toutCompte = false): Collection
+    {
         $evaluations = $group->evaluations()
             ->when($moduleId !== null, fn ($query) => $query->where('IdMod', $moduleId))
             ->get()

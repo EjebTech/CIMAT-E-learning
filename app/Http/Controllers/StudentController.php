@@ -10,14 +10,18 @@ use App\Models\Evaluation;
 use App\Models\Groupe;
 use App\Models\Module;
 use App\Models\Rendu;
+use App\Services\BulletinEtudiant;
 use App\Services\MoyenneEtudiant;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class StudentController extends Controller
@@ -269,6 +273,19 @@ class StudentController extends Controller
             'totalExercises' => $corrected->filter(fn (Rendu $rendu) => mb_strtolower($rendu->evaluation->TypeEval) === 'exercice')->count(),
             'totalHomeworks' => $corrected->filter(fn (Rendu $rendu) => mb_strtolower($rendu->evaluation->TypeEval) !== 'exercice')->count(),
         ]);
+    }
+
+    public function Bulletin(Etudiant $etudiant, Groupe $group, BulletinEtudiant $bulletins): View
+    {
+        return view('Espace Apprenant.Résultats.bulletin', $bulletins->pour($etudiant, $group) ?? abort(404));
+    }
+
+    public function BulletinPdf(Etudiant $etudiant, Groupe $group, BulletinEtudiant $bulletins): Response
+    {
+        $bulletin = $bulletins->pour($etudiant, $group) ?? abort(404);
+        $fichier = 'bulletin-'.Str::slug($etudiant->nom).'-'.Str::slug($etudiant->prenom).'-'.Str::slug($group->NomGroupe).'.pdf';
+
+        return Pdf::loadView('pdf.bulletin', $bulletin)->setPaper('a4')->setOption('defaultFont', 'DejaVu Sans')->download($fichier);
     }
 
     // Annonces et événements

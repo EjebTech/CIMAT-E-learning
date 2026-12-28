@@ -65,6 +65,16 @@ class Professeur extends Authenticatable
     }
 
     /**
+     * Groupes du formateur dont le mois de début est arrivé : un groupe à venir reste invisible pour lui.
+     *
+     * @return BelongsToMany<Groupe, $this>
+     */
+    public function groupesVisibles(): BelongsToMany
+    {
+        return $this->groupes()->demarres();
+    }
+
+    /**
      * Le formateur a cliqué sur « Terminer » pour au moins un de ses groupes : le bilan lui est alors accessible.
      */
     public function aTermineUnGroupe(): bool
@@ -79,7 +89,7 @@ class Professeur extends Authenticatable
      */
     public function groupesDeSonModule(): Collection
     {
-        return $this->IdMod === null ? new Collection : $this->groupes->where('pivot.IdMod', $this->IdMod)->values();
+        return $this->IdMod === null ? new Collection : $this->groupes->where('pivot.IdMod', $this->IdMod)->filter(fn (Groupe $groupe): bool => $groupe->estDemarre())->values();
     }
 
     public function cours(): HasMany
@@ -100,7 +110,7 @@ class Professeur extends Authenticatable
      */
     public function evaluationsAccessibles(): Builder
     {
-        return Evaluation::query()->whereExists(fn (QueryBuilder $query) => $query
+        return Evaluation::query()->whereHas('groupe', fn (Builder $groupe) => $groupe->demarres())->whereExists(fn (QueryBuilder $query) => $query
             ->from('groupe_professeur')
             ->whereColumn('groupe_professeur.IdGroupe', 'evaluations.IdGroupe')
             ->whereColumn('groupe_professeur.IdMod', 'evaluations.IdMod')

@@ -168,6 +168,7 @@ class DataConsistencyTest extends TestCase
     public function test_teacher_dashboard_only_counts_current_groups(): void
     {
         $former = $this->createGroup('Promo Mars', '2026-03');
+        $former->forceFill(['TermineLe' => now()])->save();
         $former->professeurs()->attach($this->teacher->MatProf, ['IdMod' => $this->module->IdMod]);
         $formerStudent = Etudiant::create([
             'nom' => 'Traoré',

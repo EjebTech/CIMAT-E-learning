@@ -124,7 +124,7 @@ class TeacherSpaceTest extends TestCase
         }
     }
 
-    public function test_only_groups_of_the_current_session_are_under_responsibility(): void
+    public function test_only_started_unfinished_groups_with_a_start_month_are_under_responsibility(): void
     {
         Carbon::setTestNow('2026-12-13');
         [$teacher, , $group, $module] = $this->createContext();
@@ -139,7 +139,7 @@ class TeacherSpaceTest extends TestCase
 
         foreach ([route('Professeur.tableau-de-bord'), route('Professeur.groupes')] as $url) {
             $response = $this->get($url)->assertOk();
-            $this->assertSame([$group->IdGroupe], $response->viewData('groupes')->modelKeys());
+            $this->assertSame(['Promo Décembre', 'Promo Novembre'], $response->viewData('groupes')->pluck('NomGroupe')->sort()->values()->all());
         }
     }
 

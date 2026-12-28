@@ -162,6 +162,10 @@ Route::prefix('Student')
         // Résultats
         Route::get('/Results', [StudentController::class, 'Results'])->name('resultats');
 
+        Route::get('/Results/Bulletins/{group}', [StudentController::class, 'Bulletin'])->name('bulletins.voir');
+
+        Route::get('/Results/Bulletins/{group}/Pdf', [StudentController::class, 'BulletinPdf'])->name('bulletins.pdf');
+
         // Annonces et événements
         Route::get('/Announcements', [StudentController::class, 'Announcements'])->name('annonces');
 

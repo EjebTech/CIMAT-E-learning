@@ -42,13 +42,15 @@ class TeacherGroupChoicesTest extends TestCase
         $this->former = $this->createGroup('Promo Mars', '2026-03');
     }
 
-    public function test_creation_forms_only_offer_current_groups(): void
+    public function test_creation_forms_only_offer_started_groups_that_are_not_finished(): void
     {
+        $this->createGroup('Promo Janvier', '2027-01');
+        $this->createGroup('Promo Terminée', '2026-01')->forceFill(['TermineLe' => now()])->save();
         $this->actingAsTeacher($this->teacher);
 
         foreach (['cours-et-ressources', 'evaluations'] as $page) {
-            $this->assertSame(
-                [$this->current->IdGroupe],
+            $this->assertEqualsCanonicalizing(
+                [$this->current->IdGroupe, $this->former->IdGroupe],
                 $this->get(route("Professeur.{$page}"))->viewData('createGroups')->modelKeys()
             );
         }
@@ -57,6 +59,7 @@ class TeacherGroupChoicesTest extends TestCase
     public function test_server_refuses_creation_for_a_group_that_is_not_current(): void
     {
         $message = 'Ce groupe n’est pas un groupe de la session en cours.';
+        $this->former = $this->createGroup('Promo Janvier', '2027-01');
 
         $this->post($this->teacherSpace($this->teacher, '/Cours-et-ressources'), [
             'TitreCours' => 'Cours',

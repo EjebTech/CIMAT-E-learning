@@ -80,7 +80,7 @@ class TeacherController extends Controller
     public function ListExercise(Request $request, Professeur $professeur): View
     {
         // Filtre : tous les groupes du professeur. Création : ceux de la session en cours.
-        $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
+        $groupes = $professeur->groupesVisibles()->orderBy('NomGroupe')->get();
         $createGroups = $professeur->groupes()->enCours()->actifs()->wherePivotNull('TermineLe')->orderBy('NomGroupe')->get();
         $finishedGroupIds = $this->finishedGroupIds($groupes);
         $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
@@ -121,7 +121,7 @@ class TeacherController extends Controller
     // Travaux rendus
     public function Submissions(Request $request, Professeur $professeur): View
     {
-        $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
+        $groupes = $professeur->groupesVisibles()->orderBy('NomGroupe')->get();
         $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
 
         $type = $request->query('type');
@@ -256,7 +256,7 @@ class TeacherController extends Controller
     // Cours et formations
     public function Courses(Request $request, Professeur $professeur): View
     {
-        $groupes = $professeur->groupes()->orderBy('NomGroupe')->get();
+        $groupes = $professeur->groupesVisibles()->orderBy('NomGroupe')->get();
         $activeGroupId = $this->activeGroupId($request, $groupes->pluck('IdGroupe')->all());
 
         $groupCourses = $professeur->cours()
@@ -374,10 +374,10 @@ class TeacherController extends Controller
     // Groupes
     public function Groups(Request $request, Professeur $professeur): View
     {
-        // Les groupes de la session en cours, plus ceux déjà terminés (par ce formateur ou par tous) qui restent consultables.
-        $groupes = $professeur->groupes()
+        // Les groupes en cours, plus ceux déjà terminés (par ce formateur ou par tous) qui restent consultables ; jamais un groupe à venir.
+        $groupes = $professeur->groupesVisibles()
             ->where(fn (Builder $query) => $query
-                ->where('groupes.SessionInscription', now()->format('Y-m'))
+                ->enCours()
                 ->orWhereNotNull('groupes.TermineLe')
                 ->orWhereNotNull('groupe_professeur.TermineLe'))
             ->with('formation')
@@ -553,7 +553,7 @@ class TeacherController extends Controller
     public function Profil(Professeur $professeur): View
     {
         return view('Espace Formateur.profil.mon_profil', [
-            'groupes' => $professeur->groupes()->orderBy('NomGroupe')->get(),
+            'groupes' => $professeur->groupesVisibles()->orderBy('NomGroupe')->get(),
         ]);
     }
 

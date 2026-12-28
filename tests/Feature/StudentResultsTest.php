@@ -159,6 +159,7 @@ class StudentResultsTest extends TestCase
     {
         $matches = collect(File::allFiles(resource_path('views')))
             ->filter(fn ($file) => str_contains($file->getPathname(), 'Espace Apprenant') || str_contains($file->getPathname(), 'partials'))
+            ->reject(fn ($file) => str_contains($file->getFilename(), 'bulletin'))
             ->filter(fn ($file) => stripos(file_get_contents($file->getPathname()), 'moyenne générale') !== false);
 
         $this->assertCount(0, $matches);

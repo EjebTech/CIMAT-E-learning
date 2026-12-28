@@ -46,13 +46,30 @@ class Groupe extends Model
     }
 
     /**
-     * Seule définition d'un groupe « en cours » : sa session est le mois actuel.
+     * Groupe dont le mois de début (SessionInscription) est arrivé, ou sans mois de début. SessionFin est indicative et ne bloque rien.
+     *
+     * @param  Builder<Groupe>  $query
+     */
+    public function scopeDemarres(Builder $query): void
+    {
+        $query->where(fn (Builder $groupes) => $groupes
+            ->whereNull('groupes.SessionInscription')
+            ->orWhere('groupes.SessionInscription', '<=', now()->format('Y-m')));
+    }
+
+    public function estDemarre(): bool
+    {
+        return $this->SessionInscription === null || $this->SessionInscription <= now()->format('Y-m');
+    }
+
+    /**
+     * Seule définition d'un groupe « en cours » : son mois de début est arrivé et il n'est pas terminé.
      *
      * @param  Builder<Groupe>  $query
      */
     public function scopeEnCours(Builder $query): void
     {
-        $query->where('SessionInscription', now()->format('Y-m'));
+        $query->whereNotNull('groupes.SessionInscription')->demarres()->whereNull('groupes.TermineLe');
     }
 
     /**
@@ -60,7 +77,7 @@ class Groupe extends Model
      */
     public function estEnCours(): bool
     {
-        return $this->SessionInscription === now()->format('Y-m');
+        return $this->SessionInscription !== null && $this->estDemarre() && ! $this->estTermine();
     }
 
     /**

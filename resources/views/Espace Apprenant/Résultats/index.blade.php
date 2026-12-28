@@ -38,6 +38,9 @@
                     <article class="stat result_stat_card {{ $card['finished'] ? 'group_final_result' : '' }}">
                         <div class="icon"><i class="fa-solid {{ $card['finished'] ? 'fa-flag-checkered' : 'fa-star' }}"></i></div>
                         @include('partials.student-group-average', ['card' => $card])
+                        @if ($card['finished'])
+                            <a class="btn btn-primary" href="{{ route('Etudiant.bulletins.voir', ['group' => $card['group']]) }}">Voir mon bulletin</a>
+                        @endif
                     </article>
                 @endforeach
                 <article class="stat result_stat_card">
@@ -157,6 +160,9 @@
                             <p>{{ $group->formation?->NomForm ?? '—' }}{{ $group->periodeLibelle() ? ' · '.$group->periodeLibelle() : '' }} · du {{ \Illuminate\Support\Carbon::parse($group->pivot->DateDebut)->format('d/m/Y') }} au {{ \Illuminate\Support\Carbon::parse($group->pivot->DateFin)->format('d/m/Y') }}</p>
                         </div>
                         <div class="grade_score"><strong>@moyenne($result['average'])</strong></div>
+                        @if ($group->estTermine() && $group->pivot->Resultat !== null)
+                            <a class="btn btn-primary" href="{{ route('Etudiant.bulletins.voir', ['group' => $group]) }}">Voir mon bulletin</a>
+                        @endif
                     </div>
 
                     <div class="grade_list">
