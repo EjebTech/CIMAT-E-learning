@@ -34,9 +34,9 @@
                     <h2>{{ $groupe->NomGroupe }}</h2>
                     <p>Valeurs enregistrées à la clôture du groupe</p>
                 </div>
-                <div>
-                    <a class="btn btn-primary" href="{{ route('Etudiant.bulletins.pdf', ['group' => $groupe]) }}"><i class="fa-solid fa-file-pdf"></i> Télécharger en PDF</a>
-                    <a href="{{ route('Etudiant.resultats') }}">Retour aux résultats</a>
+                <div class="bulletin_actions">
+                    <a class="btn_bulletin" href="{{ route('Etudiant.bulletins.pdf', ['group' => $groupe]) }}"><i class="fa-solid fa-file-pdf"></i> Télécharger en PDF</a>
+                    <a class="btn_bulletin btn_bulletin_secondaire" href="{{ route('Etudiant.resultats') }}">Retour aux résultats</a>
                 </div>
             </div>
 

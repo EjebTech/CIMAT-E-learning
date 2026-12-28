@@ -3544,3 +3544,80 @@ textarea {
     color: #94a3b8;
     cursor: not-allowed;
 }
+
+/* Boutons du bulletin : bleu CIMAT, texte blanc, visibles au survol et au clavier */
+.btn_bulletin,
+.btn_bulletin:link,
+.btn_bulletin:visited {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 9px 16px;
+    border: 2px solid var(--color-primary);
+    border-radius: var(--radius-md);
+    background: var(--color-primary);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn_bulletin:hover,
+.btn_bulletin:focus-visible {
+    border-color: var(--color-primary-hover);
+    background: var(--color-primary-hover);
+    color: #ffffff;
+}
+
+.btn_bulletin:focus-visible {
+    outline: 3px solid var(--color-primary-light);
+    outline-offset: 2px;
+}
+
+.btn_bulletin.btn_bulletin_secondaire,
+.btn_bulletin.btn_bulletin_secondaire:link,
+.btn_bulletin.btn_bulletin_secondaire:visited {
+    background: #ffffff;
+    color: var(--color-primary);
+}
+
+.btn_bulletin.btn_bulletin_secondaire:hover,
+.btn_bulletin.btn_bulletin_secondaire:focus-visible {
+    background: var(--color-primary-light);
+    border-color: var(--color-primary);
+    color: var(--color-primary-hover);
+}
+
+.bulletin_actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px 14px;
+}
+
+.bulletin_actions .btn_bulletin {
+    margin-top: 0;
+}
+
+@media (max-width: 768px) {
+    .bulletin_actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    .results_panel_header:has(.bulletin_actions) {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+    .bulletin_actions .btn_bulletin,
+    .result_stat_card .btn_bulletin {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
