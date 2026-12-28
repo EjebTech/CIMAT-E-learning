@@ -134,7 +134,8 @@ class AuthenticationTest extends TestCase
             ->assertSee('name="remember"', false)
             ->assertSee('id="togglePassword"', false)
             ->assertSee('CONNECTEZ-VOUS')
-            ->assertSee('Bientôt disponible')
+            ->assertDontSee('Bientôt disponible')
+            ->assertDontSee('Mot de passe oublié')
             ->assertSee('name="_token"', false);
     }
 

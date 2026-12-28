@@ -8,7 +8,7 @@
 
     <div class="admin_page_header">
         <div class="admin_page_header_info">
-            <h1>Corps enseignant</h1>
+            <h1>Corps Enseignant</h1>
             <p>Gérez les comptes des professeurs du CIMAT.</p>
         </div>
         <div class="admin_page_actions">

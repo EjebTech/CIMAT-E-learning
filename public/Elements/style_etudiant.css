@@ -54,12 +54,11 @@ textarea {
     width: 100%;
     min-height: 100vh;
     padding: 20px;
-    overflow: hidden;
 }
 
 .container_authentification::before {
     content: "";
-    position: absolute;
+    position: fixed;
     width: 100%;
     height: 100%;
     top: 0;
@@ -76,7 +75,6 @@ textarea {
     display: flex;
     width: 100%;
     max-width: 900px;
-    height: 70vh;
     background-color: var(--color-bg-surface);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
@@ -110,12 +108,6 @@ textarea {
     font-size: var(--font-size-small);
     color: var(--color-text-muted, #64748b);
     letter-spacing: 1px;
-}
-
-.form-login .forgot_password {
-    display: flex;
-    align-items: center;
-    margin-bottom: 20px;
 }
 
 .form-login a {
@@ -207,12 +199,39 @@ textarea {
     opacity: 0.9;
 }
 
+@media (max-height: 700px) {
+    .container_authentification {
+        padding: 12px;
+    }
+
+    .form-login {
+        padding: 24px 32px;
+    }
+
+    .form-login .top {
+        margin-bottom: 12px;
+        line-height: 1.7rem;
+    }
+
+    .logo img {
+        height: 48px;
+        margin: 4px 0;
+    }
+
+    .input-box {
+        margin-bottom: 10px;
+    }
+
+    .presentation {
+        padding: 24px;
+    }
+}
+
 @media (max-width: 768px) {
     .authentification {
         flex-direction: column;
         width: 100%;
         max-width: 100%;
-        height: auto;
         margin: 20px 0;
     }
 
@@ -601,7 +620,7 @@ textarea {
     align-items: center;
     padding: 0px 40px;
     border-radius: var(--radius-lg);
-    max-height: 140px;
+    min-height: 140px;
     box-shadow: var(--shadow-sm);
 }
 
@@ -827,6 +846,7 @@ textarea {
 
 .visio_info {
     flex: 1;
+    min-width: 0;
 }
 
 .visio_info h4 {
@@ -840,6 +860,8 @@ textarea {
 }
 
 .visio_badge {
+    flex: 0 0 auto;
+    white-space: nowrap;
     font-size: 0.8rem;
     padding: 4px 10px;
     border-radius: var(--radius-full);
@@ -3012,24 +3034,6 @@ textarea {
 }
 
 @media (max-width: 768px) {
-    .container.student {
-        grid-template-columns: 68px minmax(0, 1fr);
-    }
-    .menu_section {
-        width: 68px;
-    }
-    .menu_section .space_title,
-    .menu_section .logo_presentation h2,
-    .menu_section .sidebar .link h3 {
-        display: none;
-    }
-    .menu_section .sidebar .link {
-        justify-content: center;
-        padding-inline: 0;
-    }
-    .contenu_dashboard {
-        width: calc(100vw - 68px);
-    }
     .top.dashboard {
         align-items: flex-start;
         padding: 14px 16px;
@@ -3097,15 +3101,6 @@ textarea {
 }
 
 @media (max-width: 480px) {
-    .container.student {
-        grid-template-columns: 58px minmax(0, 1fr);
-    }
-    .menu_section {
-        width: 58px;
-    }
-    .contenu_dashboard {
-        width: calc(100vw - 58px);
-    }
     .notif {
         padding: 8px !important;
     }
@@ -3144,20 +3139,6 @@ textarea {
 }
 
 @media (max-width: 768px) {
-    .container.student {
-        grid-template-columns: 5rem 1fr;
-    }
-
-    .menu_section {
-        width: 5rem;
-    }
-
-    .menu_section .space_title,
-    .menu_section .logo_presentation h2,
-    .menu_section .sidebar .link h3 {
-        display: none;
-    }
-
     .main_content_dashboard_student {
         display: flex;
         flex-direction: column;
@@ -3540,10 +3521,6 @@ textarea {
     cursor: pointer;
     color: inherit;
 }
-.disabled_link {
-    color: #94a3b8;
-    cursor: not-allowed;
-}
 
 /* Boutons du bulletin : bleu CIMAT, texte blanc, visibles au survol et au clavier */
 .btn_bulletin,
@@ -3619,5 +3596,46 @@ textarea {
     .result_stat_card .btn_bulletin {
         flex: 1 1 100%;
         width: 100%;
+    }
+}
+
+/* Ajustements responsive de l'espace étudiant */
+.item2 .stat {
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+    .greetings {
+        padding: 16px 20px;
+        gap: 12px;
+    }
+
+    .greetings img {
+        width: 120px;
+        height: 120px;
+        flex: 0 0 auto;
+    }
+
+    .bulletin_page .bulletin_entete,
+    .bulletin_page .bulletin_entete > tbody,
+    .bulletin_page .bulletin_entete > tbody > tr,
+    .bulletin_page .bulletin_entete > tbody > tr > td {
+        display: block;
+        width: 100%;
+    }
+}
+
+@media (max-width: 560px) {
+    .item2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .greetings {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .greetings img {
+        display: none;
     }
 }

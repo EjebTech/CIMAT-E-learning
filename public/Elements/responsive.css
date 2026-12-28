@@ -1,0 +1,285 @@
+/* ==========================================================================
+   RESPONSIVE COMMUN AUX TROIS ESPACES (administrateur, formateur, étudiant)
+   Chargé après la feuille de chaque espace. Aucune couleur ni logique métier.
+   ========================================================================== */
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+}
+
+.mobile_menu_button,
+.menu_backdrop {
+    display: none;
+}
+
+/* Tableaux et blocs larges : ils défilent dans leur propre cadre */
+.table_scroll,
+.table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Les grilles et colonnes flex ne doivent pas être élargies par leur contenu */
+.container.admin > *,
+.container.teacher > *,
+.container.student > * {
+    min-width: 0;
+}
+
+/* Fenêtres modales : elles tiennent à l'écran et défilent */
+.admin_modal {
+    overflow-y: auto;
+}
+
+.admin_modal_dialog {
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
+}
+
+.admin_modal_body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+}
+
+.modal_video_overlay {
+    align-items: flex-start;
+    overflow-y: auto;
+}
+
+.modal_video_overlay > .modal_content {
+    margin: auto;
+}
+
+.course_modal {
+    overflow-y: auto;
+}
+
+.course_modal_panel {
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
+}
+
+@media (max-width: 768px) {
+    .container.admin,
+    .container.teacher,
+    .container.student {
+        display: block;
+        width: 100%;
+        max-width: 100vw;
+    }
+
+    /* Menu latéral : tiroir qui se replie hors de l'écran */
+    .menu_section,
+    .menu_section.close {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        height: auto;
+        width: min(18rem, 86vw);
+        max-width: 86vw;
+        transform: translateX(-105%);
+        visibility: hidden;
+        transition: transform 0.25s ease, visibility 0s linear 0.25s;
+        z-index: 1000;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .menu_section.mobile_open {
+        transform: translateX(0);
+        visibility: visible;
+        transition: transform 0.25s ease, visibility 0s;
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .menu_backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        background: rgba(15, 23, 42, 0.5);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+    }
+
+    body.menu_open .menu_backdrop {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.25s ease, visibility 0s;
+    }
+
+    body.menu_open {
+        overflow: hidden;
+    }
+
+    .mobile_menu_button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 900;
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #ffffff;
+        color: #0f4c81;
+        font-size: 1.1rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+        cursor: pointer;
+    }
+
+    .mobile_menu_button:focus-visible {
+        outline: 3px solid #cee1f6;
+        outline-offset: 2px;
+    }
+
+    /* Le contenu occupe toute la largeur, sous le bouton du menu */
+    .admin_workspace,
+    .contenu_dashboard,
+    .dashboard_teacher,
+    .container.teacher > main,
+    .container.teacher > section {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        grid-column: auto;
+        margin-left: 0;
+    }
+
+    .admin_topbar,
+    .top.dashboard,
+    .top_dashboard_teacher {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-left: 66px;
+    }
+
+    .admin_topbar_right,
+    .top.dashboard .nav,
+    .top_dashboard_teacher .admin_topbar_right {
+        flex-wrap: wrap;
+        gap: 8px;
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 560px) {
+    .admin_profile_meta,
+    .profile_student .name,
+    .top_dashboard_teacher .admin_profile_meta {
+        display: none;
+    }
+
+    .admin_topbar_left strong,
+    .top.dashboard .title-section h3 {
+        font-size: 1rem;
+    }
+
+    .admin_topbar,
+    .top.dashboard,
+    .top_dashboard_teacher {
+        padding-right: 12px;
+    }
+}
+
+/* Pages formateur : une seule colonne qui ne s'élargit pas avec son contenu */
+.container.teacher > main {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.group_finish_actions,
+.group_finish_actions form {
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+
+.group_finish_actions .primary_button,
+.group_finish_actions .secondary_button {
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* Correction d'un rendu : le formulaire ouvert prend toute la ligne */
+.grading_disclosure[open] {
+    grid-column: 1 / -1;
+}
+
+.grading_disclosure,
+.grading_form label {
+    min-width: 0;
+}
+
+/* Barres de filtres : les champs se replient au lieu de dépasser */
+.admin_filter_bar,
+.admin_filter_bar form {
+    max-width: 100%;
+}
+
+.admin_filter_bar select,
+.admin_filter_bar .admin_filter_search {
+    max-width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 560px) {
+    .admin_filter_bar form > select,
+    .admin_filter_bar form > .admin_filter_search {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
+
+/* Cartes contenant un tableau large : le tableau défile dans la carte */
+.admin_card {
+    overflow-x: auto;
+}
+
+.admin_card table select {
+    max-width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+    .hw_actions {
+        flex-wrap: wrap;
+    }
+
+    .course_meta {
+        min-width: 0;
+    }
+
+    .course_meta .meta {
+        width: auto;
+        white-space: normal;
+    }
+
+    .list_groups .groups .group .stat_group {
+        gap: 8px;
+        padding: 10px 8px;
+    }
+}
+
+.filter_toolbar input,
+.course_search_box input,
+.search input {
+    min-width: 0;
+    max-width: 100%;
+}

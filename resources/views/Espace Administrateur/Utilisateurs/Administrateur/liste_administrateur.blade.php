@@ -7,7 +7,7 @@
     @endphp
     <div class="admin_page_header">
         <div class="admin_page_header_info">
-            <h1>Équipe d'Administration &amp; Gestion</h1>
+            <h1>Équipe d'Administration et de Gestion</h1>
             <p>Gérez les droits d'accès, les niveaux de privilèges et les comptes administrateurs de la plateforme.</p>
         </div>
         <div class="admin_page_actions">

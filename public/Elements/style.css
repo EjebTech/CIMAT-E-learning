@@ -27,7 +27,7 @@ body {
    ========================================== */
 
 .logo img {
-    width: 200px;
+    width: 205px;
     height: 60px;
     margin: 10px 0;
 }
@@ -2766,3 +2766,4 @@ body {
 .visio_container .visio_card_actions .btn_action {
     flex: 1;
 }
+

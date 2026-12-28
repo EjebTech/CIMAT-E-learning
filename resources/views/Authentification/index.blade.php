@@ -42,10 +42,6 @@
                     <label class="remember_me">
                         <input type="checkbox" name="remember" value="1" @checked(old('remember'))> Se souvenir de moi
                     </label>
-                    <div class="forgot_password">
-                        <p>Vous avez oublié votre mot de passe ?</p>
-                        <span class="disabled_link" aria-disabled="true" title="Bientôt disponible">Mot de passe oublié · Bientôt disponible</span>
-                    </div>
                     <button type="submit" class="submit">CONNECTEZ-VOUS</button>
                 </form>
                 <script>

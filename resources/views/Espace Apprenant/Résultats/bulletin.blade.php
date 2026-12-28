@@ -41,7 +41,9 @@
             </div>
 
             @php($logoSource = $logo === null ? null : asset($logo))
-            @include('partials.bulletin')
+            <div class="table_scroll">
+                @include('partials.bulletin')
+            </div>
         </section>
     </main>
 </div>
